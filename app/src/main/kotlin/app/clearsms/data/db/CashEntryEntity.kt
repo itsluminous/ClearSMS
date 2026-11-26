@@ -12,7 +12,7 @@ import app.clearsms.domain.model.MerchantCategory
     indices = [
         Index("timestamp"),
         Index("currency"),
-        Index(value = ["sourceTransactionId"], unique = true),
+        Index(value = ["sourceMessageId"], unique = true),
     ],
 )
 data class CashEntryEntity(
@@ -26,7 +26,7 @@ data class CashEntryEntity(
     val timestamp: Long,
     val createdAt: Long = System.currentTimeMillis(),
     /** The SMS transaction that suggested this entry, when applicable. */
-    val sourceTransactionId: Long? = null,
+    val sourceMessageId: Long? = null,
 )
 
 enum class CashEntryKind {
@@ -38,6 +38,6 @@ enum class CashEntryKind {
 
 @Entity(tableName = "cash_atm_dismissed")
 data class CashAtmDismissedEntity(
-    @PrimaryKey val transactionId: Long,
+    @PrimaryKey val messageId: Long,
     val dismissedAt: Long = System.currentTimeMillis(),
 )

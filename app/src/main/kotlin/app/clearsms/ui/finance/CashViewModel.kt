@@ -1,11 +1,9 @@
 package app.clearsms.ui.finance
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.clearsms.data.db.CashEntryEntity
 import app.clearsms.data.db.CashEntryKind
-import app.clearsms.data.prefs.DeviceCurrency
 import app.clearsms.data.prefs.SettingsRepository
 import app.clearsms.data.repository.CashRepository
 import app.clearsms.data.repository.FinanceRepository
@@ -18,7 +16,6 @@ import app.clearsms.domain.cash.CashSummary
 import app.clearsms.domain.model.CurrencyCatalog
 import app.clearsms.domain.model.MerchantCategory
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,14 +68,12 @@ class CashViewModel
         private val messageLookup: MessageLookup,
         private val settingsRepository: SettingsRepository,
         private val balanceVisibility: BalanceVisibility,
-        @ApplicationContext context: Context,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
-        private val deviceCurrency by lazy { DeviceCurrency.detect(context) }
         private val filter = MutableStateFlow(CashFilter.ALL)
         private var deletedForUndo: CashEntryEntity? = null
 
-        private val currency: Flow<String> = settingsRepository.financeCurrency.map { it ?: deviceCurrency }
+        private val currency: Flow<String> = settingsRepository.financeCurrency.map { it ?: CurrencyCatalog.INR_CODE }
 
         private val atmSuggestions: Flow<List<CashAtmSuggestion>> =
             combine(
@@ -89,18 +84,25 @@ class CashViewModel
                 Triple(transactions, entries, dismissed)
             }.flatMapLatest { (transactions, entries, dismissed) ->
                 flow {
+                    val nowMs = System.currentTimeMillis()
+                    val candidates =
+                        transactions.filter {
+                            it.type == app.clearsms.domain.model.TransactionType.DEBIT &&
+                                it.timestamp >= nowMs - 60L * 24 * 60 * 60 * 1000 &&
+                                it.timestamp <= nowMs
+                        }
                     val bodies =
-                        transactions
+                        candidates
                             .associate { transaction ->
                                 transaction.rawSmsId to messageLookup.byId(transaction.rawSmsId)?.body.orEmpty()
                             }
                     emit(
                         CashAtmSuggestionFilter.filter(
-                            transactions = transactions,
+                            transactions = candidates,
                             bodies = bodies,
-                            linkedTransactionIds = entries.mapNotNull { it.sourceTransactionId }.toSet(),
-                            dismissedTransactionIds = dismissed,
-                            nowMs = System.currentTimeMillis(),
+                            linkedMessageIds = entries.mapNotNull { it.sourceMessageId }.toSet(),
+                            dismissedMessageIds = dismissed,
+                            nowMs = nowMs,
                         ),
                     )
                 }
@@ -146,7 +148,7 @@ class CashViewModel
             note: String?,
             timestamp: Long,
         ): Boolean {
-            val amount = CashAmountParser.parse(amountText) ?: return false
+            val amount = CashAmountParser.parse(amountText, uiState.value.currency) ?: return false
             val old = entryId?.let { id -> uiState.value.entries.firstOrNull { it.id == id } }
             viewModelScope.launch(ioDispatcher) {
                 val entry =
@@ -159,7 +161,7 @@ class CashViewModel
                         note = note?.trim()?.takeIf { it.isNotEmpty() },
                         timestamp = timestamp,
                         createdAt = old?.createdAt ?: System.currentTimeMillis(),
-                        sourceTransactionId = old?.sourceTransactionId,
+                        sourceMessageId = old?.sourceMessageId,
                     )
                 if (old == null) cashRepository.insert(entry) else cashRepository.update(entry)
             }
@@ -177,9 +179,13 @@ class CashViewModel
             viewModelScope.launch(ioDispatcher) { cashRepository.insert(entry) }
         }
 
-        fun countCash(countText: String): Boolean {
-            val counted = CashAmountParser.parseCount(countText) ?: return false
+        fun countCash(
+            countText: String,
+            note: String,
+        ): Boolean {
             val state = uiState.value
+            if (!state.loaded || !state.balancesRevealed) return false
+            val counted = CashAmountParser.parseCount(countText, state.currency) ?: return false
             val kind = CashBalanceMath.adjustmentKind(state.summary.balance, counted) ?: return true
             val amount = CashBalanceMath.adjustmentAmount(state.summary.balance, counted)
             viewModelScope.launch(ioDispatcher) {
@@ -189,7 +195,7 @@ class CashViewModel
                         kind = kind,
                         currency = state.currency,
                         category = MerchantCategory.OTHER,
-                        note = "Cash count",
+                        note = note,
                         timestamp = System.currentTimeMillis(),
                     ),
                 )
@@ -199,7 +205,7 @@ class CashViewModel
 
         fun addAtmSuggestion(suggestion: CashAtmSuggestion) {
             viewModelScope.launch(ioDispatcher) {
-                if (cashRepository.findBySourceTransactionId(suggestion.transaction.id) != null) return@launch
+                if (cashRepository.findBySourceMessageId(suggestion.transaction.rawSmsId) != null) return@launch
                 cashRepository.insert(
                     CashEntryEntity(
                         amount = suggestion.transaction.amount,
@@ -208,14 +214,14 @@ class CashViewModel
                         category = MerchantCategory.OTHER,
                         note = suggestion.transaction.merchantName,
                         timestamp = suggestion.transaction.timestamp,
-                        sourceTransactionId = suggestion.transaction.id,
+                        sourceMessageId = suggestion.transaction.rawSmsId,
                     ),
                 )
             }
         }
 
         fun dismissAtmSuggestion(suggestion: CashAtmSuggestion) {
-            viewModelScope.launch(ioDispatcher) { cashRepository.dismissAtm(suggestion.transaction.id) }
+            viewModelScope.launch(ioDispatcher) { cashRepository.dismissAtm(suggestion.transaction.rawSmsId) }
         }
 
         fun revealBalances() = balanceVisibility.reveal()

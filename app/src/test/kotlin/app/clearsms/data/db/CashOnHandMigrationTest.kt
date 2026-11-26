@@ -20,10 +20,10 @@ class CashOnHandMigrationTest {
         val db = helper.runMigrationsAndValidate(TEST_DB, 25, true, CASH_ON_HAND_MIGRATION)
 
         db.execSQL(
-            "INSERT INTO cash_entries (amount, kind, currency, category, note, timestamp, createdAt, sourceTransactionId) " +
+            "INSERT INTO cash_entries (amount, kind, currency, category, note, timestamp, createdAt, sourceMessageId) " +
                 "VALUES (100.0, 'IN', 'INR', 'OTHER', 'test', 1, 1, 9)",
         )
-        db.execSQL("INSERT INTO cash_atm_dismissed (transactionId, dismissedAt) VALUES (10, 1)")
+        db.execSQL("INSERT INTO cash_atm_dismissed (messageId, dismissedAt) VALUES (10, 1)")
         db.query("SELECT COUNT(*) FROM cash_entries").use { cursor ->
             assertThat(cursor.moveToFirst()).isTrue()
             assertThat(cursor.getInt(0)).isEqualTo(1)

@@ -2,6 +2,8 @@ package app.clearsms.domain.cash
 
 import app.clearsms.data.db.CashEntryEntity
 import app.clearsms.data.db.CashEntryKind
+import app.clearsms.domain.model.CurrencyCatalog
+import app.clearsms.domain.parser.AmountParser
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -72,17 +74,13 @@ object CashBalanceMath {
 }
 
 object CashAmountParser {
-    fun parse(text: String): Double? =
-        text
-            .replace(",", "")
-            .trim()
-            .toDoubleOrNull()
-            ?.takeIf { it.isFinite() && it > 0.0 }
+    fun parse(
+        text: String,
+        currency: String = CurrencyCatalog.INR_CODE,
+    ): Double? = AmountParser.parse(text, currency)?.takeIf { it.isFinite() && it > 0.0 }
 
-    fun parseCount(text: String): Double? =
-        text
-            .replace(",", "")
-            .trim()
-            .toDoubleOrNull()
-            ?.takeIf { it.isFinite() && it >= 0.0 }
+    fun parseCount(
+        text: String,
+        currency: String = CurrencyCatalog.INR_CODE,
+    ): Double? = AmountParser.parse(text, currency)?.takeIf { it.isFinite() && it >= 0.0 }
 }
