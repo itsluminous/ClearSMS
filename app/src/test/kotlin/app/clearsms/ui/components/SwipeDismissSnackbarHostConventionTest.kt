@@ -100,6 +100,7 @@ class SwipeDismissSnackbarHostConventionTest {
                 "AlertsScreen.kt",
                 "ArchivedScreen.kt",
                 "BinScreen.kt",
+                "CashScreen.kt",
                 "ComposeMessageScreen.kt",
                 "ConversationScreen.kt",
                 "FinanceScreen.kt",

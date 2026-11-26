@@ -13,6 +13,8 @@ import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.db.AccountDao
 import app.clearsms.data.db.AttachmentDao
 import app.clearsms.data.db.BackfillMessageDirections
+import app.clearsms.data.db.CASH_ON_HAND_MIGRATION
+import app.clearsms.data.db.CashEntryDao
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.MessageDao
 import app.clearsms.data.db.RekeyThreads
@@ -22,6 +24,8 @@ import app.clearsms.data.db.TransactionDao
 import app.clearsms.data.prefs.DeviceCurrency
 import app.clearsms.data.prefs.SettingsRepository
 import app.clearsms.data.prefs.SettingsRepositoryImpl
+import app.clearsms.data.repository.CashRepository
+import app.clearsms.data.repository.CashRepositoryImpl
 import app.clearsms.data.repository.FinanceRepository
 import app.clearsms.data.repository.FinanceRepositoryImpl
 import app.clearsms.data.repository.MessageRepository
@@ -161,6 +165,7 @@ object DataModule {
         SenderRegion.install(context)
         return Room
             .databaseBuilder(context, ClearSmsDatabase::class.java, ClearSmsDatabase.NAME)
+            .addMigrations(CASH_ON_HAND_MIGRATION)
             .build()
     }
 
@@ -181,6 +186,9 @@ object DataModule {
 
     @Provides
     fun provideAttachmentDao(db: ClearSmsDatabase): AttachmentDao = db.attachmentDao()
+
+    @Provides
+    fun provideCashEntryDao(db: ClearSmsDatabase): CashEntryDao = db.cashEntryDao()
 
     @Provides
     @Singleton
@@ -336,6 +344,10 @@ object DataModule {
         accountDao: AccountDao,
         reminderDao: ReminderDao,
     ): FinanceRepository = FinanceRepositoryImpl(transactionDao, accountDao, reminderDao)
+
+    @Provides
+    @Singleton
+    fun provideCashRepository(dao: CashEntryDao): CashRepository = CashRepositoryImpl(dao)
 
     @Provides
     @Singleton

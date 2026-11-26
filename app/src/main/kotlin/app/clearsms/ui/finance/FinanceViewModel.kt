@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import app.clearsms.data.db.AccountEntity
 import app.clearsms.data.db.TransactionEntity
 import app.clearsms.data.prefs.SettingsRepository
+import app.clearsms.data.repository.CashRepository
 import app.clearsms.data.repository.FinanceRepository
 import app.clearsms.di.IoDispatcher
+import app.clearsms.domain.cash.CashBalanceMath
+import app.clearsms.domain.cash.CashSummary
 import app.clearsms.domain.model.AccountType
 import app.clearsms.domain.model.CurrencyCatalog
 import app.clearsms.domain.model.FinanceTab
@@ -80,6 +83,8 @@ data class FinanceUiState(
     val balanceGated: Boolean = false,
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
+    val cashSummary: CashSummary = CashSummary(0.0, 0.0, 0.0, 0),
+    val cashCurrency: String = CurrencyCatalog.INR_CODE,
     val loaded: Boolean = false,
 )
 
@@ -89,6 +94,7 @@ class FinanceViewModel
     @Inject
     constructor(
         private val financeRepository: FinanceRepository,
+        private val cashRepository: CashRepository,
         private val settingsRepository: SettingsRepository,
         private val messageLookup: MessageLookup,
         private val balanceVisibility: BalanceVisibility,
@@ -160,7 +166,7 @@ class FinanceViewModel
             showOlderCardsFlow.value = !showOlderCardsFlow.value
         }
 
-        val uiState: StateFlow<FinanceUiState> =
+        private val baseUiState: Flow<FinanceUiState> =
             combine(
                 txLimit
                     .flatMapLatest { limit ->
@@ -191,7 +197,17 @@ class FinanceViewModel
                     balancesRevealed = showBalance || revealed,
                 )
             }.flowOn(ioDispatcher)
-                .combine(pillConfig) { state, pills -> state.copy(pills = pills) }
+
+        val uiState: StateFlow<FinanceUiState> =
+            baseUiState
+                .combine(cashRepository.observeEntries()) { state, entries -> state to entries }
+                .combine(settingsRepository.financeCurrency) { (state, entries), override ->
+                    val currency = override ?: CurrencyCatalog.INR_CODE
+                    state.copy(
+                        cashCurrency = currency,
+                        cashSummary = CashBalanceMath.summary(entries, currency, Instant.now(), ZoneId.systemDefault()),
+                    )
+                }.combine(pillConfig) { state, pills -> state.copy(pills = pills) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinanceUiState())
 
         private fun buildState(

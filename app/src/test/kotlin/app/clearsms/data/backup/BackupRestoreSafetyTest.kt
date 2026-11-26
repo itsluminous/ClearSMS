@@ -3,12 +3,16 @@ package app.clearsms.data.backup
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.clearsms.data.db.CashAtmDismissedEntity
+import app.clearsms.data.db.CashEntryEntity
+import app.clearsms.data.db.CashEntryKind
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.MessageEntity
 import app.clearsms.data.db.RuleEntity
 import app.clearsms.data.db.ThreadPinEntity
 import app.clearsms.data.rules.RuleSources
 import app.clearsms.domain.model.Category
+import app.clearsms.domain.model.MerchantCategory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -72,6 +76,92 @@ class BackupRestoreSafetyTest {
             } finally {
                 target.close()
             }
+        }
+
+    @Test
+    fun `cash entries and ATM dismissals survive the backup and restore cycle`() =
+        runBlocking {
+            db.cashEntryDao().insert(
+                CashEntryEntity(
+                    amount = 500.0,
+                    kind = CashEntryKind.IN,
+                    currency = "INR",
+                    category = MerchantCategory.OTHER,
+                    note = "ATM",
+                    timestamp = 10L,
+                    sourceTransactionId = 77L,
+                ),
+            )
+            db.cashEntryDao().dismiss(CashAtmDismissedEntity(88L, 11L))
+            val bytes = ByteArrayOutputStream().also { manager.exportTo(it) }.toByteArray()
+
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val target = Room.inMemoryDatabaseBuilder(context, ClearSmsDatabase::class.java).allowMainThreadQueries().build()
+            try {
+                target.cashEntryDao().insert(
+                    CashEntryEntity(
+                        amount = 999.0,
+                        kind = CashEntryKind.OUT,
+                        timestamp = 9L,
+                        sourceTransactionId = 999L,
+                    ),
+                )
+                target.cashEntryDao().dismiss(CashAtmDismissedEntity(999L, 9L))
+                val result = BackupManager(target, json).importFrom(ByteArrayInputStream(bytes))
+                assertThat(result.cashEntries).isEqualTo(1)
+                assertThat(target.cashEntryDao().getAll()).hasSize(1)
+                assertThat(
+                    target
+                        .cashEntryDao()
+                        .getAll()
+                        .single()
+                        .sourceTransactionId,
+                ).isEqualTo(77L)
+                assertThat(
+                    target
+                        .cashEntryDao()
+                        .getDismissed()
+                        .single()
+                        .transactionId,
+                ).isEqualTo(88L)
+            } finally {
+                target.close()
+            }
+        }
+
+    @Test
+    fun `an old backup without cash leaves existing entries and ATM dismissals untouched`() =
+        runBlocking {
+            val existing =
+                CashEntryEntity(
+                    amount = 250.0,
+                    kind = CashEntryKind.OUT,
+                    timestamp = 20L,
+                    sourceTransactionId = 55L,
+                )
+            db.cashEntryDao().insert(existing)
+            db.cashEntryDao().dismiss(CashAtmDismissedEntity(66L, 21L))
+
+            manager.importFrom(
+                document(
+                    """
+                    {"formatVersion":1,"createdAt":1,
+                     "messages":[],"accounts":[],"transactions":[],"rules":[],"reminders":[]}
+                    """.trimIndent(),
+                ),
+            )
+
+            val restored = db.cashEntryDao().getAll().single()
+            assertThat(restored.amount).isEqualTo(existing.amount)
+            assertThat(restored.kind).isEqualTo(existing.kind)
+            assertThat(restored.sourceTransactionId).isEqualTo(existing.sourceTransactionId)
+            assertThat(
+                db
+                    .cashEntryDao()
+                    .getDismissed()
+                    .single()
+                    .transactionId,
+            ).isEqualTo(66L)
         }
 
     @Test

@@ -69,6 +69,7 @@ import app.clearsms.ui.composemsg.ComposeMessageScreen
 import app.clearsms.ui.conversation.ConversationScreen
 import app.clearsms.ui.diagnostics.DiagnosticsScreen
 import app.clearsms.ui.finance.AccountDetailScreen
+import app.clearsms.ui.finance.CashScreen
 import app.clearsms.ui.finance.FinanceScreen
 import app.clearsms.ui.inbox.ArchivedScreen
 import app.clearsms.ui.inbox.BinScreen
@@ -525,6 +526,7 @@ private fun MainScaffold(
                 TabInset(padding, sections, settledBarHeight) {
                     FinanceScreen(
                         onOpenAccount = { number, bank -> navController.navigate(Routes.accountDetail(number, bank)) },
+                        onOpenCash = { navController.navigate(Routes.CASH) },
                         onOpenMessage = { threadId, messageId ->
                             navController.navigate(Routes.conversation(threadId, messageId))
                         },
@@ -619,6 +621,9 @@ private fun MainScaffold(
                         navController.navigate(Routes.conversation(threadId, messageId))
                     },
                 )
+            }
+            composable(Routes.CASH) {
+                CashScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.SETTINGS,

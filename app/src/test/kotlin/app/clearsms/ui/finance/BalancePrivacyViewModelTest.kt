@@ -4,6 +4,7 @@ import app.clearsms.data.db.AccountEntity
 import app.clearsms.data.db.ReminderEntity
 import app.clearsms.data.db.TransactionEntity
 import app.clearsms.data.repository.FinanceRepository
+import app.clearsms.testing.EmptyCashRepository
 import app.clearsms.testing.FakeSettingsRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,7 @@ class BalancePrivacyViewModelTest {
     private fun viewModel() =
         FinanceViewModel(
             financeRepository = EmptyFinanceRepository(),
+            cashRepository = EmptyCashRepository(),
             settingsRepository = settings,
             messageLookup = { null },
             balanceVisibility = visibility,
