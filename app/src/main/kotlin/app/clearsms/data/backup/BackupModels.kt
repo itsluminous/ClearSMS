@@ -1,6 +1,8 @@
 package app.clearsms.data.backup
 
 import app.clearsms.data.db.AccountEntity
+import app.clearsms.data.db.CashEntryEntity
+import app.clearsms.data.db.CashEntryKind
 import app.clearsms.data.db.MessageEntity
 import app.clearsms.data.db.ReminderEntity
 import app.clearsms.data.db.RuleEntity
@@ -32,6 +34,8 @@ data class BackupDocument(
      * written before pins existed restore cleanly with none.
      */
     val pins: List<PinBackup> = emptyList(),
+    /** Optional so format-1 backups made before cash tracking still import. */
+    val cashEntries: CashBackup? = null,
 ) {
     companion object {
         /**
@@ -122,6 +126,25 @@ data class ReminderBackup(
 data class PinBackup(
     val normalizedSender: String,
     val pinnedAt: Long,
+)
+
+@Serializable
+data class CashBackup(
+    val entries: List<CashEntryBackup> = emptyList(),
+    val dismissedAtmTransactionIds: List<Long> = emptyList(),
+)
+
+@Serializable
+data class CashEntryBackup(
+    val id: Long,
+    val amount: Double,
+    val kind: String,
+    val currency: String,
+    val category: String,
+    val note: String? = null,
+    val timestamp: Long,
+    val createdAt: Long,
+    val sourceTransactionId: Long? = null,
 )
 
 /**
@@ -278,6 +301,22 @@ internal fun ReminderEntity.toBackup() =
 internal fun ThreadPinEntity.toBackup() = PinBackup(normalizedSender, pinnedAt)
 
 internal fun PinBackup.toEntity() = ThreadPinEntity(normalizedSender = normalizedSender, pinnedAt = pinnedAt)
+
+internal fun CashEntryEntity.toBackup() =
+    CashEntryBackup(id, amount, kind.name, currency, category.name, note, timestamp, createdAt, sourceTransactionId)
+
+internal fun CashEntryBackup.toEntity(issues: RestoreIssues): CashEntryEntity =
+    CashEntryEntity(
+        id = id,
+        amount = amount,
+        kind = issues.enumOrDefault(kind, CashEntryKind.OUT),
+        currency = currency,
+        category = issues.enumOrDefault(category, MerchantCategory.OTHER),
+        note = note,
+        timestamp = timestamp,
+        createdAt = createdAt,
+        sourceTransactionId = sourceTransactionId,
+    )
 
 internal fun ReminderBackup.toEntity(issues: RestoreIssues) =
     ReminderEntity(

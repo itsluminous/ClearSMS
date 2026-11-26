@@ -98,6 +98,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun FinanceScreen(
     onOpenAccount: (accountNumber: String, bank: String) -> Unit,
+    onOpenCash: () -> Unit,
     onOpenMessage: (threadId: Long, messageId: Long) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
@@ -185,6 +186,18 @@ fun FinanceScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "cash_on_hand") {
+                CashOnHandCard(
+                    balance = state.cashSummary.balance,
+                    monthIn = state.cashSummary.monthIn,
+                    monthOut = state.cashSummary.monthOut,
+                    currency = state.cashCurrency,
+                    otherCurrencyCount = state.cashSummary.otherCurrencyCount,
+                    gated = state.balanceGated,
+                    revealed = state.balancesRevealed,
+                    onOpen = onOpenCash,
+                )
+            }
             item(key = "summary") {
                 MonthSummaryCard(
                     net = state.monthNet,

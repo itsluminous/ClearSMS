@@ -24,6 +24,7 @@ import app.clearsms.domain.model.SwipeDeadZone
 import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.domain.model.TransactionType
+import app.clearsms.testing.EmptyCashRepository
 import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
 import com.google.common.truth.Truth.assertThat
@@ -67,6 +68,7 @@ class FinanceSummaryBannerTest {
     private fun viewModel() =
         FinanceViewModel(
             financeRepository = finance,
+            cashRepository = EmptyCashRepository(),
             settingsRepository = settings,
             messageLookup = { null },
             balanceVisibility = BalanceVisibility(),

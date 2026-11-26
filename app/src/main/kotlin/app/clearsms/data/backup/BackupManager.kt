@@ -1,6 +1,7 @@
 package app.clearsms.data.backup
 
 import androidx.room.withTransaction
+import app.clearsms.data.db.CashAtmDismissedEntity
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.ThreadRekeyer
 import app.clearsms.data.rules.RuleSources
@@ -23,6 +24,7 @@ data class RestoreResult(
     val transactions: Int,
     val rules: Int,
     val reminders: Int,
+    val cashEntries: Int = 0,
     /** Unknown field values replaced with safe defaults (e.g. an unknown category). */
     val defaultedValues: Int,
     /** Rows dropped because no safe default existed (e.g. an unknown transaction type). */
@@ -73,6 +75,11 @@ class BackupManager(
                 rules = database.ruleDao().getBySource(RuleSources.USER).map { it.toBackup() },
                 reminders = database.reminderDao().getAll().map { it.toBackup() },
                 pins = database.threadPinDao().getAll().map { it.toBackup() },
+                cashEntries =
+                    CashBackup(
+                        entries = database.cashEntryDao().getAll().map { it.toBackup() },
+                        dismissedAtmTransactionIds = database.cashEntryDao().getDismissed().map { it.transactionId },
+                    ),
             )
         json.encodeToStream(BackupDocument.serializer(), document, output)
         Diag.i(
@@ -133,6 +140,13 @@ class BackupManager(
                 .map { it.toUserEntity() }
         val reminders = document.reminders.map { it.toEntity(issues) }
         val pins = document.pins.map { it.toEntity() }
+        val cashBackup = document.cashEntries
+        val cashEntries =
+            cashBackup
+                ?.entries
+                ?.map { it.toEntity(issues) }
+                .orEmpty()
+        val dismissedAtmIds = cashBackup?.dismissedAtmTransactionIds.orEmpty()
 
         database.withTransaction {
             database.messageDao().deleteAll()
@@ -142,6 +156,10 @@ class BackupManager(
             database.ruleDao().deleteBySource(RuleSources.USER)
             database.reminderDao().deleteAll()
             database.threadPinDao().deleteAll()
+            if (cashBackup != null) {
+                database.cashEntryDao().deleteAll()
+                database.cashEntryDao().deleteDismissed()
+            }
 
             database.messageDao().insertAll(messages)
             database.accountDao().insertAll(accounts)
@@ -151,6 +169,10 @@ class BackupManager(
             // Pins are keyed by normalized sender, so they reattach to
             // whatever thread ids the restored messages carry.
             database.threadPinDao().upsertAll(pins)
+            if (cashBackup != null) {
+                database.cashEntryDao().insertAll(cashEntries)
+                database.cashEntryDao().insertDismissed(dismissedAtmIds.map(::CashAtmDismissedEntity))
+            }
             // The file carries the keys and thread ids of the app that WROTE
             // it - possibly the pre-#42 ten-digit key that split one person
             // into two threads. Re-key under the current rules so a restore
@@ -178,6 +200,7 @@ class BackupManager(
             transactions = transactions.size,
             rules = rules.size,
             reminders = reminders.size,
+            cashEntries = cashEntries.size,
             defaultedValues = issues.defaultedValues,
             skippedRows = issues.skippedRows,
         )
