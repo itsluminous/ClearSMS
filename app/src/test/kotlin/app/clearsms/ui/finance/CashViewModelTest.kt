@@ -1,6 +1,5 @@
 package app.clearsms.ui.finance
 
-import android.content.ContextWrapper
 import app.clearsms.data.db.AccountEntity
 import app.clearsms.data.db.CashEntryEntity
 import app.clearsms.data.db.CashEntryKind
@@ -68,6 +67,14 @@ class CashViewModelTest {
         }
 
     @Test
+    fun `cash uses Finance's INR fallback when no currency override is set`() =
+        runTest(dispatcher) {
+            settings.financeCurrency.value = null
+
+            assertThat(viewModel().defaultCurrency()).isEqualTo("INR")
+        }
+
+    @Test
     fun `save and add another keeps the sheet open`() {
         val source = File("src/main/kotlin/app/clearsms/ui/finance/CashScreen.kt").readText()
 
@@ -88,7 +95,7 @@ class CashViewModelTest {
                     note = "Lunch",
                     timestamp = 1234L,
                     createdAt = 5678L,
-                    sourceTransactionId = 91L,
+                    sourceMessageId = 91L,
                 )
             cash.entries.value = listOf(entry)
             val vm = viewModel()
@@ -110,7 +117,7 @@ class CashViewModelTest {
             val vm = viewModel()
             val job = collect(vm)
 
-            assertThat(vm.countCash("125")).isTrue()
+            assertThat(vm.countCash("125", "Cash count")).isTrue()
             advanceUntilIdle()
             assertThat(
                 cash.entries.value
@@ -123,10 +130,17 @@ class CashViewModelTest {
                     .amount,
             ).isEqualTo(25.0)
 
-            assertThat(vm.countCash("125")).isTrue()
+            assertThat(vm.countCash("125", "Cash count")).isTrue()
             advanceUntilIdle()
             assertThat(cash.entries.value).hasSize(2)
             job.cancel()
+        }
+
+    @Test
+    fun `count cash is rejected before the state has loaded`() =
+        runTest(dispatcher) {
+            assertThat(viewModel().countCash("125", "Cash count")).isFalse()
+            assertThat(cash.entries.value).isEmpty()
         }
 
     @Test
@@ -136,7 +150,7 @@ class CashViewModelTest {
             val vm = viewModel()
             val job = collect(vm)
 
-            assertThat(vm.countCash("75")).isTrue()
+            assertThat(vm.countCash("75", "Cash count")).isTrue()
             advanceUntilIdle()
 
             assertThat(
@@ -160,7 +174,7 @@ class CashViewModelTest {
             val dismissed = transaction(2L, now - 2_000L)
             val old = transaction(3L, now - 61L * 24 * 60 * 60 * 1000)
             val good = transaction(4L, now - 3_000L)
-            cash.entries.value = listOf(entry(500.0, CashEntryKind.IN, sourceTransactionId = linked.id))
+            cash.entries.value = listOf(entry(500.0, CashEntryKind.IN, sourceMessageId = linked.rawSmsId))
             cash.dismissed.value = setOf(dismissed.id)
             val vm =
                 viewModel(
@@ -185,7 +199,7 @@ class CashViewModelTest {
         }
 
     @Test
-    fun `adding an ATM suggestion twice creates one linked cash entry`() =
+    fun `double tapping an ATM suggestion creates one linked cash entry`() =
         runTest(dispatcher) {
             val transaction = transaction(8L, System.currentTimeMillis())
             val vm = viewModel()
@@ -200,8 +214,8 @@ class CashViewModelTest {
             assertThat(
                 cash.entries.value
                     .single()
-                    .sourceTransactionId,
-            ).isEqualTo(transaction.id)
+                    .sourceMessageId,
+            ).isEqualTo(transaction.rawSmsId)
             job.cancel()
         }
 
@@ -215,7 +229,6 @@ class CashViewModelTest {
             messageLookup = MessageLookup { id -> bodies[id]?.let { body -> message(id, body) } },
             settingsRepository = settings,
             balanceVisibility = BalanceVisibility(),
-            context = TestContext(),
             ioDispatcher = dispatcher,
         )
 
@@ -224,14 +237,14 @@ class CashViewModelTest {
     private fun entry(
         amount: Double,
         kind: CashEntryKind,
-        sourceTransactionId: Long? = null,
+        sourceMessageId: Long? = null,
     ): CashEntryEntity =
         CashEntryEntity(
             amount = amount,
             kind = kind,
             currency = "INR",
             timestamp = System.currentTimeMillis(),
-            sourceTransactionId = sourceTransactionId,
+            sourceMessageId = sourceMessageId,
         )
 
     private fun transaction(
@@ -264,10 +277,6 @@ class CashViewModelTest {
         )
 }
 
-private class TestContext : ContextWrapper(null) {
-    override fun getSystemService(name: String): Any? = null
-}
-
 private class FakeCashRepository : CashRepository {
     val entries = MutableStateFlow<List<CashEntryEntity>>(emptyList())
     val dismissed = MutableStateFlow<Set<Long>>(emptySet())
@@ -283,6 +292,9 @@ private class FakeCashRepository : CashRepository {
     override fun observeDismissedTransactionIds(): Flow<Set<Long>> = dismissed
 
     override suspend fun insert(entry: CashEntryEntity): Long {
+        entry.sourceMessageId?.let { messageId ->
+            entries.value.firstOrNull { it.sourceMessageId == messageId }?.let { return it.id }
+        }
         val persisted = if (entry.id == 0L) entry.copy(id = nextId++) else entry
         nextId = maxOf(nextId, persisted.id + 1)
         entries.value = (entries.value.filterNot { it.id == persisted.id } + persisted)
@@ -297,19 +309,11 @@ private class FakeCashRepository : CashRepository {
         entries.value = entries.value.filterNot { it.id == entry.id }
     }
 
-    override suspend fun findBySourceTransactionId(transactionId: Long): CashEntryEntity? =
-        entries.value.firstOrNull { it.sourceTransactionId == transactionId }
+    override suspend fun findBySourceMessageId(messageId: Long): CashEntryEntity? =
+        entries.value.firstOrNull { it.sourceMessageId == messageId }
 
-    override suspend fun dismissAtm(transactionId: Long) {
-        dismissed.value = dismissed.value + transactionId
-    }
-
-    override suspend fun replaceAll(
-        entries: List<CashEntryEntity>,
-        dismissedTransactionIds: List<Long>,
-    ) {
-        this.entries.value = entries
-        dismissed.value = dismissedTransactionIds.toSet()
+    override suspend fun dismissAtm(messageId: Long) {
+        dismissed.value = dismissed.value + messageId
     }
 }
 

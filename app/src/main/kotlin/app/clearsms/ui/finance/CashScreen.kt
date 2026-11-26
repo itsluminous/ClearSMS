@@ -60,7 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -76,12 +75,10 @@ import app.clearsms.domain.cash.CashAtmSuggestion
 import app.clearsms.domain.model.MerchantCategory
 import app.clearsms.domain.model.MoneyFormat
 import app.clearsms.ui.components.AmountKind
-import app.clearsms.ui.components.AmountText
 import app.clearsms.ui.components.BalanceRevealButton
 import app.clearsms.ui.components.BalanceRevealCardButton
 import app.clearsms.ui.components.MaskedAmountText
 import app.clearsms.ui.components.SwipeDismissSnackbarHost
-import app.clearsms.ui.theme.LocalSemanticAmountColors
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -128,8 +125,8 @@ fun CashOnHandCard(
                 modifier = Modifier.padding(top = 8.dp),
             )
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                CashMiniTotal(stringResource(R.string.cash_in), monthIn, currency, AmountKind.CREDIT)
-                CashMiniTotal(stringResource(R.string.cash_out), monthOut, currency, AmountKind.DEBIT)
+                CashMiniTotal(stringResource(R.string.cash_in), monthIn, currency, AmountKind.CREDIT, gated, revealed)
+                CashMiniTotal(stringResource(R.string.cash_out), monthOut, currency, AmountKind.DEBIT, gated, revealed)
             }
             if (otherCurrencyCount > 0) {
                 Text(
@@ -148,16 +145,31 @@ private fun CashMiniTotal(
     amount: Double,
     currency: String,
     kind: AmountKind,
+    gated: Boolean,
+    revealed: Boolean,
 ) {
+    val displayedAmount =
+        if (gated && !revealed) {
+            stringResource(R.string.balance_hidden)
+        } else {
+            MoneyFormat.signed(amount, positive = kind == AmountKind.CREDIT, currencyCode = currency)
+        }
+    val amountDescription = "$label $displayedAmount"
     Column(
         modifier =
             Modifier.semantics(mergeDescendants = true) {
-                contentDescription =
-                    "$label ${MoneyFormat.signed(amount, positive = kind == AmountKind.CREDIT, currencyCode = currency)}"
+                contentDescription = amountDescription
             },
     ) {
         Text(label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
-        AmountText(amount, currency, kind, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
+        MaskedAmountText(
+            amount = amount,
+            currency = currency,
+            kind = kind,
+            gated = gated,
+            revealed = revealed,
+            style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+        )
     }
 }
 
@@ -225,15 +237,23 @@ fun CashScreen(
                                 state.summary.monthIn,
                                 state.currency,
                                 AmountKind.CREDIT,
+                                state.balanceGated,
+                                state.balancesRevealed,
                             )
                             CashMiniTotal(
                                 stringResource(R.string.cash_out_this_month),
                                 state.summary.monthOut,
                                 state.currency,
                                 AmountKind.DEBIT,
+                                state.balanceGated,
+                                state.balancesRevealed,
                             )
                         }
-                        Button(onClick = { showCount = true }, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) {
+                        Button(
+                            onClick = { showCount = true },
+                            enabled = state.loaded && state.balancesRevealed,
+                            modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp),
+                        ) {
                             Text(stringResource(R.string.cash_count_cash))
                         }
                     }
@@ -246,7 +266,7 @@ fun CashScreen(
                         style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
                     )
                 }
-                items(state.atmSuggestions, key = { "atm_${it.transaction.id}" }) { suggestion ->
+                items(state.atmSuggestions, key = { "atm_${it.transaction.rawSmsId}" }) { suggestion ->
                     AtmSuggestionCard(suggestion, viewModel::addAtmSuggestion, viewModel::dismissAtmSuggestion)
                 }
             }
@@ -291,21 +311,21 @@ fun CashScreen(
                             style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            MoneyFormat.signed(group.total, positive = group.total >= 0, currencyCode = state.currency),
-                            color =
-                                if (group.total >=
-                                    0
-                                ) {
-                                    LocalSemanticAmountColors.current.credit
-                                } else {
-                                    LocalSemanticAmountColors.current.debit
-                                },
+                            stringResource(R.string.cash_day_total),
+                            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                        )
+                        MaskedAmountText(
+                            amount = kotlin.math.abs(group.total),
+                            currency = state.currency,
+                            kind = if (group.total >= 0) AmountKind.CREDIT else AmountKind.DEBIT,
+                            gated = state.balanceGated,
+                            revealed = state.balancesRevealed,
                             style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
                         )
                     }
                 }
                 items(group.entries, key = { "entry_${it.id}" }) { entry ->
-                    CashEntryRow(entry, state.currency) {
+                    CashEntryRow(entry, state.currency, state.balanceGated, state.balancesRevealed) {
                         editingId = entry.id
                         showSheet = true
                     }
@@ -342,8 +362,8 @@ fun CashScreen(
     if (showCount) {
         CountCashDialog(
             onDismiss = { showCount = false },
-            onCount = { value ->
-                val valid = viewModel.countCash(value)
+            onCount = { value, note ->
+                val valid = viewModel.countCash(value, note)
                 if (valid) showCount = false
                 valid
             },
@@ -355,12 +375,19 @@ fun CashScreen(
 private fun CashEntryRow(
     entry: CashEntryEntity,
     defaultCurrency: String,
+    gated: Boolean,
+    revealed: Boolean,
     onClick: () -> Unit,
 ) {
     val isIn = entry.kind == CashEntryKind.IN || entry.kind == CashEntryKind.ADJUSTMENT_IN
     val label = if (isIn) stringResource(R.string.cash_in) else stringResource(R.string.cash_out)
-    val amountDescription =
-        "$label ${MoneyFormat.signed(entry.amount, positive = isIn, currencyCode = entry.currency)}"
+    val displayedAmount =
+        if (gated && !revealed) {
+            stringResource(R.string.balance_hidden)
+        } else {
+            MoneyFormat.signed(entry.amount, positive = isIn, currencyCode = entry.currency)
+        }
+    val amountDescription = "$label $displayedAmount"
     Card(modifier = Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.cash_edit), onClick = onClick)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
@@ -377,18 +404,22 @@ private fun CashEntryRow(
                 )
             }
             if (entry.currency == defaultCurrency) {
-                AmountText(
-                    entry.amount,
-                    entry.currency,
-                    if (isIn) AmountKind.CREDIT else AmountKind.DEBIT,
+                MaskedAmountText(
+                    amount = entry.amount,
+                    currency = entry.currency,
+                    kind = if (isIn) AmountKind.CREDIT else AmountKind.DEBIT,
+                    gated = gated,
+                    revealed = revealed,
                     modifier = Modifier.semantics { contentDescription = amountDescription },
                 )
             } else {
                 Column(horizontalAlignment = Alignment.End) {
-                    AmountText(
-                        entry.amount,
-                        entry.currency,
-                        if (isIn) AmountKind.CREDIT else AmountKind.DEBIT,
+                    MaskedAmountText(
+                        amount = entry.amount,
+                        currency = entry.currency,
+                        kind = if (isIn) AmountKind.CREDIT else AmountKind.DEBIT,
+                        gated = gated,
+                        revealed = revealed,
                         modifier = Modifier.semantics { contentDescription = amountDescription },
                     )
                     Text(
@@ -483,6 +514,7 @@ private fun QuickCashSheet(
                         selected = kind == option,
                         onClick = { kind = option },
                         shape = SegmentedButtonDefaults.itemShape(index, 2),
+                        modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text(if (option == CashEntryKind.OUT) stringResource(R.string.cash_out) else stringResource(R.string.cash_in)) }
                 }
             }
@@ -600,10 +632,11 @@ private fun CashDateTimePicker(
 @Composable
 private fun CountCashDialog(
     onDismiss: () -> Unit,
-    onCount: (String) -> Boolean,
+    onCount: (String, String) -> Boolean,
 ) {
     var value by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
+    val countNote = stringResource(R.string.cash_count_note)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.cash_count_cash)) },
@@ -620,7 +653,11 @@ private fun CountCashDialog(
                 supportingText = if (invalid) ({ Text(stringResource(R.string.cash_amount_error)) }) else null,
             )
         },
-        confirmButton = { TextButton(onClick = { if (!onCount(value)) invalid = true }) { Text(stringResource(R.string.cash_count)) } },
+        confirmButton = {
+            TextButton(onClick = { if (!onCount(value, countNote)) invalid = true }) {
+                Text(stringResource(R.string.cash_count))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

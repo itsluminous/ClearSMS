@@ -23,14 +23,9 @@ interface CashRepository {
 
     suspend fun delete(entry: CashEntryEntity)
 
-    suspend fun findBySourceTransactionId(transactionId: Long): CashEntryEntity?
+    suspend fun findBySourceMessageId(messageId: Long): CashEntryEntity?
 
-    suspend fun dismissAtm(transactionId: Long)
-
-    suspend fun replaceAll(
-        entries: List<CashEntryEntity>,
-        dismissedTransactionIds: List<Long>,
-    )
+    suspend fun dismissAtm(messageId: Long)
 }
 
 class CashRepositoryImpl
@@ -48,7 +43,7 @@ class CashRepositoryImpl
         override fun observeDismissedTransactionIds(): Flow<Set<Long>> =
             dao.observeDismissed().map { rows ->
                 rows.mapTo(mutableSetOf()) {
-                    it.transactionId
+                    it.messageId
                 }
             }
 
@@ -58,17 +53,7 @@ class CashRepositoryImpl
 
         override suspend fun delete(entry: CashEntryEntity) = dao.delete(entry)
 
-        override suspend fun findBySourceTransactionId(transactionId: Long): CashEntryEntity? = dao.findBySourceTransactionId(transactionId)
+        override suspend fun findBySourceMessageId(messageId: Long): CashEntryEntity? = dao.findBySourceMessageId(messageId)
 
-        override suspend fun dismissAtm(transactionId: Long) = dao.dismiss(CashAtmDismissedEntity(transactionId))
-
-        override suspend fun replaceAll(
-            entries: List<CashEntryEntity>,
-            dismissedTransactionIds: List<Long>,
-        ) {
-            dao.deleteAll()
-            dao.deleteDismissed()
-            dao.insertAll(entries)
-            dao.insertDismissed(dismissedTransactionIds.map(::CashAtmDismissedEntity))
-        }
+        override suspend fun dismissAtm(messageId: Long) = dao.dismiss(CashAtmDismissedEntity(messageId))
     }

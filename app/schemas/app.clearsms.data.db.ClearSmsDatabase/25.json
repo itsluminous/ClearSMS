@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 25,
-    "identityHash": "8156d90d07776318d390569a217deac0",
+    "identityHash": "de1de4ac237777c9a762ccd24c1a9c2e",
     "entities": [
       {
         "tableName": "messages",
@@ -831,7 +831,7 @@
       },
       {
         "tableName": "cash_entries",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `amount` REAL NOT NULL, `kind` TEXT NOT NULL, `currency` TEXT NOT NULL, `category` TEXT NOT NULL, `note` TEXT, `timestamp` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `sourceTransactionId` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `amount` REAL NOT NULL, `kind` TEXT NOT NULL, `currency` TEXT NOT NULL, `category` TEXT NOT NULL, `note` TEXT, `timestamp` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `sourceMessageId` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -881,8 +881,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "sourceTransactionId",
-            "columnName": "sourceTransactionId",
+            "fieldPath": "sourceMessageId",
+            "columnName": "sourceMessageId",
             "affinity": "INTEGER"
           }
         ],
@@ -912,23 +912,23 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_cash_entries_currency` ON `${TABLE_NAME}` (`currency`)"
           },
           {
-            "name": "index_cash_entries_sourceTransactionId",
+            "name": "index_cash_entries_sourceMessageId",
             "unique": true,
             "columnNames": [
-              "sourceTransactionId"
+              "sourceMessageId"
             ],
             "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_cash_entries_sourceTransactionId` ON `${TABLE_NAME}` (`sourceTransactionId`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_cash_entries_sourceMessageId` ON `${TABLE_NAME}` (`sourceMessageId`)"
           }
         ]
       },
       {
         "tableName": "cash_atm_dismissed",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`transactionId` INTEGER NOT NULL, `dismissedAt` INTEGER NOT NULL, PRIMARY KEY(`transactionId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`messageId` INTEGER NOT NULL, `dismissedAt` INTEGER NOT NULL, PRIMARY KEY(`messageId`))",
         "fields": [
           {
-            "fieldPath": "transactionId",
-            "columnName": "transactionId",
+            "fieldPath": "messageId",
+            "columnName": "messageId",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -942,14 +942,14 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "transactionId"
+            "messageId"
           ]
         }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8156d90d07776318d390569a217deac0')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'de1de4ac237777c9a762ccd24c1a9c2e')"
     ]
   }
 }

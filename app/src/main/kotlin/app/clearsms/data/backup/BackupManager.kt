@@ -78,7 +78,7 @@ class BackupManager(
                 cashEntries =
                     CashBackup(
                         entries = database.cashEntryDao().getAll().map { it.toBackup() },
-                        dismissedAtmTransactionIds = database.cashEntryDao().getDismissed().map { it.transactionId },
+                        dismissedAtmMessageIds = database.cashEntryDao().getDismissed().map { it.messageId },
                     ),
             )
         json.encodeToStream(BackupDocument.serializer(), document, output)
@@ -144,9 +144,9 @@ class BackupManager(
         val cashEntries =
             cashBackup
                 ?.entries
-                ?.map { it.toEntity(issues) }
+                ?.mapNotNull { it.toEntityOrNull(issues) }
                 .orEmpty()
-        val dismissedAtmIds = cashBackup?.dismissedAtmTransactionIds.orEmpty()
+        val dismissedAtmIds = cashBackup?.dismissedAtmMessageIds.orEmpty()
 
         database.withTransaction {
             database.messageDao().deleteAll()

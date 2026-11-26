@@ -24,12 +24,7 @@ class EmptyCashRepository : CashRepository {
 
     override suspend fun delete(entry: CashEntryEntity) = Unit
 
-    override suspend fun findBySourceTransactionId(transactionId: Long): CashEntryEntity? = null
+    override suspend fun findBySourceMessageId(messageId: Long): CashEntryEntity? = null
 
-    override suspend fun dismissAtm(transactionId: Long) = Unit
-
-    override suspend fun replaceAll(
-        entries: List<CashEntryEntity>,
-        dismissedTransactionIds: List<Long>,
-    ) = Unit
+    override suspend fun dismissAtm(messageId: Long) = Unit
 }

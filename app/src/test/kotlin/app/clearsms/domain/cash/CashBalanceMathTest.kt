@@ -50,6 +50,8 @@ class CashBalanceMathTest {
     @Test
     fun `amount parser accepts grouped positive amounts only`() {
         assertThat(CashAmountParser.parse("1,500.50")).isEqualTo(1500.50)
+        assertThat(CashAmountParser.parse("12,50", "EUR")).isEqualTo(12.50)
+        assertThat(CashAmountParser.parseCount("12,50", "EUR")).isEqualTo(12.50)
         assertThat(CashAmountParser.parse("0")).isNull()
         assertThat(CashAmountParser.parse("-1")).isNull()
         assertThat(CashAmountParser.parse("cash")).isNull()

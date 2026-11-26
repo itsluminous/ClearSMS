@@ -131,7 +131,7 @@ data class PinBackup(
 @Serializable
 data class CashBackup(
     val entries: List<CashEntryBackup> = emptyList(),
-    val dismissedAtmTransactionIds: List<Long> = emptyList(),
+    val dismissedAtmMessageIds: List<Long> = emptyList(),
 )
 
 @Serializable
@@ -144,7 +144,7 @@ data class CashEntryBackup(
     val note: String? = null,
     val timestamp: Long,
     val createdAt: Long,
-    val sourceTransactionId: Long? = null,
+    val sourceMessageId: Long? = null,
 )
 
 /**
@@ -303,20 +303,30 @@ internal fun ThreadPinEntity.toBackup() = PinBackup(normalizedSender, pinnedAt)
 internal fun PinBackup.toEntity() = ThreadPinEntity(normalizedSender = normalizedSender, pinnedAt = pinnedAt)
 
 internal fun CashEntryEntity.toBackup() =
-    CashEntryBackup(id, amount, kind.name, currency, category.name, note, timestamp, createdAt, sourceTransactionId)
+    CashEntryBackup(id, amount, kind.name, currency, category.name, note, timestamp, createdAt, sourceMessageId)
 
-internal fun CashEntryBackup.toEntity(issues: RestoreIssues): CashEntryEntity =
-    CashEntryEntity(
+internal fun CashEntryBackup.toEntityOrNull(issues: RestoreIssues): CashEntryEntity? {
+    if (!amount.isFinite() || amount <= 0.0) {
+        issues.skippedRows++
+        return null
+    }
+    val resolvedKind =
+        CashEntryKind.entries.firstOrNull { it.name == kind } ?: run {
+            issues.skippedRows++
+            return null
+        }
+    return CashEntryEntity(
         id = id,
         amount = amount,
-        kind = issues.enumOrDefault(kind, CashEntryKind.OUT),
+        kind = resolvedKind,
         currency = currency,
         category = issues.enumOrDefault(category, MerchantCategory.OTHER),
         note = note,
         timestamp = timestamp,
         createdAt = createdAt,
-        sourceTransactionId = sourceTransactionId,
+        sourceMessageId = sourceMessageId,
     )
+}
 
 internal fun ReminderBackup.toEntity(issues: RestoreIssues) =
     ReminderEntity(

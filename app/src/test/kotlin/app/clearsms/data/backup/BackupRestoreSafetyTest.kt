@@ -89,7 +89,7 @@ class BackupRestoreSafetyTest {
                     category = MerchantCategory.OTHER,
                     note = "ATM",
                     timestamp = 10L,
-                    sourceTransactionId = 77L,
+                    sourceMessageId = 77L,
                 ),
             )
             db.cashEntryDao().dismiss(CashAtmDismissedEntity(88L, 11L))
@@ -103,7 +103,7 @@ class BackupRestoreSafetyTest {
                         amount = 999.0,
                         kind = CashEntryKind.OUT,
                         timestamp = 9L,
-                        sourceTransactionId = 999L,
+                        sourceMessageId = 999L,
                     ),
                 )
                 target.cashEntryDao().dismiss(CashAtmDismissedEntity(999L, 9L))
@@ -115,14 +115,14 @@ class BackupRestoreSafetyTest {
                         .cashEntryDao()
                         .getAll()
                         .single()
-                        .sourceTransactionId,
+                        .sourceMessageId,
                 ).isEqualTo(77L)
                 assertThat(
                     target
                         .cashEntryDao()
                         .getDismissed()
                         .single()
-                        .transactionId,
+                        .messageId,
                 ).isEqualTo(88L)
             } finally {
                 target.close()
@@ -137,7 +137,7 @@ class BackupRestoreSafetyTest {
                     amount = 250.0,
                     kind = CashEntryKind.OUT,
                     timestamp = 20L,
-                    sourceTransactionId = 55L,
+                    sourceMessageId = 55L,
                 )
             db.cashEntryDao().insert(existing)
             db.cashEntryDao().dismiss(CashAtmDismissedEntity(66L, 21L))
@@ -154,14 +154,34 @@ class BackupRestoreSafetyTest {
             val restored = db.cashEntryDao().getAll().single()
             assertThat(restored.amount).isEqualTo(existing.amount)
             assertThat(restored.kind).isEqualTo(existing.kind)
-            assertThat(restored.sourceTransactionId).isEqualTo(existing.sourceTransactionId)
+            assertThat(restored.sourceMessageId).isEqualTo(existing.sourceMessageId)
             assertThat(
                 db
                     .cashEntryDao()
                     .getDismissed()
                     .single()
-                    .transactionId,
+                    .messageId,
             ).isEqualTo(66L)
+        }
+
+    @Test
+    fun `restore skips nonpositive cash amounts and unknown cash kinds`() =
+        runBlocking {
+            val backup =
+                """
+                {"formatVersion":1,"createdAt":1,
+                 "cashEntries":{"entries":[
+                   {"id":1,"amount":0.0,"kind":"IN","currency":"INR","category":"OTHER","timestamp":1,"createdAt":1},
+                   {"id":2,"amount":-2.0,"kind":"OUT","currency":"INR","category":"OTHER","timestamp":2,"createdAt":2},
+                   {"id":3,"amount":10.0,"kind":"SIDEWAYS","currency":"INR","category":"OTHER","timestamp":3,"createdAt":3}
+                 ],"dismissedAtmMessageIds":[]}}
+                """.trimIndent()
+
+            val result = manager.importFrom(document(backup))
+
+            assertThat(result.cashEntries).isEqualTo(0)
+            assertThat(result.skippedRows).isEqualTo(3)
+            assertThat(db.cashEntryDao().getAll()).isEmpty()
         }
 
     @Test

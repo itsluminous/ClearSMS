@@ -18,17 +18,17 @@ val CASH_ON_HAND_MIGRATION: Migration =
                     note TEXT,
                     timestamp INTEGER NOT NULL,
                     createdAt INTEGER NOT NULL,
-                    sourceTransactionId INTEGER
+                    sourceMessageId INTEGER
                 )
                 """.trimIndent(),
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS index_cash_entries_timestamp ON cash_entries(timestamp)")
             db.execSQL("CREATE INDEX IF NOT EXISTS index_cash_entries_currency ON cash_entries(currency)")
-            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_cash_entries_sourceTransactionId ON cash_entries(sourceTransactionId)")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_cash_entries_sourceMessageId ON cash_entries(sourceMessageId)")
             db.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS cash_atm_dismissed (
-                    transactionId INTEGER NOT NULL PRIMARY KEY,
+                    messageId INTEGER NOT NULL PRIMARY KEY,
                     dismissedAt INTEGER NOT NULL
                 )
                 """.trimIndent(),

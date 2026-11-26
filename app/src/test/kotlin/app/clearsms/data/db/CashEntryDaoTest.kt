@@ -31,31 +31,34 @@ class CashEntryDaoTest {
     fun `entries are ordered and source transaction can be found once`() =
         runBlocking {
             val dao = database.cashEntryDao()
-            dao.insert(entry(timestamp = 1L, sourceTransactionId = 42L))
+            dao.insert(entry(timestamp = 1L, sourceMessageId = 42L))
             dao.insert(entry(timestamp = 2L))
 
             assertThat(dao.getAll().map { it.timestamp }).containsExactly(2L, 1L).inOrder()
-            assertThat(dao.findBySourceTransactionId(42L)?.timestamp).isEqualTo(1L)
+            assertThat(dao.findBySourceMessageId(42L)?.timestamp).isEqualTo(1L)
+
+            dao.insert(entry(timestamp = 3L, sourceMessageId = 42L))
+            assertThat(dao.getAll().filter { it.sourceMessageId == 42L }).hasSize(1)
         }
 
     @Test
     fun `dismissed ATM ids are persisted independently`() =
         runBlocking {
             val dao = database.cashEntryDao()
-            dao.dismiss(CashAtmDismissedEntity(transactionId = 7L, dismissedAt = 9L))
+            dao.dismiss(CashAtmDismissedEntity(messageId = 7L, dismissedAt = 9L))
 
-            assertThat(dao.getDismissed().single().transactionId).isEqualTo(7L)
+            assertThat(dao.getDismissed().single().messageId).isEqualTo(7L)
         }
 
     private fun entry(
         timestamp: Long,
-        sourceTransactionId: Long? = null,
+        sourceMessageId: Long? = null,
     ) = CashEntryEntity(
         amount = 100.0,
         kind = CashEntryKind.IN,
         currency = "INR",
         category = MerchantCategory.OTHER,
         timestamp = timestamp,
-        sourceTransactionId = sourceTransactionId,
+        sourceMessageId = sourceMessageId,
     )
 }
