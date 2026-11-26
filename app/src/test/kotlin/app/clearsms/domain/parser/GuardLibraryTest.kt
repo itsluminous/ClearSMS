@@ -102,6 +102,27 @@ class GuardLibraryTest {
     }
 
     @Test
+    fun `promo offer guard fires on offers advances and bonuses`() {
+        assertThat(matches(GuardId.PROMO_OFFER, "Offer valid until 31-12-2026. T&C apply")).isTrue()
+        assertThat(matches(GuardId.PROMO_OFFER, "Get Rs 500 OFF. SMS STOP to opt-out")).isTrue()
+        assertThat(matches(GuardId.PROMO_OFFER, "You have received an Auto Loan of Rs.100")).isTrue()
+        assertThat(matches(GuardId.PROMO_OFFER, "You have received a Loan of Rs.100")).isTrue()
+        assertThat(matches(GuardId.PROMO_OFFER, "You have received Rs.100 Bonus.")).isTrue()
+        assertThat(matches(GuardId.PROMO_OFFER, "Rs.500 debited from A/c XX1234")).isFalse()
+    }
+
+    @Test
+    fun `non transaction notice guard fires on public amount contexts`() {
+        assertThat(matches(GuardId.NON_TRANSACTION_NOTICE, "LKR 5 billion was allocated for a programme")).isTrue()
+        assertThat(matches(GuardId.NON_TRANSACTION_NOTICE, "A free gift with every purchase above Rs.1,500")).isTrue()
+        assertThat(matches(GuardId.NON_TRANSACTION_NOTICE, "Recipients get the opportunity to purchase a Rs.5,000 pack")).isTrue()
+        assertThat(matches(GuardId.NON_TRANSACTION_NOTICE, "Purchase at EXAMPLE for Rs.500 on 12-08-2026")).isFalse()
+        // A merchant's own receipt is a real purchase, never a public notice.
+        assertThat(matches(GuardId.NON_TRANSACTION_NOTICE, "You have made a purchase of Rs. 6999.00. Bill No. AB0001")).isFalse()
+        assertThat(matches(GuardId.NON_TRANSACTION_NOTICE, "Your refund of Rs.500 has been issued")).isFalse()
+    }
+
+    @Test
     fun `voucher guard fires on coupon and voucher grants`() {
         assertThat(matches(GuardId.VOUCHER, "Your Rs.500 voucher from your Credit Card expires on 30-09-26")).isTrue()
         assertThat(matches(GuardId.VOUCHER, "Use promo code SAVE20 by 31-08-26")).isTrue()
@@ -365,6 +386,14 @@ class GuardLibraryTest {
 
             GuardId.SALES_OFFER -> {
                 listOf("Offer valid till 31-10-2026")
+            }
+
+            GuardId.PROMO_OFFER -> {
+                listOf("Offer valid until 31-12-2026. T&C apply")
+            }
+
+            GuardId.NON_TRANSACTION_NOTICE -> {
+                listOf("LKR 5 billion has been set aside for the purchase of paddy")
             }
 
             GuardId.TIER_PREMIUM -> {

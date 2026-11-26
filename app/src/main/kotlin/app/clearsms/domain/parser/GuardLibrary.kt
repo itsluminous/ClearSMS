@@ -60,6 +60,12 @@ enum class GuardId(
     /** Sales-offer markers - a dated pitch is never promoted as a bill. */
     SALES_OFFER("sales_offer"),
 
+    /** Promotional offer / advance markers - never a transaction without completion evidence. */
+    PROMO_OFFER("promo_offer"),
+
+    /** Public notices quoting money in non-transaction contexts. */
+    NON_TRANSACTION_NOTICE("non_transaction_notice"),
+
     /** "Premium" as a product tier - suppresses insurance evidence. */
     TIER_PREMIUM("tier_premium"),
 

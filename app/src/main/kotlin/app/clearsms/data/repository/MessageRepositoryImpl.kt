@@ -1483,6 +1483,14 @@ class MessageRepositoryImpl(
                     null
                 }
 
+                // A junk-category rule may carry amount/type extracts from
+                // offer copy. It can derive a transaction only when the body
+                // independently proves that money moved.
+                (result.category == Category.PROMOTIONAL || result.category == Category.SPAM) &&
+                    !transactionParser.hasCompletedTransactionEvidence(evalBody) -> {
+                    null
+                }
+
                 parsedTx != null -> {
                     mergeTransaction(parsedTx, result.typed, result.subCategory)
                 }

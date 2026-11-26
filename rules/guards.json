@@ -128,6 +128,44 @@
       ]
     },
     {
+      "id": "promo_offer",
+      "description": "Promotional offers, credit advances and bonus notices. When these appear without independent completed-transaction evidence, the transaction parser and rule-extract path veto the row.",
+      "patterns": [
+        "(?i)\\bstop\\s*ad\\?",
+        "(?i)\\bSMS\\s+STOP\\b",
+        "(?i)\\bto\\s+stop\\b[^\\n]{0,40}?\\bdial\\b",
+        "(?i)\\bopt[- ]out\\b",
+        "(?i)\\bT\\s*&\\s*C(?:s)?\\s+apply\\b",
+        "(?i)\\boffer\\s+valid\\b",
+        "(?i)\\bvalid\\s+(?:till|until|on|for)\\b",
+        "(?i)\\b\\d{1,3}\\s*%\\s+(?:off|cashback|discount|savings)\\b",
+        "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?/?-?\\s*OFF\\b",
+        "(?i)\\bcashback\\b",
+        "(?i)\\bFREE\\b",
+        "(?i)\\bhurry\\b",
+        "(?i)\\beligible\\b",
+        "(?i)\\bcongratulations\\b",
+        "(?i)\\bpre-?approved\\b",
+        "(?i)\\bauto\\s+loan\\b",
+        "(?i)\\breceived\\s+(?:an?\\s+)?(?:auto\\s+)?loan\\s+of\\s+(?:LKR|INR|Rs\\.?|\\u20b9)",
+        "(?i)\\bprocessing\\s+fee\\b[^\\n]{0,80}?\\bwill\\s+not\\s+be\\s+charged\\b",
+        "(?i)\\bbonus\\.",
+        "(?i)\\b(?:winning\\s+chances?|scratch\\s+cards?)\\b",
+        "(?i)\\brental\\s+of\\b[^\\n]{0,80}?\\b(?:daily|roaming|plan)\\b",
+        "(?i)\\b(?:join\\s+us\\s+in\\s+supporting|donate\\s+(?:now|today))\\b",
+        "(?i)\\b(?:win\\s+(?:up\\s+to|a)|prize\\s+draw|lucky\\s+draw)\\b"
+      ]
+    },
+    {
+      "id": "non_transaction_notice",
+      "description": "Public/news notices whose amounts describe programmes, budgets or allegations rather than the recipient's money movement.",
+      "patterns": [
+        "(?i)\\b(?:LKR|INR|Rs\\.?)\\s*[\\d,.]+\\s+(?:million|billion)\\b",
+        "(?i)\\b(?:opportunity\\s+to\\s+purchase|with\\s+every\\s+purchase)\\b",
+        "(?i)\\b(?:has|have)\\s+been\\s+(?:informed|filed|set\\s+aside)\\b"
+      ]
+    },
+    {
       "id": "tier_premium",
       "description": "'Premium' as a PRODUCT TIER ('<Brand> Premium subscription/plan') rather than an insurance premium. Suppresses premium-based insurance evidence in reminder typing.",
       "patterns": [
