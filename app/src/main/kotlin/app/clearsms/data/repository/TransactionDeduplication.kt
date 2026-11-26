@@ -32,6 +32,14 @@ import kotlin.math.abs
  *    apart: differing post-transaction balances (the money moved twice),
  *    differing merchants (same-amount SIPs into different funds), differing
  *    valid references, or rows already linked to different accounts.
+ * 3. **Receipt echo.** Exactly one row is a merchant/biller/wallet receipt
+ *    with no account or bank attribution, while the other has an account
+ *    number; equal amount, currency and type within
+ *    [RECEIPT_ECHO_WINDOW_MS] are one payment unless valid references differ
+ *    or both balances differ. Evidence from a real Sri Lankan inbox: 59 such
+ *    pairs (Rs 197,932) within 24 h, 54 within 2 h, with observed gaps of
+ *    0-13 minutes; senders included Genie (52), a retail-chain receipt and a
+ *    utility receipt versus the BOC account alert.
  *
  * Never merged across accounts or types. Merging across two different NAMED
  * banks - the same last-4 legitimately exists at several banks - is allowed
@@ -47,6 +55,9 @@ object TransactionDeduplication {
 
     /** Tier-2 pairing window; see the class doc for the evidence behind 90s. */
     const val NEAR_DUPLICATE_WINDOW_MS = 90_000L
+
+    /** Receipt-echo window; see the class doc for the evidence behind 15 minutes. */
+    const val RECEIPT_ECHO_WINDOW_MS = 15 * 60 * 1000L
 
     /**
      * Cross-bank reference-echo window (tier 1b). When a UPI payment lands,
@@ -97,7 +108,27 @@ object TransactionDeduplication {
         isReferenceDuplicate(a, b) ||
             isNearDuplicateAlert(a, b) ||
             isCrossBankReferenceEcho(a, b) ||
-            isCrossBankNearEcho(a, b)
+            isCrossBankNearEcho(a, b) ||
+            isReceiptEcho(a, b)
+
+    /** True when exactly one row is an unattributed merchant/biller receipt. */
+    fun isReceiptEcho(
+        a: TransactionEntity,
+        b: TransactionEntity,
+    ): Boolean {
+        val aIsReceipt = a.accountNumber.isBlank() && a.bankName.isBlank()
+        val bIsReceipt = b.accountNumber.isBlank() && b.bankName.isBlank()
+        if (aIsReceipt == bIsReceipt) return false
+        val accountRow = if (aIsReceipt) b else a
+        if (accountRow.accountNumber.isBlank()) return false
+        if (a.amount != b.amount || a.currency != b.currency || a.type != b.type) return false
+        if (abs(a.timestamp - b.timestamp) > RECEIPT_ECHO_WINDOW_MS) return false
+        val refA = normalizedReference(a.referenceNumber)
+        val refB = normalizedReference(b.referenceNumber)
+        if (refA != null && refB != null && refA != refB) return false
+        if (!balancesCompatible(a, b)) return false
+        return true
+    }
 
     /**
      * Tier 1b: the same payment texted by TWO different banks (the user's
@@ -145,7 +176,7 @@ object TransactionDeduplication {
         if (a.bankName.isEmpty() || b.bankName.isEmpty() || a.bankName == b.bankName) return false
         if (linkedToDifferentAccounts(a, b)) return false
         if (abs(a.timestamp - b.timestamp) > NEAR_DUPLICATE_WINDOW_MS) return false
-        if (a.balance != null && b.balance != null && a.balance != b.balance) return false
+        if (!balancesCompatible(a, b)) return false
         val merchantA = distinguishingMerchant(a.merchantName)
         val merchantB = distinguishingMerchant(b.merchantName)
         if (merchantA.isNotEmpty() && merchantB.isNotEmpty() && !merchantA.equals(merchantB, ignoreCase = true)) return false
@@ -193,6 +224,21 @@ object TransactionDeduplication {
             note = mergeNotes(winner.note, loser.note),
         )
 
+    /** Keeps the account-linked row identity while filling its receipt gaps. */
+    fun collapseReceiptEcho(
+        accountRow: TransactionEntity,
+        receiptRow: TransactionEntity,
+    ): TransactionEntity =
+        accountRow.copy(
+            merchantName = accountRow.merchantName?.takeIf { it.isNotBlank() } ?: receiptRow.merchantName,
+            referenceNumber =
+                accountRow.referenceNumber?.takeIf { normalizedReference(it) != null }
+                    ?: receiptRow.referenceNumber?.takeIf { normalizedReference(it) != null }
+                    ?: accountRow.referenceNumber
+                    ?: receiptRow.referenceNumber,
+            note = mergeNotes(accountRow.note, receiptRow.note),
+        )
+
     /** Tier 1: same normalized reference on the same account, any time gap. */
     fun isReferenceDuplicate(
         a: TransactionEntity,
@@ -221,7 +267,7 @@ object TransactionDeduplication {
         if (linkedToDifferentAccounts(a, b)) return false
         if (abs(a.timestamp - b.timestamp) > NEAR_DUPLICATE_WINDOW_MS) return false
         // Differing post-transaction balances = the money moved twice.
-        if (a.balance != null && b.balance != null && a.balance != b.balance) return false
+        if (!balancesCompatible(a, b)) return false
         // Differing merchants = two purchases (same-amount SIPs, split pays).
         val merchantA = distinguishingMerchant(a.merchantName)
         val merchantB = distinguishingMerchant(b.merchantName)
@@ -286,6 +332,11 @@ object TransactionDeduplication {
         b: TransactionEntity,
     ): Boolean = a.accountId != null && b.accountId != null && a.accountId != b.accountId
 
+    private fun balancesCompatible(
+        a: TransactionEntity,
+        b: TransactionEntity,
+    ): Boolean = a.balance == null || b.balance == null || a.balance == b.balance
+
     /** Outcome of a batch [dedupe] pass over existing rows. */
     data class DedupeResult(
         /** Rows whose fields changed and must be UPDATEd (survivors). */
@@ -307,9 +358,9 @@ object TransactionDeduplication {
         val droppedIds = mutableListOf<Long>()
         var tier1 = 0
         var tier2 = 0
-        // Both tiers require equal amount+type+last4 - cluster inside those
+        // All tiers require equal amount+type+currency - cluster inside those
         // buckets only, keeping the pass linear over a large table.
-        val buckets = rows.groupBy { Triple(it.amount, it.type, it.accountNumber) }
+        val buckets = rows.groupBy { Triple(it.amount, it.currency, it.type) }
         for (bucket in buckets.values) {
             if (bucket.size < 2) continue
             val clusters = mutableListOf<MutableList<TransactionEntity>>()
@@ -324,7 +375,14 @@ object TransactionDeduplication {
                         clusters[index].any { isReferenceDuplicate(it, row) || isCrossBankReferenceEcho(it, row) }
                     if (referenceBacked) tier1++ else tier2++
                     clusters[index] += row
-                    survivors[index] = collapse(survivors[index], row)
+                    survivors[index] =
+                        if (isReceiptEcho(survivors[index], row)) {
+                            val accountRow = if (survivors[index].accountNumber.isNotBlank()) survivors[index] else row
+                            val receiptRow = if (accountRow === survivors[index]) row else survivors[index]
+                            collapseReceiptEcho(accountRow, receiptRow)
+                        } else {
+                            collapse(survivors[index], row)
+                        }
                 }
             }
             clusters.forEachIndexed { index, members ->

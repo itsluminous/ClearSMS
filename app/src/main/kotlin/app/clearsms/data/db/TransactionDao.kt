@@ -120,6 +120,21 @@ interface TransactionDao {
         toTs: Long,
     ): List<TransactionEntity>
 
+    /** Receipt-echo candidates: same amount/type anywhere in the short receipt window. */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE amount = :amount AND type = :type
+          AND timestamp BETWEEN :fromTs AND :toTs
+        """,
+    )
+    suspend fun findNearbyAnyAccount(
+        amount: Double,
+        type: TransactionType,
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity>
+
     /**
      * How many OTHER transactions are attributed to this (bank, last-4) -
      * the "real account relationship" evidence used to pick the surviving
