@@ -266,6 +266,18 @@ private class FakeTransactionDao(
                 it.timestamp in fromTs..toTs
         }
 
+    override suspend fun findNearbyAnyAccount(
+        amount: Double,
+        type: TransactionType,
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity> =
+        transactions.filter {
+            it.amount == amount &&
+                it.type == type &&
+                it.timestamp in fromTs..toTs
+        }
+
     override suspend fun countByBankAndTail(
         bankName: String,
         accountNumber: String,

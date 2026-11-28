@@ -1691,6 +1691,23 @@ class MessageRepositoryImpl(
                     transactionDao.insert(unlinked.copy(accountId = accountId))
                 }
 
+                TransactionDeduplication.isReceiptEcho(duplicate, unlinked) -> {
+                    val accountCandidate = if (unlinked.accountNumber.isNotBlank()) unlinked else duplicate
+                    val accountId =
+                        if (accountCandidate === unlinked) {
+                            resolveAccountId(tx, accountCandidate.accountNumber, accountCandidate.bankName, timestampMs)
+                        } else {
+                            accountCandidate.accountId
+                        }
+                    accountId?.let { touchedAccounts?.add(it) }
+                    val receipt = if (accountCandidate === unlinked) duplicate else unlinked
+                    transactionDao.update(
+                        TransactionDeduplication
+                            .collapseReceiptEcho(accountCandidate.copy(accountId = accountId), receipt)
+                            .copy(id = duplicate.id, rawSmsId = accountCandidate.rawSmsId),
+                    )
+                }
+
                 duplicate.bankName.isNotEmpty() && bankName.isNotEmpty() && duplicate.bankName != bankName -> {
                     collapseCrossBankEcho(duplicate, unlinked, tx, timestampMs)
                         ?.let { touchedAccounts?.add(it) }
@@ -1819,9 +1836,20 @@ class MessageRepositoryImpl(
                 fromTs = candidate.timestamp - TransactionDeduplication.NEAR_DUPLICATE_WINDOW_MS,
                 toTs = candidate.timestamp + TransactionDeduplication.NEAR_DUPLICATE_WINDOW_MS,
             )
-        for (existing in (byReference + nearby).distinctBy { it.id }) {
+        val nearbyReceiptEchoes =
+            transactionDao.findNearbyAnyAccount(
+                amount = candidate.amount,
+                type = candidate.type,
+                fromTs = candidate.timestamp - TransactionDeduplication.RECEIPT_ECHO_WINDOW_MS,
+                toTs = candidate.timestamp + TransactionDeduplication.RECEIPT_ECHO_WINDOW_MS,
+            )
+        for (existing in (byReference + nearby + nearbyReceiptEchoes).distinctBy { it.id }) {
             val duplicate =
                 when {
+                    TransactionDeduplication.isReceiptEcho(existing, candidate) -> {
+                        true
+                    }
+
                     TransactionDeduplication.isReferenceDuplicate(existing, candidate) -> {
                         true
                     }

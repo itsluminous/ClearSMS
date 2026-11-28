@@ -106,6 +106,61 @@ class TransactionDeduplicationTest {
     }
 
     @Test
+    fun `receipt echo keeps the account row and fills its merchant and reference`() {
+        val account = tx(id = 1, merchant = null, reference = null, timestamp = 10_000).copy(note = "account note")
+        val receipt =
+            tx(
+                id = 2,
+                account = "",
+                bank = "",
+                accountId = null,
+                merchant = "Sample Merchant",
+                reference = "REF99999999",
+                timestamp = 20_000,
+            ).copy(note = "receipt note")
+
+        assertThat(TransactionDeduplication.isReceiptEcho(receipt, account)).isTrue()
+        val merged = TransactionDeduplication.collapseReceiptEcho(account, receipt)
+        assertThat(merged.id).isEqualTo(account.id)
+        assertThat(merged.rawSmsId).isEqualTo(account.rawSmsId)
+        assertThat(merged.merchantName).isEqualTo("Sample Merchant")
+        assertThat(merged.referenceNumber).isEqualTo("REF99999999")
+        assertThat(merged.note).isEqualTo("account note\nreceipt note")
+    }
+
+    @Test
+    fun `receipt echo guard rejects a pair thirty minutes apart`() {
+        val account = tx(id = 1, timestamp = 0)
+        val receipt = tx(id = 2, account = "", bank = "", accountId = null, timestamp = 30 * 60 * 1000L)
+        assertThat(TransactionDeduplication.isReceiptEcho(account, receipt)).isFalse()
+    }
+
+    @Test
+    fun `receipt echo guard rejects differing valid references`() {
+        val account = tx(id = 1, reference = "REF11111111")
+        val receipt = tx(id = 2, account = "", bank = "", accountId = null, reference = "REF22222222")
+        assertThat(TransactionDeduplication.isReceiptEcho(account, receipt)).isFalse()
+    }
+
+    @Test
+    fun `receipt echo guard rejects differing balances`() {
+        val account = tx(id = 1, balance = 900.0)
+        val receipt = tx(id = 2, account = "", bank = "", accountId = null, balance = 800.0)
+        assertThat(TransactionDeduplication.isReceiptEcho(account, receipt)).isFalse()
+    }
+
+    @Test
+    fun `receipt echo guard rejects two receipts and two account-linked rows`() {
+        val receiptA = tx(id = 1, account = "", bank = "", accountId = null)
+        val receiptB = tx(id = 2, account = "", bank = "", accountId = null)
+        val accountA = tx(id = 3, account = "1111", accountId = 1)
+        val accountB = tx(id = 4, account = "2222", accountId = 2)
+
+        assertThat(TransactionDeduplication.isReceiptEcho(receiptA, receiptB)).isFalse()
+        assertThat(TransactionDeduplication.isReceiptEcho(accountA, accountB)).isFalse()
+    }
+
+    @Test
     fun `short or digitless reference tokens are not usable identifiers`() {
         assertThat(TransactionDeduplication.normalizedReference("details")).isNull()
         assertThat(TransactionDeduplication.normalizedReference("  ")).isNull()
