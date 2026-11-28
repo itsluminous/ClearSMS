@@ -199,7 +199,10 @@ class MessageCategorizer(
         }
 
         val hasTransaction =
-            result.subCategory == SubCategory.TRANSACTION ||
+            (
+                result.subCategory == SubCategory.TRANSACTION &&
+                    transactionParser.hasCompletedTransactionEvidence(evalBody)
+            ) ||
                 transactionParser.parse(sender, evalBody) != null
         if (hasTransaction) {
             return result.copy(

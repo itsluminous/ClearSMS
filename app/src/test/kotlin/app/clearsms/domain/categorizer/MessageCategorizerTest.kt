@@ -108,6 +108,46 @@ class MessageCategorizerTest {
     }
 
     @Test
+    fun `promotional transaction rule is not lifted without completion evidence`() {
+        val result =
+            categorizer().categorize(
+                sender = "EXAMPLE",
+                body = "Get 10% cashback on a bill paid over Rs.500. Offer valid today.",
+                userRules =
+                    listOf(
+                        RuleDefinition(
+                            id = "promo-txn",
+                            priority = 900,
+                            match = RuleMatch(bodyPattern = "(?i)Rs\\.?(500)"),
+                            action =
+                                RuleAction(
+                                    category = "promotional",
+                                    subCategory = "transaction",
+                                    extract = mapOf("amount" to "$1", "type" to "debit"),
+                                ),
+                        ),
+                    ),
+                builtinRules = emptyList(),
+            )
+        assertThat(result.category).isEqualTo(Category.PROMOTIONAL)
+        assertThat(result.subCategory).isEqualTo(SubCategory.TRANSACTION)
+    }
+
+    @Test
+    fun `completed transaction from promotional sender is still lifted`() {
+        val senderId = SenderIdLookup { SenderInfo("Example Bank", Category.PROMOTIONAL, null) }
+        val result =
+            categorizer(senderIdLookup = senderId).categorize(
+                sender = "EXAMPLE",
+                body = "Rs.500 debited from A/c XX1234. Avl Bal Rs.4,500. T&C apply.",
+                userRules = emptyList(),
+                builtinRules = emptyList(),
+            )
+        assertThat(result.category).isEqualTo(Category.IMPORTANT)
+        assertThat(result.subCategory).isEqualTo(SubCategory.TRANSACTION)
+    }
+
+    @Test
     fun `content fallback detects scam - filed as SPAM and flagged`() {
         val result =
             categorizer().categorize(

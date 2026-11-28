@@ -12,8 +12,8 @@ import app.clearsms.domain.model.TransactionType
  *
  * A message is treated as a transaction only when it contains BOTH a currency
  * amount (₹ / Rs / INR, an ISO code, or a currency symbol) and a debit or
- * credit keyword; this keeps OTPs and promotional messages ("50% off up to
- * Rs.100") from producing transactions.
+ * credit keyword. Promotional language additionally requires completed-
+ * transaction evidence so offer amounts cannot masquerade as money moved.
  *
  * Amounts are read in the CURRENCY the message is denominated in (see
  * [CurrencyDetector] and [AmountParser]), never under a fixed "`,` groups,
@@ -34,6 +34,11 @@ class TransactionParser(
         // up front - no transaction row, ever. Refund credits arrive as
         // their own later message and parse on their own.
         if (isFailedPayment(body)) return null
+        // Offers, credit advances and bonus notices quote money beside words
+        // such as "purchase", "paid" or "received" without reporting a
+        // completed movement. Genuine alerts carrying completion wording,
+        // an account/card tail or an available balance remain parseable.
+        if (isNonTransactionWithoutCompletionEvidence(body)) return null
         // A collect / payment REQUEST ("You've received an IPO request from
         // X for up to Rs.Y", "A has requested Rs.B from your account") and a
         // mandate lifecycle notice quote an amount that is only being ASKED
@@ -247,6 +252,21 @@ class TransactionParser(
      * debited, the refund arrives as its own message and parses then.)
      */
     fun isFailedPayment(body: String): Boolean = GuardLibrary.matches(GuardId.FAILED_PAYMENT, body)
+
+    /** True when offer or public-notice wording appears without evidence that money moved. */
+    fun isNonTransactionWithoutCompletionEvidence(body: String): Boolean =
+        (
+            GuardLibrary.matches(GuardId.PROMO_OFFER, body) ||
+                GuardLibrary.matches(GuardId.NON_TRANSACTION_NOTICE, body)
+        ) &&
+            !hasCompletedTransactionEvidence(body)
+
+    /** Positive evidence that lets a genuine transaction survive appended marketing boilerplate. */
+    fun hasCompletedTransactionEvidence(body: String): Boolean =
+        GuardLibrary.matches(GuardId.SETTLED_PAYMENT, body) ||
+            COMPLETED_TRANSACTION_EVIDENCE_REGEX.containsMatchIn(body) ||
+            MASKED_TAIL_EVIDENCE_REGEX.containsMatchIn(body) ||
+            BALANCE_REGEX.containsMatchIn(body)
 
     /**
      * True for refund/payout lifecycle notices whose money has NOT landed
@@ -766,6 +786,28 @@ class TransactionParser(
 
         val DEBIT_KEYWORDS = Regex("(?i)\\b(?:debited|spent|paid|withdrawn|deducted|purchase(?:d)?|sent)\\b")
         val CREDIT_KEYWORDS = Regex("(?i)\\b(?:credited|received|deposited|refund(?:ed)?)\\b")
+
+        val COMPLETED_TRANSACTION_EVIDENCE_REGEX =
+            Regex(
+                "(?i)\\bhas\\s+been\\s+authori[sz]ed\\b|" +
+                    "\\bpayment\\s+of\\s+(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?" +
+                    "[^\\n]{0,60}?\\bhas\\s+been\\s+made\\b|" +
+                    "\\btransaction\\s+(?:is\\s+)?approved\\b|" +
+                    "\\breceived\\s+towards\\s+settlement\\b|" +
+                    // A merchant's own receipt: "You have made a purchase of Rs. X. Bill No. AB123".
+                    "\\byou\\s+have\\s+made\\s+a\\s+(?:purchase|payment)\\s+of\\b|" +
+                    "\\bbill\\s+no\\.?\\s*[:#]?\\s*[A-Z0-9-]{0,12}\\d|" +
+                    "\\bpurchase\\s+at\\b[^\\n]{0,60}?\\bfor\\s+(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+" +
+                    "(?:\\.\\d{1,2})?[^\\n]{0,40}?\\bon\\s+\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}\\b",
+            )
+
+        val MASKED_TAIL_EVIDENCE_REGEX =
+            Regex(
+                "(?i)(?<!\\d)(?:#|\\*{2})\\d{3,4}(?![\\d#])|" +
+                    "\\bending\\s+\\d{3,4}\\b|" +
+                    "\\b(?:a/c|a\\\\c|acct|account|card)\\s*(?:no\\.?|number)?\\s*(?:ending\\s*)?" +
+                    "(?:in\\s+|with\\s+)?(?:\\.{2,3})?[Xx*]+\\d{3,4}(?!\\d)",
+            )
 
         /**
          * "Txn Rs.55.00" header of the verbless card-network template - the

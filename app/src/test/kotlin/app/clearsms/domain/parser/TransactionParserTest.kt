@@ -4,6 +4,7 @@ import app.clearsms.domain.model.AccountType
 import app.clearsms.domain.model.MerchantCategory
 import app.clearsms.domain.model.TransactionType
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 
 class TransactionParserTest {
@@ -233,6 +234,51 @@ class TransactionParserTest {
     fun `promotional offer is not a transaction`() {
         val result = parser.parse("VM-OFFERS", "Flat 40% off up to Rs.100 on your first order. Order now! T&C apply.")
         assertThat(result).isNull()
+    }
+
+    @Test
+    fun `promotional and credit advance messages are not transactions`() {
+        val messages =
+            listOf(
+                "Weekend offer at Example Pizza! Buy 2 Large Pizzas and get 1 FREE or Rs2000 OFF. " +
+                    "Purchased pizza should be from the same range. StopAd? SMS NO EXAMPLE to 7000000000",
+                "Get a 10% Cashback on your 2nd utility bill paid over Rs 500/- between 5PM and 7PM today. " +
+                    "StopAd? SMS NO ExamplePay to 7000000000",
+                "Convert ANY purchase over Rs 25,000/- into a 0% Payment Plan with Example Credit Cards. " +
+                    "Valid till 31-Oct.",
+                "Grab the best-selling 4G device for just Rs. 7,900.10. Eligible to purchase up to 2 devices! " +
+                    "Offer valid until 31st December 2026. T&C apply.",
+                "Dear customer, you have received an Auto Loan of Rs. 100/-. The processing fee of Rs.2/- " +
+                    "will not be charged if you reload within next 24 hours.",
+                "Dear customer, You have received Rs. 100/- Bonus.",
+            )
+        messages.forEach { body ->
+            assertWithMessage(body.take(60)).that(parser.parse("EXAMPLE", body)).isNull()
+        }
+    }
+
+    @Test
+    fun `completed transactions survive promotional and inquiry boilerplate`() {
+        val messages =
+            listOf(
+                "Purchase at EXAMPLE STORE for Rs.1,250.00 on 12/08/2026 has been authorised. T&C apply.",
+                "Rs.750.00 debited from A/c XX1234 on 12-08-2026. Avl Bal Rs.5,000.00. Offer valid this week.",
+                "Rs.2,000.00 credited to A/c **4321 on 12-08-2026. For inquiries call 1800000000.",
+                "Payment of Rs.850.00 has been paid successfully for your utility bill. T&C apply.",
+                "Recharge of Rs.239.00 paid successfully. For inquiries call 1800000000.",
+                "Payment of Rs.10,000.00 received on your Example Credit Card ending 4400. T&C apply.",
+                "Thank you for shopping with EXAMPLE OUTLET. You have made a purchase of Rs. 6999.00. " +
+                    "Bill No. AB0001. Enjoy 10% off on your next visit. T&C apply.",
+            )
+        messages.forEach { body ->
+            assertWithMessage(body.take(60)).that(parser.parse("EXAMPLE", body)).isNotNull()
+        }
+    }
+
+    @Test
+    fun `ussd code is not masked account evidence`() {
+        assertThat(parser.hasCompletedTransactionEvidence("Card #1234")).isTrue()
+        assertThat(parser.hasCompletedTransactionEvidence("Dial #1234# for the offer")).isFalse()
     }
 
     @Test

@@ -14,6 +14,7 @@ import app.clearsms.data.rules.toEntity
 import app.clearsms.domain.categorizer.ContactLookup
 import app.clearsms.domain.categorizer.MessageCategorizer
 import app.clearsms.domain.categorizer.SenderIdLookup
+import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.TransactionType
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
@@ -98,6 +99,23 @@ class TypedExtractConsumptionTest {
             assertThat(tx.amount).isEqualTo(2499.0)
             assertThat(tx.type).isEqualTo(TransactionType.DEBIT)
             assertThat(tx.accountNumber).isEqualTo("1234")
+        }
+
+    @Test
+    fun `promotional rule extracts do not derive a transaction without completion evidence`() =
+        runBlocking {
+            userRule(
+                """
+                {"id":"t-promo-txn","priority":900,
+                 "match":{"sender_pattern":"TSTOFR","body_pattern":"Rs\\.?(500) OFF"},
+                 "action":{"category":"promotional","sub_category":"transaction",
+                   "extract":{"amount":"$1","type":"debit"}}}
+                """.trimIndent(),
+            )
+            val message = repository.insertIncoming("VM-TSTOFR", "Get Rs.500 OFF. Offer valid today.", 1_000L)
+            assertThat(message.category).isEqualTo(Category.PROMOTIONAL)
+            assertThat(db.transactionDao().getAll()).isEmpty()
+            assertThat(db.accountDao().getAll()).isEmpty()
         }
 
     @Test
