@@ -83,6 +83,7 @@ object Routes {
             "&imageUri=${Uri.encode(imageUri.orEmpty())}&threadId=${threadId ?: COMPOSE_NO_THREAD}"
 
     const val ACCOUNT_DETAIL = "account/{accountNumber}?bank={bank}"
+    const val CASH = "finance/cash"
 
     fun accountDetail(
         accountNumber: String,

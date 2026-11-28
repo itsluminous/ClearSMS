@@ -5,6 +5,7 @@ import app.clearsms.data.db.ReminderEntity
 import app.clearsms.data.db.TransactionEntity
 import app.clearsms.data.repository.FinanceRepository
 import app.clearsms.domain.model.FinanceTab
+import app.clearsms.testing.EmptyCashRepository
 import app.clearsms.testing.FakeSettingsRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ class FinancePillVisibilityTest {
     private fun viewModel() =
         FinanceViewModel(
             financeRepository = NoPillsFinanceRepository(),
+            cashRepository = EmptyCashRepository(),
             settingsRepository = settings,
             messageLookup = { null },
             balanceVisibility = BalanceVisibility(),

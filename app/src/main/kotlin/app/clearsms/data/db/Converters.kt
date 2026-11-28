@@ -57,4 +57,10 @@ class Converters {
 
     @TypeConverter
     fun toMmsStatus(value: String?): MmsStatus? = value?.let(MmsStatus::valueOf)
+
+    @TypeConverter
+    fun fromCashEntryKind(value: CashEntryKind): String = value.name
+
+    @TypeConverter
+    fun toCashEntryKind(value: String): CashEntryKind = CashEntryKind.valueOf(value)
 }

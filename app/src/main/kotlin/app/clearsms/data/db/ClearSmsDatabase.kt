@@ -28,8 +28,10 @@ import java.time.ZoneId
         DraftEntity::class,
         ThreadPinEntity::class,
         AttachmentEntity::class,
+        CashEntryEntity::class,
+        CashAtmDismissedEntity::class,
     ],
-    version = 24,
+    version = 25,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -170,6 +172,8 @@ abstract class ClearSmsDatabase : RoomDatabase() {
     abstract fun threadPinDao(): ThreadPinDao
 
     abstract fun attachmentDao(): AttachmentDao
+
+    abstract fun cashEntryDao(): CashEntryDao
 
     /**
      * The auto migration creates the empty `messages_fts` virtual table;
