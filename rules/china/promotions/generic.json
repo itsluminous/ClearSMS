@@ -1,0 +1,75 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-promo-01",
+      "name": "CN e-commerce promotion",
+      "priority": 320,
+      "match": {
+        "body_pattern": "(?:优惠券|立减|满减|红包|折扣|秒杀|限时|特惠|买一送一|免费领|首单|会员日|双11|双十一|618|双十二|年货节)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-02",
+      "name": "CN marketing opt-out footer",
+      "priority": 316,
+      "match": {
+        "body_pattern": "(?:拒收请回复|回复R退订|退订回T|退订请回复|TD退订|回复TD|回T退订)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-03",
+      "name": "CN marketplace brand promotion",
+      "priority": 312,
+      "match": {
+        "body_pattern": "(?:淘宝|天猫|京东|拼多多|抖音商城|唯品会|苏宁|美团|饿了么)[^。\\n]{0,30}(?:元|券|红包|补贴|优惠|折扣)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-04",
+      "name": "CN points exchange marketing",
+      "priority": 308,
+      "match": {
+        "body_pattern": "(?:积分兑换|积分商城)[^。\\n]{0,30}(?:礼品|好礼|兑换|领取)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-05",
+      "name": "CN cashback / red packet marketing",
+      "priority": 304,
+      "match": {
+        "body_pattern": "(?:红包|返现|返利|补贴)[^。\\n]{0,20}(?:最高|领取|到手|元)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}
