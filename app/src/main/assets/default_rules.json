@@ -9905,6 +9905,1453 @@
       },
       "contributed_by": "mzaeemkhan",
       "created_at": "2026-10-25T00:00:00Z"
+    },
+    {
+      "id": "cn-otp-01",
+      "name": "China OTP (keyword then code)",
+      "priority": 650,
+      "match": {
+        "body_pattern": "(?:验证码|校验码|动态码|动态密码|短信密码|短信验证码|手机交易码|交易码|登录码|授权码|确认码|安全码|验证代码)[^0-9\\n]{0,12}(\\d{4,8})"
+      },
+      "action": {
+        "category": "otp",
+        "sub_category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-otp-02",
+      "name": "China OTP (code then keyword)",
+      "priority": 648,
+      "match": {
+        "body_pattern": "(?<!\\d)(\\d{4,8})[^0-9\\n]{0,10}(?:验证码|校验码|动态码|手机交易码|交易码|登录码|授权码|确认码|安全码)"
+      },
+      "action": {
+        "category": "otp",
+        "sub_category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-otp-03",
+      "name": "English OTP (keyword then code)",
+      "priority": 646,
+      "match": {
+        "body_pattern": "(?i)(?:verification|security|login|one[-\\s]?time|access)\\s*(?:code|pin|password)\\s*(?:is|:)?\\s*(\\d{4,8})"
+      },
+      "action": {
+        "category": "otp",
+        "sub_category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-otp-04",
+      "name": "English OTP (code is your code)",
+      "priority": 644,
+      "match": {
+        "body_pattern": "(?i)(?<!\\d)(\\d{4,8})\\s*(?:is|as)\\s+(?:your|the)\\s+(?:verification|one[-\\s]?time|security|login)\\s+(?:code|password)"
+      },
+      "action": {
+        "category": "otp",
+        "sub_category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-otp-05",
+      "name": "China OTP (use code as password)",
+      "priority": 642,
+      "match": {
+        "body_pattern": "(\\d{4,8})\\s*(?:用作|作为)[^。\\n]{0,30}(?:代码|密码|口令|验证)"
+      },
+      "action": {
+        "category": "otp",
+        "sub_category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-otp-06",
+      "name": "WeChat / app security verification (short code)",
+      "priority": 640,
+      "match": {
+        "body_pattern": "(?:安全验证|身份验证|登录验证|解锁验证)\\s*(\\d{2,8})"
+      },
+      "action": {
+        "category": "otp",
+        "sub_category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-01",
+      "name": "Public welfare / emergency warning",
+      "priority": 620,
+      "match": {
+        "body_pattern": "(?:公益短信|应急预警|气象台|预警信号|防汛|抗旱|地震|暴雨|台风|寒潮|高温预警|森林火险)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-02",
+      "name": "Anti-fraud / police warning",
+      "priority": 618,
+      "match": {
+        "body_pattern": "(?:反诈|电信网络诈骗|诈骗预警|警方提示|公安提醒|国家反诈|全民反诈|诈骗案例)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-01",
+      "name": "Part-time job / brushing rebate scam",
+      "priority": 600,
+      "match": {
+        "body_pattern": "(?:刷单|刷信誉|兼职|日赚|轻松赚钱|在家赚钱|做任务)[^。\\n]{0,30}(?:返利|返佣|佣金|垫付|本金)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-02",
+      "name": "Fake police / safe account scam",
+      "priority": 598,
+      "match": {
+        "body_pattern": "(?:安全账户|涉嫌|洗钱|通缉|逮捕|法院传票|资金清查|冻结账户)[^。\\n]{0,40}(?:转账|资金|验证|配合)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-03",
+      "name": "Loan / credit repair scam",
+      "priority": 596,
+      "match": {
+        "body_pattern": "(?:贷款|借款|放款)[^。\\n]{0,30}(?:无抵押|秒批|低息|包过|代办|征信修复|征信洗白|黑户)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗",
+          "退订",
+          "回复R",
+          "拒收"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-04",
+      "name": "Fake delivery compensation scam",
+      "priority": 594,
+      "match": {
+        "body_pattern": "(?:快递|包裹)[^。\\n]{0,20}(?:丢失|损坏|理赔|双倍赔偿)[^。\\n]{0,30}(?:加微信|加QQ|点击|链接|扫码)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-05",
+      "name": "Prize / lucky draw bait",
+      "priority": 592,
+      "match": {
+        "body_pattern": "(?:中奖|幸运用户|恭喜您|一等奖|奖品|免费领取)[^。\\n]{0,40}(?:领取|点击|链接|回复|登记)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗",
+          "退订",
+          "回复R",
+          "拒收"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-06",
+      "name": "Account / card deactivation phishing",
+      "priority": 590,
+      "match": {
+        "body_pattern": "(?:ETC|社保卡|医保卡|银行卡|信用卡|通行卡)[^。\\n]{0,10}(?:失效|异常|停用|冻结|过期|升级)[^。\\n]{0,40}(?:点击|链接|验证|更新|认证)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-07",
+      "name": "Fake customer-service refund scam",
+      "priority": 588,
+      "match": {
+        "body_pattern": "(?:客服|退款|订单异常|退货)[^。\\n]{0,30}(?:加QQ|加微信|屏幕共享|下载APP|下载app|远程)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-08",
+      "name": "Investment / crypto guru scam",
+      "priority": 586,
+      "match": {
+        "body_pattern": "(?:稳赚|内幕|导师|带单|炒币|虚拟币|数字货币)[^。\\n]{0,40}(?:收益|翻倍|入金|充值|跟上)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-09",
+      "name": "Campus-loan cancellation scam",
+      "priority": 584,
+      "match": {
+        "body_pattern": "(?:注销|清除)[^。\\n]{0,15}(?:校园贷|学生账户|学生贷|征信记录)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-10",
+      "name": "Points expiry phishing",
+      "priority": 582,
+      "match": {
+        "body_pattern": "(?:积分)[^。\\n]{0,20}(?:清零|过期|失效)[^。\\n]{0,40}(?:点击|链接|兑换|领取)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-11",
+      "name": "Bank / carrier upgrade phishing",
+      "priority": 580,
+      "match": {
+        "body_pattern": "(?:银行|联通|移动|电信|广电)[^。\\n]{0,10}(?:升级|认证|过期|失效|异常)[^。\\n]{0,40}(?:点击|链接|登录|验证)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-12",
+      "name": "Impersonation of relative / boss scam",
+      "priority": 578,
+      "match": {
+        "body_pattern": "(?:我是|猜猜我是谁|你领导|你老板|换号了|新号码)[^。\\n]{0,40}(?:转账|借钱|汇款|帮忙|打款|垫付|救急|转\\s*\\d)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-13",
+      "name": "Fake recruitment / deposit scam",
+      "priority": 576,
+      "match": {
+        "body_pattern": "(?:高薪|日结|月入|包吃住)[^。\\n]{0,30}(?:招聘|兼职|普工|客服|押金|报名|入职)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-14",
+      "name": "Game account unfreeze / deposit scam",
+      "priority": 574,
+      "match": {
+        "body_pattern": "(?:游戏|账号|充值)[^。\\n]{0,30}(?:解冻|保证金|激活费|冻结|解封)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-03",
+      "name": "Government civic notice (fire, drug, draft, community)",
+      "priority": 560,
+      "match": {
+        "body_pattern": "(?:消防|扫黑|禁毒|征兵|民政|居委会|村委会|街道办事处|社区通知|文明办)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-04",
+      "name": "Social security / medical / provident fund / tax",
+      "priority": 558,
+      "match": {
+        "body_pattern": "(?:社保|医保|公积金|税务|个税|电子社保卡|养老保险|失业保险|工伤保险)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-05",
+      "name": "Traffic police / licence notice",
+      "priority": 556,
+      "match": {
+        "body_pattern": "(?:交管|交警|违章|驾驶证|行驶证|车辆年检|机动车检验)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-06",
+      "name": "CN ID / passport / residence permit",
+      "priority": 554,
+      "match": {
+        "body_pattern": "(?:出入境|护照|港澳通行证|居住证|户籍|身份证|户口)[^。\\n]{0,30}(?:办理|领取|预约|到期|审核)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-bill-01",
+      "name": "CN credit-card bill / repayment (currency then amount)",
+      "priority": 524,
+      "match": {
+        "body_pattern": "(?:账单|应还|最低还款|到期还款日)[^。\\n]{0,40}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_must_not_contain": [
+          "退订",
+          "拒收",
+          "回复R"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-bill-01b",
+      "name": "CN credit-card bill (amount then yuan)",
+      "priority": 523,
+      "match": {
+        "body_pattern": "(?:账单|应还|最低还款|到期还款日)[^。\\n]{0,40}([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_must_not_contain": [
+          "退订",
+          "拒收",
+          "回复R"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-pay-01",
+      "name": "CN wallet payment / receipt",
+      "priority": 522,
+      "match": {
+        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}(?:付款|收款|到账|支付成功|退款|转账)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*元?"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-01",
+      "name": "CN bank card transaction (currency then amount)",
+      "priority": 520,
+      "match": {
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:消费|支出|扣款|支付|转账|入账|收入|取现|退款)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-01b",
+      "name": "CN bank card transaction (amount then yuan)",
+      "priority": 519,
+      "match": {
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:消费|支出|扣款|支付|转账|入账|收入|取现|退款)[^。\\n]{0,20}([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-02",
+      "name": "CN bank transaction (verb then amount + card)",
+      "priority": 518,
+      "match": {
+        "body_pattern": "(?:消费|支出|扣款|转出|转入|入账|取现|退款|还款)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)[^。\\n]{0,25}(?:尾号|卡号|账户)(\\d{3,4})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-03",
+      "name": "CN bank debit/credit with balance",
+      "priority": 516,
+      "match": {
+        "body_pattern": "(?:应扣|实扣|扣款|支出|入账|转入)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-bill-02",
+      "name": "CN credit-card due-date reminder",
+      "priority": 498,
+      "match": {
+        "body_pattern": "(?:还款日|到期还款日)[^。\\n]{0,10}(\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日|\\d{4}-\\d{1,2}-\\d{1,2})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "due_date": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-06",
+      "name": "CN buy-now-pay-later repayment",
+      "priority": 494,
+      "match": {
+        "body_pattern": "(?:花呗|借呗|白条|金条|月付|分期乐)[^。\\n]{0,30}(?:还款|应还|账单|逾期|扣款)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-fail-01",
+      "name": "CN bank transaction failure",
+      "priority": 480,
+      "match": {
+        "body_pattern": "(?:交易失败|扣款失败|支付失败|转账失败|交易未成功)|(?:余额不足)[^。\\n]{0,10}(?:扣款|支付|还款)",
+        "body_must_not_contain": [
+          "电费",
+          "水费",
+          "燃气",
+          "话费",
+          "流量",
+          "宽带",
+          "物业费"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-lock-01",
+      "name": "CN card security lock notice",
+      "priority": 478,
+      "match": {
+        "body_pattern": "(?:锁卡|境外交易锁|安全锁|交易锁|已锁定|开启锁|关闭锁)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-limit-01",
+      "name": "CN credit limit adjustment",
+      "priority": 476,
+      "match": {
+        "body_pattern": "(?:临时额度|额度提升|额度调整|额度已提升|提高额度)",
+        "body_must_not_contain": [
+          "贷款",
+          "借款",
+          "网贷",
+          "申请",
+          "点击",
+          "立即",
+          "秒到账",
+          "额度已到账"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-auth-01",
+      "name": "CN card activation / device payment notice",
+      "priority": 474,
+      "match": {
+        "body_pattern": "(?:开卡成功|激活成功|Apple\\s*Pay|设备卡|绑卡成功|人脸|指纹认证)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-collection-01",
+      "name": "CN overdue / collection notice",
+      "priority": 472,
+      "match": {
+        "body_pattern": "(?:逾期|催收|法务|还款提醒)[^。\\n]{0,30}(?:处理|联系|还款|诉讼|上报)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-wealth-01",
+      "name": "CN bank wealth product / fund notice",
+      "priority": 470,
+      "match": {
+        "body_pattern": "(?:理财|净值|申购|赎回|开放期|封闭期|万份收益|七日年化)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "investment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-telco-bill-01",
+      "name": "CN carrier bill / balance / service reminder",
+      "priority": 460,
+      "match": {
+        "body_pattern": "(?:账单|欠费|话费|流量|余额|应缴|停机|复机)[^。\\n]{0,40}(?:元|余额|欠费|停机|查询|查|提醒|关注|账单)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-telco-01",
+      "name": "CN carrier marketing (member offers / opt-out)",
+      "priority": 458,
+      "match": {
+        "sender_pattern": "^(?:10086|10010|10000|10099)$",
+        "body_pattern": "(?:退订|回复R|好礼|抽奖|话费券|红包|福利|领取|优惠)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-telco-data-01",
+      "name": "CN carrier data usage / package",
+      "priority": 456,
+      "match": {
+        "body_pattern": "(?:流量|套餐)[^。\\n]{0,30}(?:已用|剩余|超出|加油包|升级|办理)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "recharge"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-telco-points-01",
+      "name": "CN carrier points expiry",
+      "priority": 454,
+      "match": {
+        "body_pattern": "(?:积分)[^。\\n]{0,20}(?:到期|失效|清零)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-telco-topup-01",
+      "name": "CN carrier recharge success",
+      "priority": 452,
+      "match": {
+        "body_pattern": "(?:充值成功|缴费成功|话费充值|已到账)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "recharge"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-telco-01",
+      "name": "CN carrier short code",
+      "priority": 450,
+      "match": {
+        "sender_pattern": "^(?:10010|10086|10000|10099|10015|10016)$"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-01",
+      "name": "CN pickup code (parcel locker / station)",
+      "priority": 445,
+      "match": {
+        "body_pattern": "(?:取件码|取货码|提货码|取件密码|取件号)[^0-9\\n]{0,6}([0-9A-Za-z][0-9A-Za-z\\-]{2,12})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-01b",
+      "name": "CN pickup code (code then instruction)",
+      "priority": 444,
+      "match": {
+        "body_pattern": "(?:凭|请凭)\\s*([0-9]+(?:-[0-9]+){1,3})[^。\\n]{0,10}(?:取件|取货|领取|到)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-02",
+      "name": "CN parcel arrived at station / locker",
+      "priority": 442,
+      "match": {
+        "body_pattern": "(?:已到站|您的包裹已到|已到达|已放入|已投递|请及时领取)[^。\\n]{0,40}(?:驿站|代收点|快递柜|丰巢|菜鸟|取件)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-03",
+      "name": "CN parcel overdue / return notice",
+      "priority": 440,
+      "match": {
+        "body_pattern": "(?:包裹|快递|商品|物品)[^。\\n]{0,30}(?:滞留|超时|未取|逾期|退回|无人领取)|(?:代收点|驿站|快递柜)[^。\\n]{0,20}(?:未取|超时)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-04",
+      "name": "CN courier tracking update",
+      "priority": 438,
+      "match": {
+        "body_pattern": "(?:运单号|快递单号|物流单号)[^0-9A-Za-z\\n]{0,4}([0-9A-Za-z]{8,24})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-05",
+      "name": "CN courier / station brand notice",
+      "priority": 436,
+      "match": {
+        "body_pattern": "(?:菜鸟驿站|妈妈驿站|丰巢|顺丰|京东物流|中通|圆通|申通|韵达|极兔|邮政|EMS|德邦|宅急送)[^。\\n]{0,30}(?:快递|包裹|派送|签收|取件)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-06",
+      "name": "CN food delivery order",
+      "priority": 434,
+      "match": {
+        "body_pattern": "(?:美团|饿了么|外卖)[^。\\n]{0,30}(?:订单|骑手|配送|送达|取餐|超时)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-07",
+      "name": "CN marketplace shipment / delivery",
+      "priority": 432,
+      "match": {
+        "body_pattern": "(?:淘宝|天猫|京东|拼多多|抖音商城|唯品会)[^。\\n]{0,30}(?:发货|已发出|签收|派送|配送|到货)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-01",
+      "name": "CN utility bill reminder",
+      "priority": 420,
+      "match": {
+        "body_pattern": "(?:电费|水费|燃气费|暖气费|物业费|取暖费)[^。\\n]{0,30}(?:欠费|缴费|余额|提醒|账单)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-02",
+      "name": "CN utility outage / repair notice",
+      "priority": 418,
+      "match": {
+        "body_pattern": "(?:停电|停水|停气|停暖|抢修|恢复供电|管网维修)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-03",
+      "name": "CN grid / water company brand",
+      "priority": 416,
+      "match": {
+        "body_pattern": "(?:国家电网|供电公司|自来水公司|燃气公司|热力公司|95598)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-04",
+      "name": "CN parking fee",
+      "priority": 414,
+      "match": {
+        "body_pattern": "(?:停车费|停车场|泊车|停车缴费)[^。\\n]{0,30}(?:缴费|欠费|元|提醒|成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-06",
+      "name": "CN state grid short code",
+      "priority": 413,
+      "match": {
+        "sender_pattern": "^95598$"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-05",
+      "name": "CN broadband / IPTV notice",
+      "priority": 412,
+      "match": {
+        "body_pattern": "(?:宽带|IPTV|有线电视|广电网络)[^。\\n]{0,30}(?:到期|续费|安装|故障|缴费|停机)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-08",
+      "name": "CN courier short code",
+      "priority": 410,
+      "match": {
+        "sender_pattern": "^(?:95338|95353|95311|95543|11183)$"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-01",
+      "name": "CN mutual fund / NAV notice",
+      "priority": 404,
+      "match": {
+        "body_pattern": "(?:基金|定投|净值|万份收益)[^。\\n]{0,30}(?:申购|赎回|收益|净值|份额|定投|扣款|确认)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "mutual_fund"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-02",
+      "name": "CN insurance policy / premium",
+      "priority": 402,
+      "match": {
+        "body_pattern": "(?:保单|保费|投保|理赔|保险)[^。\\n]{0,30}(?:到期|缴费|成功|提醒)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-01",
+      "name": "CN bank / payment short code",
+      "priority": 400,
+      "match": {
+        "sender_pattern": "^95\\d{3}$"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-03",
+      "name": "CN fixed deposit / interest",
+      "priority": 398,
+      "match": {
+        "body_pattern": "(?:定期存款|大额存单|存款利率|利息)[^。\\n]{0,30}(?:到期|存入|利率|收益)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "fixed_deposit"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-04",
+      "name": "CN loan / instalment notice",
+      "priority": 396,
+      "match": {
+        "body_pattern": "(?:贷款|分期|授信|征信)[^。\\n]{0,30}(?:逾期|还款|审批|额度|记录)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-05",
+      "name": "CN securities / brokerage notice",
+      "priority": 392,
+      "match": {
+        "body_pattern": "(?:证券|股票|中签|新股|A股|港股|基金账户)[^。\\n]{0,30}(?:开户|申购|中签|上市|交易|申购成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "investment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-travel-01",
+      "name": "CN 12306 train ticket notice",
+      "priority": 390,
+      "match": {
+        "body_pattern": "(?:12306|车票|列车|高铁|动车|候补|改签|退票)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "travel"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-travel-02",
+      "name": "CN flight notice",
+      "priority": 388,
+      "match": {
+        "body_pattern": "(?:航班|机票|值机|登机口|登机牌|行李转盘|航班延误|航班取消)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "travel"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-travel-03",
+      "name": "CN hotel booking",
+      "priority": 386,
+      "match": {
+        "body_pattern": "(?:酒店|民宿|入住|退房)[^。\\n]{0,30}(?:预订|订单|确认|成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "travel"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-travel-04",
+      "name": "CN ETC / toll notice",
+      "priority": 384,
+      "match": {
+        "body_pattern": "(?:ETC|通行费|高速)[^。\\n]{0,20}(?:扣费|扣款|通行|账单)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "travel"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-travel-05",
+      "name": "CN attraction reservation",
+      "priority": 382,
+      "match": {
+        "body_pattern": "(?:景区|景点|门票)[^。\\n]{0,20}(?:预约|预订|入园|成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "appointment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-travel-06",
+      "name": "CN ride-hailing trip",
+      "priority": 380,
+      "match": {
+        "body_pattern": "(?:滴滴|高德打车|曹操出行|T3出行|花小猪)[^。\\n]{0,30}(?:行程|司机|上车|接驾|订单)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "travel"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-appt-01",
+      "name": "CN hospital appointment / health",
+      "priority": 360,
+      "match": {
+        "body_pattern": "(?:预约|挂号|就诊|门诊|体检|疫苗|复诊)[^。\\n]{0,30}(?:成功|提醒|时间|地点|请)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "appointment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-appt-02",
+      "name": "CN school / exam notice",
+      "priority": 356,
+      "match": {
+        "body_pattern": "(?:考试|报名|准考证|成绩|录取|开学|家长会|学校)[^。\\n]{0,30}(?:通知|提醒|查询|缴费|时间)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "appointment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-appt-03",
+      "name": "CN recruitment / interview",
+      "priority": 354,
+      "match": {
+        "body_pattern": "(?:面试|招聘|简历|入职)[^。\\n]{0,30}(?:通知|邀请|时间|地点|安排)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "appointment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-01",
+      "name": "CN e-commerce promotion",
+      "priority": 320,
+      "match": {
+        "body_pattern": "(?:优惠券|立减|满减|红包|折扣|秒杀|限时|特惠|买一送一|免费领|首单|会员日|双11|双十一|618|双十二|年货节)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-02",
+      "name": "CN marketing opt-out footer",
+      "priority": 316,
+      "match": {
+        "body_pattern": "(?:拒收请回复|回复R退订|退订回T|退订请回复|TD退订|回复TD|回T退订)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-03",
+      "name": "CN marketplace brand promotion",
+      "priority": 312,
+      "match": {
+        "body_pattern": "(?:淘宝|天猫|京东|拼多多|抖音商城|唯品会|苏宁|美团|饿了么)[^。\\n]{0,30}(?:元|券|红包|补贴|优惠|折扣)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-04",
+      "name": "CN points exchange marketing",
+      "priority": 308,
+      "match": {
+        "body_pattern": "(?:积分兑换|积分商城)[^。\\n]{0,30}(?:礼品|好礼|兑换|领取)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-promo-05",
+      "name": "CN cashback / red packet marketing",
+      "priority": 304,
+      "match": {
+        "body_pattern": "(?:红包|返现|返利|补贴)[^。\\n]{0,20}(?:最高|领取|到手|元)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-notice-01",
+      "name": "CN account / credit service notice",
+      "priority": 300,
+      "match": {
+        "body_pattern": "(?:账户|余额|积分|额度|会员)[^。\\n]{0,40}(?:已到账|已发放|已发送|已入账|已发放至|请查收|查收)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-notice-02",
+      "name": "CN membership expiry / renewal",
+      "priority": 298,
+      "match": {
+        "body_pattern": "(?:会员|VIP|权益)[^。\\n]{0,20}(?:到期|续费|即将过期|已过期)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-notice-03",
+      "name": "CN cloud / account service notice",
+      "priority": 296,
+      "match": {
+        "body_pattern": "(?:实名认证成功|开通成功|购买成功|已开通|发放给您|奖励已|账号ID|资源包|续费成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-spam-01",
+      "name": "CN telemarketing spam",
+      "priority": 200,
+      "match": {
+        "body_pattern": "(?:发票|代开|POS机|刷卡|套现|加微信|扫码咨询)[^。\\n]{0,30}(?:办理|咨询|联系|低至)"
+      },
+      "action": {
+        "category": "spam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-spam-02",
+      "name": "CN unsolicited marketing footer only",
+      "priority": 180,
+      "match": {
+        "body_pattern": "(?:退订|拒收|回复R)"
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-personal-01",
+      "name": "CN mobile number personal message",
+      "priority": 150,
+      "match": {
+        "sender_pattern": "^(?:\\+?86)?1[3-9]\\d{9}$",
+        "body_must_not_contain": [
+          "取件码",
+          "取货码",
+          "验证码",
+          "退订",
+          "拒收"
+        ]
+      },
+      "action": {
+        "category": "personal",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
     }
   ]
 }

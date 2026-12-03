@@ -1,0 +1,89 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-fin-06",
+      "name": "CN buy-now-pay-later repayment",
+      "priority": 494,
+      "match": {
+        "body_pattern": "(?:花呗|借呗|白条|金条|月付|分期乐)[^。\\n]{0,30}(?:还款|应还|账单|逾期|扣款)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-01",
+      "name": "CN mutual fund / NAV notice",
+      "priority": 404,
+      "match": {
+        "body_pattern": "(?:基金|定投|净值|万份收益)[^。\\n]{0,30}(?:申购|赎回|收益|净值|份额|定投|扣款|确认)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "mutual_fund"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-02",
+      "name": "CN insurance policy / premium",
+      "priority": 402,
+      "match": {
+        "body_pattern": "(?:保单|保费|投保|理赔|保险)[^。\\n]{0,30}(?:到期|缴费|成功|提醒)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-03",
+      "name": "CN fixed deposit / interest",
+      "priority": 398,
+      "match": {
+        "body_pattern": "(?:定期存款|大额存单|存款利率|利息)[^。\\n]{0,30}(?:到期|存入|利率|收益)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "fixed_deposit"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-04",
+      "name": "CN loan / instalment notice",
+      "priority": 396,
+      "match": {
+        "body_pattern": "(?:贷款|分期|授信|征信)[^。\\n]{0,30}(?:逾期|还款|审批|额度|记录)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-fin-05",
+      "name": "CN securities / brokerage notice",
+      "priority": 392,
+      "match": {
+        "body_pattern": "(?:证券|股票|中签|新股|A股|港股|基金账户)[^。\\n]{0,30}(?:开户|申购|中签|上市|交易|申购成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "investment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}

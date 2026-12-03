@@ -1,0 +1,267 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-bank-bill-01",
+      "name": "CN credit-card bill / repayment (currency then amount)",
+      "priority": 524,
+      "match": {
+        "body_pattern": "(?:账单|应还|最低还款|到期还款日)[^。\\n]{0,40}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_must_not_contain": [
+          "退订",
+          "拒收",
+          "回复R"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-bill-01b",
+      "name": "CN credit-card bill (amount then yuan)",
+      "priority": 523,
+      "match": {
+        "body_pattern": "(?:账单|应还|最低还款|到期还款日)[^。\\n]{0,40}([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_must_not_contain": [
+          "退订",
+          "拒收",
+          "回复R"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-pay-01",
+      "name": "CN wallet payment / receipt",
+      "priority": 522,
+      "match": {
+        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}(?:付款|收款|到账|支付成功|退款|转账)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*元?"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-01",
+      "name": "CN bank card transaction (currency then amount)",
+      "priority": 520,
+      "match": {
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:消费|支出|扣款|支付|转账|入账|收入|取现|退款)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-01b",
+      "name": "CN bank card transaction (amount then yuan)",
+      "priority": 519,
+      "match": {
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:消费|支出|扣款|支付|转账|入账|收入|取现|退款)[^。\\n]{0,20}([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-02",
+      "name": "CN bank transaction (verb then amount + card)",
+      "priority": 518,
+      "match": {
+        "body_pattern": "(?:消费|支出|扣款|转出|转入|入账|取现|退款|还款)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)[^。\\n]{0,25}(?:尾号|卡号|账户)(\\d{3,4})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-03",
+      "name": "CN bank debit/credit with balance",
+      "priority": 516,
+      "match": {
+        "body_pattern": "(?:应扣|实扣|扣款|支出|入账|转入)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-bill-02",
+      "name": "CN credit-card due-date reminder",
+      "priority": 498,
+      "match": {
+        "body_pattern": "(?:还款日|到期还款日)[^。\\n]{0,10}(\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日|\\d{4}-\\d{1,2}-\\d{1,2})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "due_date": "$1"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-fail-01",
+      "name": "CN bank transaction failure",
+      "priority": 480,
+      "match": {
+        "body_pattern": "(?:交易失败|扣款失败|支付失败|转账失败|交易未成功)|(?:余额不足)[^。\\n]{0,10}(?:扣款|支付|还款)",
+        "body_must_not_contain": [
+          "电费",
+          "水费",
+          "燃气",
+          "话费",
+          "流量",
+          "宽带",
+          "物业费"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-lock-01",
+      "name": "CN card security lock notice",
+      "priority": 478,
+      "match": {
+        "body_pattern": "(?:锁卡|境外交易锁|安全锁|交易锁|已锁定|开启锁|关闭锁)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-limit-01",
+      "name": "CN credit limit adjustment",
+      "priority": 476,
+      "match": {
+        "body_pattern": "(?:临时额度|额度提升|额度调整|额度已提升|提高额度)",
+        "body_must_not_contain": [
+          "贷款",
+          "借款",
+          "网贷",
+          "申请",
+          "点击",
+          "立即",
+          "秒到账",
+          "额度已到账"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-auth-01",
+      "name": "CN card activation / device payment notice",
+      "priority": 474,
+      "match": {
+        "body_pattern": "(?:开卡成功|激活成功|Apple\\s*Pay|设备卡|绑卡成功|人脸|指纹认证)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-collection-01",
+      "name": "CN overdue / collection notice",
+      "priority": 472,
+      "match": {
+        "body_pattern": "(?:逾期|催收|法务|还款提醒)[^。\\n]{0,30}(?:处理|联系|还款|诉讼|上报)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-wealth-01",
+      "name": "CN bank wealth product / fund notice",
+      "priority": 470,
+      "match": {
+        "body_pattern": "(?:理财|净值|申购|赎回|开放期|封闭期|万份收益|七日年化)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "investment"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}

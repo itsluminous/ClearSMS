@@ -1,0 +1,319 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-scam-01",
+      "name": "Part-time job / brushing rebate scam",
+      "priority": 600,
+      "match": {
+        "body_pattern": "(?:刷单|刷信誉|兼职|日赚|轻松赚钱|在家赚钱|做任务)[^。\\n]{0,30}(?:返利|返佣|佣金|垫付|本金)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-02",
+      "name": "Fake police / safe account scam",
+      "priority": 598,
+      "match": {
+        "body_pattern": "(?:安全账户|涉嫌|洗钱|通缉|逮捕|法院传票|资金清查|冻结账户)[^。\\n]{0,40}(?:转账|资金|验证|配合)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-03",
+      "name": "Loan / credit repair scam",
+      "priority": 596,
+      "match": {
+        "body_pattern": "(?:贷款|借款|放款)[^。\\n]{0,30}(?:无抵押|秒批|低息|包过|代办|征信修复|征信洗白|黑户)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗",
+          "退订",
+          "回复R",
+          "拒收"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-04",
+      "name": "Fake delivery compensation scam",
+      "priority": 594,
+      "match": {
+        "body_pattern": "(?:快递|包裹)[^。\\n]{0,20}(?:丢失|损坏|理赔|双倍赔偿)[^。\\n]{0,30}(?:加微信|加QQ|点击|链接|扫码)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-05",
+      "name": "Prize / lucky draw bait",
+      "priority": 592,
+      "match": {
+        "body_pattern": "(?:中奖|幸运用户|恭喜您|一等奖|奖品|免费领取)[^。\\n]{0,40}(?:领取|点击|链接|回复|登记)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗",
+          "退订",
+          "回复R",
+          "拒收"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-06",
+      "name": "Account / card deactivation phishing",
+      "priority": 590,
+      "match": {
+        "body_pattern": "(?:ETC|社保卡|医保卡|银行卡|信用卡|通行卡)[^。\\n]{0,10}(?:失效|异常|停用|冻结|过期|升级)[^。\\n]{0,40}(?:点击|链接|验证|更新|认证)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-07",
+      "name": "Fake customer-service refund scam",
+      "priority": 588,
+      "match": {
+        "body_pattern": "(?:客服|退款|订单异常|退货)[^。\\n]{0,30}(?:加QQ|加微信|屏幕共享|下载APP|下载app|远程)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-08",
+      "name": "Investment / crypto guru scam",
+      "priority": 586,
+      "match": {
+        "body_pattern": "(?:稳赚|内幕|导师|带单|炒币|虚拟币|数字货币)[^。\\n]{0,40}(?:收益|翻倍|入金|充值|跟上)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-09",
+      "name": "Campus-loan cancellation scam",
+      "priority": 584,
+      "match": {
+        "body_pattern": "(?:注销|清除)[^。\\n]{0,15}(?:校园贷|学生账户|学生贷|征信记录)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-10",
+      "name": "Points expiry phishing",
+      "priority": 582,
+      "match": {
+        "body_pattern": "(?:积分)[^。\\n]{0,20}(?:清零|过期|失效)[^。\\n]{0,40}(?:点击|链接|兑换|领取)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-11",
+      "name": "Bank / carrier upgrade phishing",
+      "priority": 580,
+      "match": {
+        "body_pattern": "(?:银行|联通|移动|电信|广电)[^。\\n]{0,10}(?:升级|认证|过期|失效|异常)[^。\\n]{0,40}(?:点击|链接|登录|验证)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-12",
+      "name": "Impersonation of relative / boss scam",
+      "priority": 578,
+      "match": {
+        "body_pattern": "(?:我是|猜猜我是谁|你领导|你老板|换号了|新号码)[^。\\n]{0,40}(?:转账|借钱|汇款|帮忙|打款|垫付|救急|转\\s*\\d)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-13",
+      "name": "Fake recruitment / deposit scam",
+      "priority": 576,
+      "match": {
+        "body_pattern": "(?:高薪|日结|月入|包吃住)[^。\\n]{0,30}(?:招聘|兼职|普工|客服|押金|报名|入职)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-scam-14",
+      "name": "Game account unfreeze / deposit scam",
+      "priority": 574,
+      "match": {
+        "body_pattern": "(?:游戏|账号|充值)[^。\\n]{0,30}(?:解冻|保证金|激活费|冻结|解封)",
+        "body_must_not_contain": [
+          "反诈",
+          "谨防",
+          "切勿",
+          "警方提醒",
+          "案例",
+          "防骗"
+        ]
+      },
+      "action": {
+        "category": "spam",
+        "sub_category": "scam"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}
