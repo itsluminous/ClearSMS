@@ -1,0 +1,19 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-bank-01",
+      "name": "CN bank / payment short code",
+      "priority": 400,
+      "match": {
+        "sender_pattern": "^95\\d{3}$"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}

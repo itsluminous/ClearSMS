@@ -1,0 +1,75 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-util-01",
+      "name": "CN utility bill reminder",
+      "priority": 420,
+      "match": {
+        "body_pattern": "(?:电费|水费|燃气费|暖气费|物业费|取暖费)[^。\\n]{0,30}(?:欠费|缴费|余额|提醒|账单)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-02",
+      "name": "CN utility outage / repair notice",
+      "priority": 418,
+      "match": {
+        "body_pattern": "(?:停电|停水|停气|停暖|抢修|恢复供电|管网维修)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-03",
+      "name": "CN grid / water company brand",
+      "priority": 416,
+      "match": {
+        "body_pattern": "(?:国家电网|供电公司|自来水公司|燃气公司|热力公司|95598)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-04",
+      "name": "CN parking fee",
+      "priority": 414,
+      "match": {
+        "body_pattern": "(?:停车费|停车场|泊车|停车缴费)[^。\\n]{0,30}(?:缴费|欠费|元|提醒|成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-util-05",
+      "name": "CN broadband / IPTV notice",
+      "priority": 412,
+      "match": {
+        "body_pattern": "(?:宽带|IPTV|有线电视|广电网络)[^。\\n]{0,30}(?:到期|续费|安装|故障|缴费|停机)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}

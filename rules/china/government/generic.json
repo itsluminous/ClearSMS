@@ -1,0 +1,89 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-gov-01",
+      "name": "Public welfare / emergency warning",
+      "priority": 620,
+      "match": {
+        "body_pattern": "(?:公益短信|应急预警|气象台|预警信号|防汛|抗旱|地震|暴雨|台风|寒潮|高温预警|森林火险)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-02",
+      "name": "Anti-fraud / police warning",
+      "priority": 618,
+      "match": {
+        "body_pattern": "(?:反诈|电信网络诈骗|诈骗预警|警方提示|公安提醒|国家反诈|全民反诈|诈骗案例)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-03",
+      "name": "Government civic notice (fire, drug, draft, community)",
+      "priority": 560,
+      "match": {
+        "body_pattern": "(?:消防|扫黑|禁毒|征兵|民政|居委会|村委会|街道办事处|社区通知|文明办)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-04",
+      "name": "Social security / medical / provident fund / tax",
+      "priority": 558,
+      "match": {
+        "body_pattern": "(?:社保|医保|公积金|税务|个税|电子社保卡|养老保险|失业保险|工伤保险)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-05",
+      "name": "Traffic police / licence notice",
+      "priority": 556,
+      "match": {
+        "body_pattern": "(?:交管|交警|违章|驾驶证|行驶证|车辆年检|机动车检验)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-gov-06",
+      "name": "CN ID / passport / residence permit",
+      "priority": 554,
+      "match": {
+        "body_pattern": "(?:出入境|护照|港澳通行证|居住证|户籍|身份证|户口)[^。\\n]{0,30}(?:办理|领取|预约|到期|审核)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "government"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}

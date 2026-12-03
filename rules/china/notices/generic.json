@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-notice-01",
+      "name": "CN account / credit service notice",
+      "priority": 300,
+      "match": {
+        "body_pattern": "(?:账户|余额|积分|额度|会员)[^。\\n]{0,40}(?:已到账|已发放|已发送|已入账|已发放至|请查收|查收)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-notice-02",
+      "name": "CN membership expiry / renewal",
+      "priority": 298,
+      "match": {
+        "body_pattern": "(?:会员|VIP|权益)[^。\\n]{0,20}(?:到期|续费|即将过期|已过期)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-notice-03",
+      "name": "CN cloud / account service notice",
+      "priority": 296,
+      "match": {
+        "body_pattern": "(?:实名认证成功|开通成功|购买成功|已开通|发放给您|奖励已|账号ID|资源包|续费成功)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-delivery-01",
+      "name": "CN pickup code (parcel locker / station)",
+      "priority": 445,
+      "match": {
+        "body_pattern": "(?:取件码|取货码|提货码|取件密码|取件号)[^0-9\\n]{0,6}([0-9A-Za-z][0-9A-Za-z\\-]{2,12})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-01b",
+      "name": "CN pickup code (code then instruction)",
+      "priority": 444,
+      "match": {
+        "body_pattern": "(?:凭|请凭)\\s*([0-9]+(?:-[0-9]+){1,3})[^。\\n]{0,10}(?:取件|取货|领取|到)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-02",
+      "name": "CN parcel arrived at station / locker",
+      "priority": 442,
+      "match": {
+        "body_pattern": "(?:已到站|您的包裹已到|已到达|已放入|已投递|请及时领取)[^。\\n]{0,40}(?:驿站|代收点|快递柜|丰巢|菜鸟|取件)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-03",
+      "name": "CN parcel overdue / return notice",
+      "priority": 440,
+      "match": {
+        "body_pattern": "(?:包裹|快递|商品|物品)[^。\\n]{0,30}(?:滞留|超时|未取|逾期|退回|无人领取)|(?:代收点|驿站|快递柜)[^。\\n]{0,20}(?:未取|超时)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-04",
+      "name": "CN courier tracking update",
+      "priority": 438,
+      "match": {
+        "body_pattern": "(?:运单号|快递单号|物流单号)[^0-9A-Za-z\\n]{0,4}([0-9A-Za-z]{8,24})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-05",
+      "name": "CN courier / station brand notice",
+      "priority": 436,
+      "match": {
+        "body_pattern": "(?:菜鸟驿站|妈妈驿站|丰巢|顺丰|京东物流|中通|圆通|申通|韵达|极兔|邮政|EMS|德邦|宅急送)[^。\\n]{0,30}(?:快递|包裹|派送|签收|取件)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-06",
+      "name": "CN food delivery order",
+      "priority": 434,
+      "match": {
+        "body_pattern": "(?:美团|饿了么|外卖)[^。\\n]{0,30}(?:订单|骑手|配送|送达|取餐|超时)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-delivery-07",
+      "name": "CN marketplace shipment / delivery",
+      "priority": 432,
+      "match": {
+        "body_pattern": "(?:淘宝|天猫|京东|拼多多|抖音商城|唯品会)[^。\\n]{0,30}(?:发货|已发出|签收|派送|配送|到货)"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}
