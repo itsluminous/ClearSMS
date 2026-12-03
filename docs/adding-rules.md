@@ -26,6 +26,22 @@ URLs - read it before pasting it anywhere. Full instructions, including enabling
 USB debugging, are in the README under
 *Finding missing rules using your own messages*.
 
+If `content query` is refused by the ROM, pull the database instead (rooted
+device) and replay it offline:
+
+```bash
+adb exec-out su -c 'cat /data/data/com.android.providers.telephony/databases/mmssms.db' > /tmp/mmssms.db
+python3 scripts/audit_rule_coverage.py --db-dump /tmp/mmssms.db --write-corpus /tmp/corpus.jsonl
+python3 scripts/analyze_corpus.py /tmp/corpus.jsonl --out /tmp/corpus_report.md
+```
+
+`--write-corpus` saves the same JSONL both scripts accept, so the phone is needed
+once. `analyze_corpus.py` is the other half of the audit: senders ranked with a
+type guess, digit-masked templates for recurring messages, a candidate
+`body_pattern` per template that repeats, and OTP keyword/code-length counts.
+Its candidates are drafts - a literal skeleton with widened digit runs says
+nothing about near-misses. Keep the dump and corpus outside the repo.
+
 **From a single message.** If you just have one SMS in front of you that landed in
 the wrong pill, that is enough to write a rule.
 
@@ -177,6 +193,50 @@ Include:
 Never include a real account number, phone number, balance or name - in the rule,
 the tests, or the PR description. Rules must contain only generic patterns and
 public brand names.
+
+---
+
+## 9. Trying a rule pack on your own phone
+
+Bundled rules ship with the app, but you can load a JSON pack at runtime to test
+an idea before touching `rules/`: **Settings → Manage rules → Import rules** takes
+the same document shape as `default_rules.json` (a rule pack with
+`{"version", "rules"}`), with two limits - **200 rules per import** and **512
+characters per pattern**. A leading `.*` / `[\s\S]*` wrapper is rejected, because
+it defeats the engine's early exits.
+
+Three things surprise first-time importers:
+
+1. **The file must be visible to the picker.** A file pushed with `adb push` is
+   invisible to the system file picker until MediaStore indexes it:
+
+   ```bash
+   adb push my_rules.json /sdcard/Download/
+   adb shell content call --uri content://media/ --method scan_file \
+       --arg /sdcard/Download/my_rules.json
+   ```
+
+2. **Import merges, it never replaces.** Imported rules keep working alongside
+   the bundled ones, their ids are namespaced `user:<id>`, and importing the
+   same id again updates it instead of duplicating. Imported rules can be deleted
+   from the same screen; the bundled set is unaffected.
+
+3. **Importing does not re-categorize messages that are already stored.** Only
+   new arrivals are classified on arrival. Tap **Settings → Messages → Sort
+   messages again** and confirm - that runs `RecategorizeWorker` over the whole
+   inbox. This is the usual reason a freshly imported pack "does nothing".
+
+To check what a pack did, compare before/after distributions on the inbox tabs, or
+pull the app database and read it locally (the app ships no `sqlite3` binary, so
+the device cannot query it for you):
+
+```bash
+adb exec-out su -c 'cat /data/data/app.clearsms/databases/clearsms.db' > /tmp/clearsms.db
+sqlite3 /tmp/clearsms.db 'select category, sub_category, count(*) from messages group by 1, 2'
+```
+
+No root is needed for import; root is only useful for pulling the corpus in
+section 1 and for reading the app database directly.
 
 ---
 

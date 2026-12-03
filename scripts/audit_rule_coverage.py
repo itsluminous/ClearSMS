@@ -33,9 +33,13 @@ sender-specific rules that displace them. Disable it with
 ``--no-generic-breakdown``; tune the number of senders shown per rule with
 ``--generic-top``.
 
-Input is either a JSONL file (one ``{"sender": ..., "body": ...}`` object
-per line) or ``--from-device``, which pulls the corpus from a connected
-Android device via ``adb shell content query --uri content://sms``.
+Input is a JSONL file (one ``{"sender": ..., "body": ...}`` object per line),
+``--from-device`` (pulls the corpus from a connected Android device via
+``adb shell content query --uri content://sms``), or ``--db-dump`` (reads a
+pulled ``mmssms.db``, useful when the provider refuses ``content query`` or
+when the device is rooted). ``--write-corpus`` saves whatever was loaded as
+JSONL so it can be replayed without the device; ``analyze_corpus.py`` drafts
+rules from the same file.
 
 PRIVACY: output is redacted by default - digits in printed examples are
 masked as ``X`` and bodies are truncated. Nothing is ever written back to
@@ -132,6 +136,44 @@ def load_corpus_jsonl(path):
             except (json.JSONDecodeError, KeyError) as e:
                 print(f"warning: skipping line {lineno}: {e}", file=sys.stderr)
     return messages
+
+
+def load_corpus_from_db(path):
+    """Read ``address``/``body`` from a pulled ``mmssms.db``.
+
+    The telephony provider stores SMS in the ``sms`` table; rows without a body
+    (or with a ``NULL`` address) carry nothing a rule can match, so they are
+    skipped - that is why the count here can be lower than the provider's.
+    """
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    except sqlite3.Error as e:
+        print(f"error: cannot open {path}: {e}", file=sys.stderr)
+        return []
+    try:
+        rows = conn.execute(
+            "SELECT address, body FROM sms "
+            "WHERE body IS NOT NULL AND body != ''"
+        ).fetchall()
+    except sqlite3.Error as e:
+        print(f"error: could not read the sms table in {path}: {e}",
+              file=sys.stderr)
+        return []
+    finally:
+        conn.close()
+    messages = []
+    for address, body in rows:
+        if address in (None, "NULL", ""):
+            continue
+        messages.append({"sender": str(address), "body": str(body)})
+    return messages
+
+
+def write_corpus_jsonl(messages, path):
+    with open(path, "w", encoding="utf-8") as f:
+        for msg in messages:
+            f.write(json.dumps({"sender": msg["sender"], "body": msg["body"]},
+                               ensure_ascii=False) + "\n")
 
 
 def find_adb(adb="adb"):
@@ -337,6 +379,11 @@ def main():
                     '{"sender":..., "body":...} object per line')
     ap.add_argument("--from-device", action="store_true",
                     help="pull the corpus from a connected device via adb")
+    ap.add_argument("--db-dump", metavar="FILE",
+                    help="read the corpus from a pulled mmssms.db instead "
+                         "(rooted devices, or when content query is refused)")
+    ap.add_argument("--write-corpus", metavar="FILE",
+                    help="save the loaded corpus as JSONL for offline replay")
     ap.add_argument("--adb", default="adb", help="adb binary (default: adb on PATH)")
     ap.add_argument("--rules", default=DEFAULT_RULES,
                     help="path to default_rules.json")
@@ -358,14 +405,20 @@ def main():
 
     if args.from_device:
         messages = load_corpus_from_device(args.adb)
+    elif args.db_dump:
+        messages = load_corpus_from_db(args.db_dump)
     elif args.corpus:
         messages = load_corpus_jsonl(args.corpus)
     else:
-        ap.error("provide a corpus file or --from-device")
+        ap.error("provide a corpus file, --from-device or --db-dump")
 
     if not messages:
         print("no messages parsed from the corpus", file=sys.stderr)
         return 2
+
+    if args.write_corpus:
+        write_corpus_jsonl(messages, args.write_corpus)
+        print(f"wrote {args.write_corpus} ({len(messages)} messages)")
 
     matcher = RuleMatcher(args.rules)
     directory = SenderDirectory(args.sender_db)
