@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_otp">验证码</string>
+    <string name="channel_otp_desc">验证码的悬浮通知</string>
+    <string name="channel_messages">消息</string>
+    <string name="channel_messages_desc">收到的个人和重要消息</string>
+    <string name="channel_promotions">推广</string>
+    <string name="channel_promotions_desc">优惠和营销消息。默认关闭 - 开启此类别即可接收。</string>
+    <string name="channel_unknown">未知发送方</string>
+    <string name="channel_unknown_desc">应用无法归类的发送方消息 - 通常是通讯录中没有的号码发来的真人短信</string>
+    <string name="channel_spam">垃圾信息</string>
+    <string name="channel_spam_desc">被规则归为垃圾信息的消息。默认关闭 - 开启此类别即可收到通知。</string>
+    <string name="channel_security">安全警告</string>
+    <string name="channel_security_desc">关于可能为诈骗或欺诈消息的警告</string>
+    <string name="channel_summary">提醒</string>
+    <string name="channel_summary_desc">账单还款提醒</string>
+    <string name="channel_transactions">交易</string>
+    <string name="channel_transactions_desc">从银行消息解析出的支出、收入和余额更新</string>
+    <string name="channel_sync">消息导入</string>
+    <string name="channel_sync_desc">导入现有消息时的进度</string>
+
+    <string name="otp_from">来自 %1$s 的验证码</string>
+    <string name="otp_public_title">来自 %1$s 的新验证码</string>
+    <string name="action_copy">复制</string>
+    <string name="action_share">分享</string>
+    <string name="action_delete">删除</string>
+    <string name="notification_action_mark_read">标为已读</string>
+    <string name="notification_reply_label">回复</string>
+    <string name="otp_clip_label">验证码</string>
+    <string name="otp_share_title">分享验证码</string>
+
+    <string name="transaction_balance_update">余额更新</string>
+    <string name="transaction_account_short">账户 %1$s</string>
+    <string name="transaction_bill_due">到期 %1$s</string>
+    <string name="transaction_bill_min_due">最低还款额 %1$s</string>
+    <string name="transaction_payment_request">付款请求</string>
+
+    <string name="notification_me">我</string>
+    <string name="scam_warning_title">可能是诈骗消息</string>
+    <string name="scam_warning_text">来自 %1$s 的可疑消息 - 请当心其中的链接和索要信息或转账的要求</string>
+    <string name="send_failed_title">消息未发送</string>
+    <string name="send_failed_text">无法将你的消息发送给 %1$s</string>
+
+    <string name="mms_downloading">正在下载彩信…</string>
+    <string name="mms_download_failed">彩信下载失败</string>
+    <string name="mms_failed_tap_retry">点按重试</string>
+    <string name="mms_snippet_photo">📷 照片</string>
+    <string name="mms_snippet_attachment">📎 附件</string>
+    <string name="mms_image_content_description">彩信照片</string>
+    <string name="mms_viewer_share">分享照片</string>
+    <string name="mms_viewer_save">保存照片</string>
+    <string name="mms_viewer_close">关闭</string>
+    <string name="mms_open_attachment_failed">没有可打开此附件的应用</string>
+    <string name="mms_attachment_saved">已保存</string>
+    <string name="mms_attachment_save_failed">无法保存附件</string>
+
+    <string name="compose_attach">添加到消息</string>
+    <string name="compose_expand">展开输入框</string>
+    <string name="compose_collapse">缩小输入框</string>
+    <string name="compose_attach_photo">照片</string>
+    <string name="compose_attach_camera">相机</string>
+    <string name="compose_attach_file">任意文件</string>
+    <string name="compose_attach_contact">联系人</string>
+    <string name="compose_attach_contact_hint">姓名和号码，以文本插入</string>
+    <string name="compose_contact_text">%1$s：%2$s</string>
+    <string name="compose_contact_picker_missing">没有可用的联系人应用</string>
+    <string name="compose_contact_unreadable">无法读取该联系人</string>
+    <string name="compose_attachment_remove">移除附件</string>
+    <string name="compose_attachment_too_large">即使压缩后仍然过大（限制 %1$s）</string>
+    <string name="compose_attachment_unreadable">无法读取该文件</string>
+    <string name="compose_attachment_size">%1$s / %2$s</string>
+    <string name="compose_attachment_schedule_sms_only">定时发送仅支持短信 - 请移除附件再定时</string>
+    <string name="compose_camera_missing">没有可用的相机应用</string>
+    <string name="share_only_images">只能将图片分享到 Clear SMS</string>
+    <string name="conversation_mms_failed_dialog_title">下载失败</string>
+    <string name="conversation_mms_failed_dialog_message">无法下载此多媒体消息。请重试下载或删除该消息。</string>
+
+    <string name="bill_due_title">账单明天到期</string>
+    <string name="bill_due_account">尾号 %1$s</string>
+    <string name="bill_due_text">%1$s 的还款明天到期</string>
+    <string name="bill_due_text_amount">%1$s - ₹%2$.2f 明天到期</string>
+
+    <string name="sync_title">正在导入你的消息</string>
+    <string name="sync_progress">%1$d / %2$d 条消息</string>
+    <plurals name="catch_up_summary_title">
+        <item quantity="other">%d 条新消息</item>
+    </plurals>
+    <string name="catch_up_summary_text">在 Clear SMS 补导入历史消息期间收到</string>
+
+    <string name="resort_title">正在归类你的收件箱</string>
+    <string name="inbox_sorting_banner">更新后正在重新归类你的消息…</string>
+
+    <string name="shortcut_compose_short">新消息</string>
+    <string name="shortcut_compose_long">写一条新消息</string>
+    <string name="shortcut_compose_disabled">Clear SMS 不可用</string>
+    <string name="shortcut_disabled_unavailable">此会话在 Clear SMS 中已不可用</string>
+    <string name="shortcut_disabled_setting_off">会话快捷方式已在 Clear SMS 设置中关闭</string>
+</resources>
