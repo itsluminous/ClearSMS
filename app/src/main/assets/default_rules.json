@@ -5950,7 +5950,7 @@
       "name": "Vi Recharge Confirmation",
       "priority": 240,
       "match": {
-        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR)",
+        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
         "body_pattern": "(?i)recharge\\s+of\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*(?:is|was)?\\s*success(?:ful)?\\b",
         "guards_none": [
           "otp_mention"
@@ -6047,7 +6047,7 @@
       "name": "Vi Data Balance Alert",
       "priority": 230,
       "match": {
-        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR)",
+        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
         "body_pattern": "(?i)data\\s+(?:balance|left|remaining|quota)[\\s\\S]{0,20}?([\\d.]+)\\s*(?:GB|MB)"
       },
       "action": {
@@ -6933,7 +6933,7 @@
       "name": "Vi Promotional Offer",
       "priority": 150,
       "match": {
-        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR)",
+        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
         "body_pattern": "(?i)(?:special\\s+offer|exciting\\s+offer|best\\s+plans?|unlimited\\s+(?:calls|data)|limited\\s+period|cashback\\s+offer|dhamaka|recharge\\s+now\\s+(?:&|and)\\s+get)"
       },
       "action": {
@@ -8712,7 +8712,7 @@
       "name": "Vi Recharge Done (Rs recharged!)",
       "priority": 239,
       "match": {
-        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR)",
+        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
         "body_pattern": "(?i)Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+recharged!",
         "guards_none": [
           "otp_mention"
@@ -9083,7 +9083,7 @@
       "name": "Vi Plan Expiry Recharge Reminder",
       "priority": 250,
       "match": {
-        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR)",
+        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
         "body_pattern": "(?i)(?:your[^\\n]{0,30}?\\b(?:plan|pack)\\b(?:\\s+(?:for|on)\\s+[^\\n]{0,40}?)?\\s+(?:is\\s+(?:about\\s+to\\s+)?expiring|is\\s+about\\s+to\\s+expire|has\\s+expired|expires|will\\s+expire)\\b|\\bvalidity\\b[^\\n]{0,40}?\\b(?:is\\s+expiring|has\\s+expired|expires|will\\s+expire)\\b)"
       },
       "action": {
