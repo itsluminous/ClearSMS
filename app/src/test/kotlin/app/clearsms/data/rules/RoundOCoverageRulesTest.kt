@@ -77,6 +77,50 @@ class RoundOCoverageRulesTest {
     }
 
     @Test
+    fun `vi recharge success from a 6111xx shortcode carries the operator`() {
+        val result =
+            evaluate(
+                "611123",
+                "Recharge of Rs 299 is successful for 98XXXXXX12. Enjoy 1.5GB/day and Unlimited calls.",
+            )
+        assertThat(result?.matchedRuleId).isEqualTo("vi-recharge-01")
+        assertThat(result?.subCategory).isEqualTo(SubCategory.RECHARGE)
+        assertThat(result?.extracted?.get("amount")).isEqualTo("299")
+        assertThat(result?.extracted?.get("operator")).isEqualTo("Vi")
+    }
+
+    @Test
+    fun `vi plan expiry from a route-tagged 6111xx shortcode is a recharge reminder`() {
+        val result =
+            evaluate(
+                "VM-611126-S",
+                "Your plan on 98XXXXXX12 is expiring on 10-Dec-26. Recharge now on Vi App to stay connected.",
+            )
+        assertThat(result?.matchedRuleId).isEqualTo("vi-plan-expiry-01")
+        assertThat(result?.category).isEqualTo(Category.IMPORTANT)
+    }
+
+    @Test
+    fun `vi promo from a 6111xx shortcode is promotional`() {
+        val result =
+            evaluate(
+                "611121",
+                "Special offer! Get unlimited calls & data with Rs 349 pack. Recharge now & get 50GB extra.",
+            )
+        assertThat(result?.matchedRuleId).isEqualTo("vi-promo-01")
+        assertThat(result?.category).isEqualTo(Category.PROMOTIONAL)
+    }
+
+    @Test
+    fun `vi shortcode range is exactly 6111xx`() {
+        val body = "Your plan on 98XXXXXX12 is expiring on 10-Dec-26. Recharge now to stay connected."
+        // Outside the range, and longer numbers that merely contain 6111xx.
+        for (sender in listOf("611223", "6111234", "9611123", "61112")) {
+            assertThat(evaluate(sender, body)?.matchedRuleId).isNotEqualTo("vi-plan-expiry-01")
+        }
+    }
+
+    @Test
     fun `airtel prepaid recharge success with order id`() {
         val result =
             evaluate(

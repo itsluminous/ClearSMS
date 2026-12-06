@@ -463,6 +463,34 @@ class DeviceTwoCoverageRulesTest {
     }
 
     @Test
+    fun `sbi debit by nach is a debit transaction with amount and balance`() {
+        val result =
+            evaluate(
+                "VM-SBIINB-S",
+                "Dear Customer, Your A/C XXXXX123456 has a debit by NACH of Rs 1,500.00 on 03/12/26. " +
+                    "Avl Bal Rs 12,345.67. Download YONO - SBI",
+            )
+        assertThat(result?.matchedRuleId).isEqualTo("sbi-debit-transfer-02")
+        assertThat(result?.category).isEqualTo(Category.IMPORTANT)
+        assertThat(result?.subCategory).isEqualTo(SubCategory.TRANSACTION)
+        assertThat(result?.extracted?.get("amount")).isEqualTo("1,500.00")
+        assertThat(result?.extracted?.get("balance")).isEqualTo("12,345.67")
+        assertThat(result?.extracted?.get("type")).isEqualTo("debit")
+    }
+
+    @Test
+    fun `sbi debit by transfer still matches after the nach broadening`() {
+        val result =
+            evaluate(
+                "VM-SBIINB-S",
+                "Dear Customer, Your A/C XXXXX123456 has a debit by transfer of Rs 250.00 on 03/12/26. " +
+                    "Avl Bal Rs 999.00 - SBI",
+            )
+        assertThat(result?.matchedRuleId).isEqualTo("sbi-debit-transfer-02")
+        assertThat(result?.extracted?.get("amount")).isEqualTo("250.00")
+    }
+
+    @Test
     fun `airtel pack expiry from a shortcode is a recharge reminder`() {
         val result =
             evaluate(
