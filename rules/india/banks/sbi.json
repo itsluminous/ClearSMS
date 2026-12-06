@@ -166,11 +166,11 @@
     },
     {
       "id": "sbi-debit-transfer-02",
-      "name": "SBI Debit By Transfer",
+      "name": "SBI Debit By Transfer / NACH",
       "priority": 316,
       "match": {
         "sender_pattern": "(?i)SBI",
-        "body_pattern": "(?i)has\\s+a\\s+debit\\s+by\\s+transfer\\s+of\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)[\\s\\S]{0,30}?Avl\\s+Bal\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_pattern": "(?i)has\\s+a\\s+debit\\s+by\\s+(?:transfer|NACH)\\s+of\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)[\\s\\S]{0,30}?Avl\\s+Bal\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
         "guards_none": [
           "otp_mention"
         ]
