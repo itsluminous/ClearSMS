@@ -262,6 +262,21 @@
       "is_issuer": true
     },
     {
+      "key": "ippb",
+      "name": "India Post Payments Bank",
+      "category": "BANK",
+      "color": "#ED1C24",
+      "monogram": "IPB",
+      "senders": [
+        "IPBMSG",
+        "MYIPPB"
+      ],
+      "aliases": [
+        "INDIA POST PAYMENTS BANK"
+      ],
+      "is_issuer": true
+    },
+    {
       "key": "scapia",
       "name": "Scapia",
       "category": "CARD",
