@@ -101,6 +101,20 @@ class ImeInsetOwnershipConventionTest {
         assertThat(fieldFiles).isNotEmpty()
         for (path in fieldFiles) {
             if (path in composerFiles) continue
+            if (path == "ui/finance/FinanceAccountSelectionDialog.kt") {
+                // The finance label editor is a separate, framework-managed
+                // dialog window, not a route within the shell's window.
+                val dialog = source(path)
+                assertThat(shell).contains("FinanceScreen(")
+                assertThat(source("ui/finance/FinanceScreen.kt")).contains("FinanceAccountSelectionDialog(")
+                assertThat(dialog).contains("AlertDialog(")
+                assertThat(dialog).contains("properties = DialogProperties(decorFitsSystemWindows = true)")
+                val dialogText = dialog.substringAfter("text = {").substringBefore("confirmButton =")
+                val fieldsInDialog = textFieldCall.findAll(dialogText).count()
+                assertThat(fieldsInDialog).isGreaterThan(0)
+                assertThat(fieldsInDialog).isEqualTo(textFieldCall.findAll(dialog).count())
+                continue
+            }
             val screenComposable = File(path).nameWithoutExtension
             assertThat(shell).contains("$screenComposable(")
         }
