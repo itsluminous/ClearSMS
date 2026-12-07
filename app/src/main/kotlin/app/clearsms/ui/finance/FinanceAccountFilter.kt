@@ -49,7 +49,10 @@ data class FinanceAccountSelection(
     val groups: Map<FinanceAccountKey, FinanceAccountGroup> = emptyMap(),
     val customAccounts: Set<FinanceAccountKey> = emptySet(),
     val labels: Map<FinanceAccountScope, FinanceScopeLabel> = emptyMap(),
+    val accountLabels: Map<FinanceAccountKey, String> = emptyMap(),
 ) {
+    fun accountLabel(account: AccountEntity): String? = FinanceAccountKey.from(account)?.let(accountLabels::get)
+
     fun includes(key: FinanceAccountKey?): Boolean {
         if (scope == FinanceAccountScope.ALL) return true
         if (key == null) return false

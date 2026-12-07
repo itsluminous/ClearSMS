@@ -36,12 +36,19 @@ internal object FinanceAccountSelectionCodec {
     )
 
     @Serializable
+    private data class StoredAccountLabel(
+        val account: StoredAccount,
+        val subtitle: String,
+    )
+
+    @Serializable
     private data class StoredSelection(
         val version: Int,
         val scope: String,
         val groups: List<StoredGroup>,
         val customAccounts: List<StoredAccount>,
         val labels: List<StoredLabel> = emptyList(),
+        val accountLabels: List<StoredAccountLabel> = emptyList(),
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -65,6 +72,10 @@ internal object FinanceAccountSelectionCodec {
                     selection.labels.entries.sortedBy { it.key.name }.map { (scope, label) ->
                         StoredLabel(scope.name, label.title, label.subtitle)
                     },
+                accountLabels =
+                    selection.accountLabels.keys.sortedWith(keyOrder).map { key ->
+                        StoredAccountLabel(stored(key), selection.accountLabels.getValue(key))
+                    },
             ),
         )
 
@@ -83,6 +94,7 @@ internal object FinanceAccountSelectionCodec {
                     decoded.labels.associate {
                         FinanceAccountScope.valueOf(it.scope) to FinanceScopeLabel(it.title, it.subtitle)
                     },
+                accountLabels = decoded.accountLabels.associate { it.account.key() to it.subtitle },
             )
         }.getOrElse { FinanceAccountSelection(scope = FinanceAccountScope.CUSTOM) }
     }

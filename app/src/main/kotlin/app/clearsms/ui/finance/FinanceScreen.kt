@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -34,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -240,6 +243,8 @@ fun FinanceScreen(
                                 selected = state.accountSelection.scope == option,
                                 onClick = { saveSelection(action = { viewModel.selectAccountScope(option) }) },
                                 enabled = !savingSelection,
+                                shape = CircleShape,
+                                colors = financeScopeChipColors(option),
                                 label = {
                                     Text(
                                         if (option == FinanceAccountScope.ALL) {
@@ -298,14 +303,16 @@ fun FinanceScreen(
                                 } else {
                                     Text(stringResource(R.string.finance_scope_balance_unavailable))
                                 }
-                                Text(
-                                    stringResource(
-                                        R.string.finance_scope_balance_coverage,
-                                        balance.reportedCount,
-                                        balance.accountCount,
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+                                if (balance.reportedCount < balance.accountCount) {
+                                    Text(
+                                        stringResource(
+                                            R.string.finance_scope_balance_coverage,
+                                            balance.reportedCount,
+                                            balance.accountCount,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                                 if (balance.olderAccountCount > 0) {
                                     Text(
                                         stringResource(R.string.finance_scope_balance_older, balance.olderAccountCount),
@@ -313,11 +320,6 @@ fun FinanceScreen(
                                     )
                                 }
                             }
-                            Text(
-                                stringResource(R.string.finance_scope_balance_note),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
                     }
                 }
@@ -439,6 +441,25 @@ internal fun FinanceTab.displayName(): String =
         FinanceTab.RECHARGES -> stringResource(R.string.finance_recharges)
     }
 
+@Composable
+private fun financeScopeChipColors(scope: FinanceAccountScope) =
+    when (scope) {
+        FinanceAccountScope.ALL -> Color(0xFF475569) to Color(0xFFCBD5E1)
+        FinanceAccountScope.PERSONAL -> Color(0xFF166534) to Color(0xFF86EFAC)
+        FinanceAccountScope.BUSINESS -> Color(0xFF1D4ED8) to Color(0xFF93C5FD)
+        FinanceAccountScope.OTHER -> Color(0xFF92400E) to Color(0xFFFCD34D)
+        FinanceAccountScope.CUSTOM -> Color(0xFF6D28D9) to Color(0xFFC4B5FD)
+    }.let { (solid, light) ->
+        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        val tint = if (dark) light else solid
+        FilterChipDefaults.filterChipColors(
+            containerColor = tint.copy(alpha = 0.14f),
+            labelColor = tint,
+            selectedContainerColor = solid,
+            selectedLabelColor = Color.White,
+        )
+    }
+
 private fun LazyListScope.accountsSection(
     state: FinanceUiState,
     collapsed: Boolean,
@@ -463,6 +484,7 @@ private fun LazyListScope.accountsSection(
         items(state.bankAccounts, key = { "acc_${it.id}" }) { account ->
             BankAccountCard(
                 account = account,
+                accountLabel = state.accountSelection.accountLabel(account),
                 richAvatars = state.showRichAvatars,
                 gated = state.balanceGated,
                 revealed = state.balancesRevealed,
@@ -482,6 +504,7 @@ private fun LazyListScope.accountsSection(
                 items(state.staleBankAccounts, key = { "acc_${it.id}" }) { account ->
                     BankAccountCard(
                         account = account,
+                        accountLabel = state.accountSelection.accountLabel(account),
                         richAvatars = state.showRichAvatars,
                         gated = state.balanceGated,
                         revealed = state.balancesRevealed,
@@ -508,6 +531,7 @@ private fun LazyListScope.accountsSection(
 @Composable
 private fun BankAccountCard(
     account: AccountEntity,
+    accountLabel: String?,
     richAvatars: Boolean,
     gated: Boolean,
     revealed: Boolean,
@@ -542,6 +566,15 @@ private fun BankAccountCard(
                     maxLines = FinanceRowLayout.MAX_NAME_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
+                accountLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
                     text =
                         listOfNotNull(

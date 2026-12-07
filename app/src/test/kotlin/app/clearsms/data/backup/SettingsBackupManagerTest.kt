@@ -149,6 +149,7 @@ class SettingsBackupManagerTest {
             scope = FinanceAccountScope.PERSONAL,
             groups = mapOf(FinanceAccountKey("Test Bank", "1234") to FinanceAccountGroup.PERSONAL),
             customAccounts = setOf(FinanceAccountKey("Test Bank", "1234")),
+            accountLabels = mapOf(FinanceAccountKey("Test Bank", "1234") to "Self"),
         )
 
     /** Sets every backed-up preference to a value that differs from its default. */

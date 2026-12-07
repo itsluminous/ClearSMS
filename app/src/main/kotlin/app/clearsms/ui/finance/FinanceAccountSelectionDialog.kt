@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.clearsms.R
 import app.clearsms.data.db.AccountEntity
+import app.clearsms.domain.model.AccountType
 
 @Composable
 internal fun FinanceAccountScope.displayName(): String =
@@ -142,6 +143,25 @@ internal fun FinanceAccountSelectionDialog(
                                     text = stringResource(R.string.finance_scope_account, account.bankName, account.accountNumber),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
+                                if (account.type == AccountType.SAVINGS) {
+                                    OutlinedTextField(
+                                        value = draft.accountLabels[key].orEmpty(),
+                                        onValueChange = { subtitle ->
+                                            if (subtitle.length <= 48) {
+                                                val labels =
+                                                    if (subtitle.isEmpty()) {
+                                                        draft.accountLabels - key
+                                                    } else {
+                                                        draft.accountLabels + (key to subtitle)
+                                                    }
+                                                draft = draft.copy(accountLabels = labels)
+                                            }
+                                        },
+                                        label = { Text(stringResource(R.string.finance_scope_label_subtitle)) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                    )
+                                }
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     items(listOf(null) + FinanceAccountGroup.entries) { group ->
                                         FilterChip(

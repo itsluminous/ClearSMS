@@ -76,12 +76,38 @@ class FinanceAccountSelectionCodecTest {
     }
 
     @Test
+    fun `account subtitles are distinct and preserve scope and group labels`() {
+        val other = FinanceAccountKey("Bank B", "1234")
+        val value =
+            selection.copy(
+                labels = mapOf(FinanceAccountScope.PERSONAL to FinanceScopeLabel("Family", "Home")),
+                accountLabels = mapOf(personal to "Self", business to "Mom", other to "Other"),
+            )
+        val restored = FinanceAccountSelectionCodec.decode(FinanceAccountSelectionCodec.encode(value))
+        assertThat(restored).isEqualTo(value)
+        assertThat(restored.includes(personal)).isTrue()
+        assertThat(restored.includes(business)).isFalse()
+        assertThat(restored.copy(scope = FinanceAccountScope.ALL).accountLabels).isEqualTo(value.accountLabels)
+    }
+
+    @Test
+    fun `version one preferences with group labels still decode without account subtitles`() {
+        val old =
+            """{"version":1,"scope":"PERSONAL","groups":[],"customAccounts":[],"labels":[{"scope":"PERSONAL","title":"Family"}]}"""
+        val restored = FinanceAccountSelectionCodec.decode(old)
+        assertThat(restored.scope).isEqualTo(FinanceAccountScope.PERSONAL)
+        assertThat(restored.labels).containsEntry(FinanceAccountScope.PERSONAL, FinanceScopeLabel("Family"))
+        assertThat(restored.accountLabels).isEmpty()
+    }
+
+    @Test
     fun `repository instances over the same store retain selection`() =
         runBlocking {
             val store = InMemoryPreferencesDataStore()
             val repository = SettingsRepositoryImpl(store)
             assertThat(repository.financeAccountSelection.first()).isEqualTo(FinanceAccountSelection())
-            repository.setFinanceAccountSelection(selection)
-            assertThat(SettingsRepositoryImpl(store).financeAccountSelection.first()).isEqualTo(selection)
+            val value = selection.copy(accountLabels = mapOf(personal to "Self", business to "Mom"))
+            repository.setFinanceAccountSelection(value)
+            assertThat(SettingsRepositoryImpl(store).financeAccountSelection.first()).isEqualTo(value)
         }
 }
