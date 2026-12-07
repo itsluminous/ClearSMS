@@ -18,6 +18,7 @@ import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
+import app.clearsms.ui.finance.FinanceAccountSelection
 import kotlinx.coroutines.flow.Flow
 
 /** User settings backed by Preferences DataStore. */
@@ -323,6 +324,11 @@ interface SettingsRepository {
     val financeHiddenPills: Flow<Set<FinanceTab>>
 
     suspend fun setFinanceHiddenPills(value: Set<FinanceTab>)
+
+    /** Persisted Finance reporting scope and account classifications. */
+    val financeAccountSelection: Flow<FinanceAccountSelection>
+
+    suspend fun setFinanceAccountSelection(value: FinanceAccountSelection)
 
     /**
      * Keywords whose presence in an incoming message body (case-insensitive

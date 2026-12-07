@@ -150,6 +150,8 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.BooleanEntry("inbox_unread_toggle"),
             SettingsBackupEntry.StringEntry("finance_pill_order"),
             SettingsBackupEntry.StringSetEntry("finance_hidden_pills"),
+            // User-requested local settings exports also carry account classifications.
+            SettingsBackupEntry.StringEntry("finance_account_selection"),
             SettingsBackupEntry.StringEntry("alerts_pill_order"),
             SettingsBackupEntry.StringSetEntry("alerts_hidden_pills"),
             SettingsBackupEntry.StringEntry("message_selection_action_order"),

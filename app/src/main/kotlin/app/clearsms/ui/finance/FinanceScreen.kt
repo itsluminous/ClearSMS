@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -34,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,13 +60,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,6 +113,8 @@ fun FinanceScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     // Hoisted so the title's tap-to-top (ScrollToTopTitle) can drive the list.
     val listState = rememberLazyListState()
+    var showAccountSelection by rememberSaveable { mutableStateOf(false) }
+    var savingSelection by remember { mutableStateOf(false) }
     var accountsCollapsed by rememberSaveable { mutableStateOf(false) }
     // Single-expansion contract shared with the account detail screen: at
     // most one transaction row (across the Transactions and Recharges
@@ -119,6 +123,26 @@ fun FinanceScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val sourceDeletedMessage = stringResource(R.string.source_message_deleted)
+    val selectionSaveFailed = stringResource(R.string.finance_scope_save_failed)
+
+    fun saveSelection(
+        action: suspend () -> Unit,
+        dismiss: Boolean = false,
+    ) {
+        if (savingSelection) return
+        savingSelection = true
+        scope.launch {
+            try {
+                action()
+                expandedTxId = null
+                if (dismiss) showAccountSelection = false
+            } catch (e: java.io.IOException) {
+                snackbarHostState.showSnackbar(selectionSaveFailed)
+            } finally {
+                savingSelection = false
+            }
+        }
+    }
 
     fun openRef(ref: MessageRef?) {
         if (ref != null) {
@@ -170,7 +194,7 @@ fun FinanceScreen(
                 state.staleBankAccounts.isNotEmpty() ||
                 state.creditCards.isNotEmpty() ||
                 state.staleCreditCards.isNotEmpty()
-        if (state.loaded && state.latestTransactions.isEmpty() && !hasAccounts) {
+        if (state.accountSelection.scope == FinanceAccountScope.ALL && state.latestTransactions.isEmpty() && !hasAccounts) {
             EmptyState(
                 icon = Icons.Outlined.Wallet,
                 title = stringResource(R.string.finance_empty_title),
@@ -185,6 +209,56 @@ fun FinanceScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "account_scope") {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = state.accountSelection.scope.displayName(state.accountSelection),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            val subtitle =
+                                state.accountSelection.labels[state.accountSelection.scope]
+                                    ?.subtitle
+                                    .orEmpty()
+                            if (subtitle.isNotBlank()) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = { showAccountSelection = true },
+                            enabled = !savingSelection,
+                        ) {
+                            Text(stringResource(R.string.finance_scope_manage))
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(FinanceAccountScope.entries, key = { it.name }) { option ->
+                            FilterChip(
+                                selected = state.accountSelection.scope == option,
+                                onClick = { saveSelection(action = { viewModel.selectAccountScope(option) }) },
+                                enabled = !savingSelection,
+                                shape = CircleShape,
+                                colors = financeScopeChipColors(option),
+                                label = {
+                                    Text(
+                                        if (option == FinanceAccountScope.ALL) {
+                                            stringResource(R.string.finance_scope_all_short)
+                                        } else {
+                                            option.displayName(state.accountSelection)
+                                        },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
             item(key = "summary") {
                 MonthSummaryCard(
                     net = state.monthNet,
@@ -203,6 +277,61 @@ fun FinanceScreen(
                     revealed = state.balancesRevealed,
                     onToggleBalances = onToggleBalances,
                 )
+            }
+            if (state.bankBalanceSummary.isNotEmpty()) {
+                item(key = "bank_balance_summary") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.finance_scope_bank_balance),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            state.bankBalanceSummary.forEach { balance ->
+                                Text(balance.currency, style = MaterialTheme.typography.labelMedium)
+                                val amount = balance.amount
+                                if (amount != null) {
+                                    MaskedAmountText(
+                                        amount = amount,
+                                        currency = balance.currency,
+                                        kind = AmountKind.BALANCE,
+                                        gated = state.balanceGated,
+                                        revealed = state.balancesRevealed,
+                                    )
+                                } else {
+                                    Text(stringResource(R.string.finance_scope_balance_unavailable))
+                                }
+                                if (balance.reportedCount < balance.accountCount) {
+                                    Text(
+                                        stringResource(
+                                            R.string.finance_scope_balance_coverage,
+                                            balance.reportedCount,
+                                            balance.accountCount,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                if (balance.olderAccountCount > 0) {
+                                    Text(
+                                        stringResource(R.string.finance_scope_balance_older, balance.olderAccountCount),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.accountSelection.scope != FinanceAccountScope.ALL && !hasAccounts && state.latestTransactions.isEmpty()) {
+                item(key = "empty_scope") {
+                    Text(
+                        stringResource(R.string.finance_scope_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             // Every pill hidden = no pill row at all (shared PillConfig rule).
             if (state.pills.showsRow) {
@@ -266,6 +395,16 @@ fun FinanceScreen(
             }
         }
     }
+    if (showAccountSelection && state.loaded) {
+        FinanceAccountSelectionDialog(
+            selection = state.accountSelection,
+            accounts = state.availableAccounts,
+            onDismiss = { showAccountSelection = false },
+            onSave = { value ->
+                saveSelection(action = { viewModel.saveAccountSelection(value) }, dismiss = true)
+            },
+        )
+    }
 }
 
 @Composable
@@ -302,6 +441,25 @@ internal fun FinanceTab.displayName(): String =
         FinanceTab.RECHARGES -> stringResource(R.string.finance_recharges)
     }
 
+@Composable
+private fun financeScopeChipColors(scope: FinanceAccountScope) =
+    when (scope) {
+        FinanceAccountScope.ALL -> Color(0xFF475569) to Color(0xFFCBD5E1)
+        FinanceAccountScope.PERSONAL -> Color(0xFF166534) to Color(0xFF86EFAC)
+        FinanceAccountScope.BUSINESS -> Color(0xFF1D4ED8) to Color(0xFF93C5FD)
+        FinanceAccountScope.OTHER -> Color(0xFF92400E) to Color(0xFFFCD34D)
+        FinanceAccountScope.CUSTOM -> Color(0xFF6D28D9) to Color(0xFFC4B5FD)
+    }.let { (solid, light) ->
+        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        val tint = if (dark) light else solid
+        FilterChipDefaults.filterChipColors(
+            containerColor = tint.copy(alpha = 0.14f),
+            labelColor = tint,
+            selectedContainerColor = solid,
+            selectedLabelColor = Color.White,
+        )
+    }
+
 private fun LazyListScope.accountsSection(
     state: FinanceUiState,
     collapsed: Boolean,
@@ -326,6 +484,7 @@ private fun LazyListScope.accountsSection(
         items(state.bankAccounts, key = { "acc_${it.id}" }) { account ->
             BankAccountCard(
                 account = account,
+                accountLabel = state.accountSelection.accountLabel(account),
                 richAvatars = state.showRichAvatars,
                 gated = state.balanceGated,
                 revealed = state.balancesRevealed,
@@ -345,6 +504,7 @@ private fun LazyListScope.accountsSection(
                 items(state.staleBankAccounts, key = { "acc_${it.id}" }) { account ->
                     BankAccountCard(
                         account = account,
+                        accountLabel = state.accountSelection.accountLabel(account),
                         richAvatars = state.showRichAvatars,
                         gated = state.balanceGated,
                         revealed = state.balancesRevealed,
@@ -371,6 +531,7 @@ private fun LazyListScope.accountsSection(
 @Composable
 private fun BankAccountCard(
     account: AccountEntity,
+    accountLabel: String?,
     richAvatars: Boolean,
     gated: Boolean,
     revealed: Boolean,
@@ -405,6 +566,15 @@ private fun BankAccountCard(
                     maxLines = FinanceRowLayout.MAX_NAME_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
+                accountLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
                     text =
                         listOfNotNull(
@@ -828,6 +998,11 @@ private fun MonthSummaryCard(
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
+            Text(
+                text = stringResource(R.string.finance_summary_net),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
             if (masked) {
                 Text(
                     text = BalanceMask.mask(currency),
@@ -849,42 +1024,20 @@ private fun MonthSummaryCard(
                 onToggle = onToggleBalances,
             )
             Spacer(Modifier.height(8.dp))
-            if (!expanded) {
-                val breakdown = stringResource(R.string.finance_month_breakdown, creditsText, debitsText)
-                Text(
-                    text =
-                        buildAnnotatedString {
-                            append(breakdown)
-                            // Credits arg comes first in the template, debits second;
-                            // first/last occurrence keeps this right when both format
-                            // to the same string.
-                            val creditsAt = breakdown.indexOf(creditsText)
-                            if (creditsAt >= 0) {
-                                addStyle(SpanStyle(color = amountColors.credit), creditsAt, creditsAt + creditsText.length)
-                            }
-                            val debitsAt = breakdown.lastIndexOf(debitsText)
-                            if (debitsAt >= 0) {
-                                addStyle(SpanStyle(color = amountColors.debit), debitsAt, debitsAt + debitsText.length)
-                            }
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f))
+            Spacer(Modifier.height(8.dp))
+            SummaryBreakdownRow(
+                label = stringResource(R.string.finance_breakdown_received, creditCount),
+                amountText = creditsText,
+                color = amountColors.credit,
+            )
+            SummaryBreakdownRow(
+                label = stringResource(R.string.finance_breakdown_spent, debitCount),
+                amountText = debitsText,
+                color = amountColors.debit,
+            )
             AnimatedVisibility(visible = expanded) {
                 Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f))
-                    Spacer(Modifier.height(8.dp))
-                    SummaryBreakdownRow(
-                        label = stringResource(R.string.finance_breakdown_received, creditCount),
-                        amountText = creditsText,
-                        color = amountColors.credit,
-                    )
-                    SummaryBreakdownRow(
-                        label = stringResource(R.string.finance_breakdown_spent, debitCount),
-                        amountText = debitsText,
-                        color = amountColors.debit,
-                    )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.finance_summary_tx_count, txCount),

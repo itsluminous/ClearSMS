@@ -169,6 +169,88 @@ class FinanceSummaryBannerTest {
             job.cancel()
         }
 
+    @Test
+    fun `personal scope filters before pagination and switching back restores all accounts`() =
+        runTest(dispatcher) {
+            val now = ZonedDateTime.now().toInstant().toEpochMilli()
+            val personal = AccountEntity(id = 1, accountNumber = "1234", bankName = "Bank", type = AccountType.SAVINGS, lastUpdated = now)
+            val office = AccountEntity(id = 2, accountNumber = "5678", bankName = "Bank", type = AccountType.SAVINGS, lastUpdated = now)
+            finance.accounts.value = listOf(personal, office)
+            finance.transactions.value =
+                (1L..35L).map { id -> tx(id, 1000.0, TransactionType.DEBIT, now, account = "5678").copy(accountId = 2) } +
+                (36L..70L).map { id -> tx(id, 10.0, TransactionType.CREDIT, now).copy(accountId = 1) }
+            val vm = viewModel()
+            val job = launch { vm.uiState.collect {} }
+            val selection =
+                FinanceAccountSelection(
+                    scope = FinanceAccountScope.PERSONAL,
+                    groups = mapOf(checkNotNull(FinanceAccountKey.from(personal)) to FinanceAccountGroup.PERSONAL),
+                )
+            vm.saveAccountSelection(selection)
+            assertThat(vm.uiState.value.bankAccounts).containsExactly(personal)
+            assertThat(vm.uiState.value.monthDebits).isEqualTo(0.0)
+            assertThat(vm.uiState.value.monthCredits).isEqualTo(350.0)
+            assertThat(vm.uiState.value.latestTransactions).hasSize(30)
+            val visibleAccountIds =
+                vm.uiState.value.latestTransactions
+                    .map { it.accountId }
+                    .toSet()
+            assertThat(visibleAccountIds).containsExactly(1L)
+            assertThat(vm.uiState.value.hasMoreTransactions).isTrue()
+            vm.loadMore()
+            assertThat(vm.uiState.value.latestTransactions).hasSize(35)
+            assertThat(vm.uiState.value.hasMoreTransactions).isFalse()
+            vm.saveAccountSelection(selection.copy(scope = FinanceAccountScope.ALL))
+            assertThat(vm.uiState.value.bankAccounts).containsExactly(personal, office)
+            assertThat(vm.uiState.value.monthDebits).isEqualTo(35000.0)
+            assertThat(vm.uiState.value.latestTransactions).hasSize(30)
+            job.cancel()
+        }
+
+    @Test
+    fun `quick tabs retain groups custom selection and names while changing the summary`() =
+        runTest(dispatcher) {
+            val now = ZonedDateTime.now().toInstant().toEpochMilli()
+            val accounts =
+                listOf(
+                    AccountEntity(id = 1, accountNumber = "1111", bankName = "Bank", type = AccountType.SAVINGS, lastUpdated = now),
+                    AccountEntity(id = 2, accountNumber = "2222", bankName = "Bank", type = AccountType.SAVINGS, lastUpdated = now),
+                    AccountEntity(id = 3, accountNumber = "3333", bankName = "Bank", type = AccountType.SAVINGS, lastUpdated = now),
+                )
+            finance.accounts.value = accounts
+            finance.transactions.value =
+                accounts.map { account ->
+                    tx(account.id, account.id * 100.0, TransactionType.CREDIT, now, account = account.accountNumber)
+                        .copy(accountId = account.id)
+                }
+            val selection =
+                FinanceAccountSelection(
+                    groups =
+                        accounts.zip(FinanceAccountGroup.entries).associate { (account, group) ->
+                            checkNotNull(FinanceAccountKey.from(account)) to group
+                        },
+                    customAccounts = setOf(checkNotNull(FinanceAccountKey.from(accounts.first()))),
+                    labels = mapOf(FinanceAccountScope.PERSONAL to FinanceScopeLabel("Family", "Papa")),
+                )
+            val vm = viewModel()
+            val job = launch { vm.uiState.collect {} }
+            vm.saveAccountSelection(selection)
+            val cases =
+                listOf(
+                    FinanceAccountScope.PERSONAL to 100.0,
+                    FinanceAccountScope.BUSINESS to 200.0,
+                    FinanceAccountScope.OTHER to 300.0,
+                    FinanceAccountScope.ALL to 600.0,
+                    FinanceAccountScope.CUSTOM to 100.0,
+                )
+            for ((scope, credits) in cases) {
+                vm.selectAccountScope(scope)
+                assertThat(vm.uiState.value.monthCredits).isEqualTo(credits)
+                assertThat(vm.uiState.value.accountSelection).isEqualTo(selection.copy(scope = scope))
+            }
+            job.cancel()
+        }
+
     private fun tx(
         id: Long,
         amount: Double,
@@ -398,6 +480,12 @@ private class FakeSettingsRepository : SettingsRepository {
     override val financePillOrder = MutableStateFlow(FinanceTab.entries.toList())
 
     override suspend fun setFinancePillOrder(value: List<FinanceTab>) = Unit
+
+    override val financeAccountSelection = MutableStateFlow(FinanceAccountSelection())
+
+    override suspend fun setFinanceAccountSelection(value: FinanceAccountSelection) {
+        financeAccountSelection.value = value
+    }
 
     override val financeHiddenPills = MutableStateFlow(emptySet<FinanceTab>())
 
