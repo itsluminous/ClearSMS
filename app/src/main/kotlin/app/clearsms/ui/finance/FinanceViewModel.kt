@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -80,6 +80,9 @@ data class FinanceUiState(
     val balanceGated: Boolean = false,
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
+    val accountSelection: FinanceAccountSelection = FinanceAccountSelection(),
+    val availableAccounts: List<AccountEntity> = emptyList(),
+    val bankBalanceSummary: List<BankBalanceCurrency> = emptyList(),
     val loaded: Boolean = false,
 )
 
@@ -162,20 +165,17 @@ class FinanceViewModel
 
         val uiState: StateFlow<FinanceUiState> =
             combine(
-                txLimit
-                    .flatMapLatest { limit ->
-                        combine(
-                            financeRepository.observeTransactions(),
-                            financeRepository.observeAccounts(),
-                            financeRepository.observeLatestTransactions(limit),
-                        ) { transactions, accounts, page ->
-                            buildState(transactions, accounts, page)
-                        }
-                    }.onEach { state ->
-                        // The requested page arrived (or the list is exhausted) - clear the pending flag.
-                        val satisfied = state.latestTransactions.size >= txLimit.value || !state.hasMoreTransactions
-                        if (satisfied) loadingMore.value = false
-                    },
+                combine(
+                    financeRepository.observeTransactions(),
+                    financeRepository.observeAccounts(),
+                    settingsRepository.financeAccountSelection,
+                    txLimit,
+                ) { transactions, accounts, selection, limit ->
+                    buildState(transactions, accounts, selection, limit)
+                }.onEach { state ->
+                    val satisfied = state.latestTransactions.size >= txLimit.value || !state.hasMoreTransactions
+                    if (satisfied) loadingMore.value = false
+                },
                 loadingMore,
                 settingsRepository.showRichAvatars,
                 settingsRepository.showBalance,
@@ -195,10 +195,17 @@ class FinanceViewModel
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinanceUiState())
 
         private fun buildState(
-            transactions: List<TransactionEntity>,
-            accounts: List<AccountEntity>,
-            page: List<TransactionEntity>,
+            allTransactions: List<TransactionEntity>,
+            allAccounts: List<AccountEntity>,
+            selection: FinanceAccountSelection,
+            limit: Int,
         ): FinanceUiState {
+            val scoped = FinanceAccountFilter.apply(allAccounts, allTransactions, selection)
+            val transactions = scoped.transactions
+            val accounts = scoped.accounts
+            // The complete repository stream is already ordered by timestamp DESC.
+            // Apply account selection before taking a page, not after SQL LIMIT.
+            val page = transactions.take(limit)
             val zone = ZoneId.systemDefault()
             val currentMonth = YearMonth.now(zone)
             val monthTxs =
@@ -222,7 +229,7 @@ class FinanceViewModel
             val total = transactions.size
             // Headline totals go through MonthSummary so self-transfers and
             // card-bill payments are not double counted (see its kdoc).
-            val monthTotals = MonthSummary.compute(monthTxs, MonthSummary.cardIdentity(accounts))
+            val monthTotals = MonthSummary.compute(monthTxs, MonthSummary.cardIdentity(allAccounts))
             val nowMs = System.currentTimeMillis()
             val accountSplit =
                 StaleAccounts.partition(
@@ -254,8 +261,24 @@ class FinanceViewModel
                 hasMoreTransactions = TransactionPaging.hasMore(shown = page.size, total = total),
                 isLoadingMore = false,
                 pillCounts = FinancePills.counts(accounts, transactions, currentMonth, zone),
+                accountSelection = selection,
+                availableAccounts = allAccounts,
+                bankBalanceSummary = BankBalanceSummary.compute(accounts, nowMs),
                 loaded = true,
             )
+        }
+
+        /** Saves one complete selection; switching scope also resets the displayed page. */
+        suspend fun saveAccountSelection(value: FinanceAccountSelection) {
+            settingsRepository.setFinanceAccountSelection(value)
+            txLimit.value = TransactionPaging.PAGE_SIZE
+            loadingMore.value = false
+        }
+
+        /** Switches the dashboard view without changing saved account classifications or custom selection. */
+        suspend fun selectAccountScope(scope: FinanceAccountScope) {
+            val selection = settingsRepository.financeAccountSelection.first()
+            saveAccountSelection(selection.copy(scope = scope))
         }
 
         /** Appends the next page of transactions to the list. */

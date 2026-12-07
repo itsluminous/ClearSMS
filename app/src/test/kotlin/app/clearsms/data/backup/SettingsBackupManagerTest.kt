@@ -31,6 +31,10 @@ import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
+import app.clearsms.ui.finance.FinanceAccountGroup
+import app.clearsms.ui.finance.FinanceAccountKey
+import app.clearsms.ui.finance.FinanceAccountScope
+import app.clearsms.ui.finance.FinanceAccountSelection
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -140,6 +144,13 @@ class SettingsBackupManagerTest {
 
     private fun RuleEntity.definition(): RuleDefinition = checkNotNull(toDefinition(json))
 
+    private val accountSelection =
+        FinanceAccountSelection(
+            scope = FinanceAccountScope.PERSONAL,
+            groups = mapOf(FinanceAccountKey("Test Bank", "1234") to FinanceAccountGroup.PERSONAL),
+            customAccounts = setOf(FinanceAccountKey("Test Bank", "1234")),
+        )
+
     /** Sets every backed-up preference to a value that differs from its default. */
     private suspend fun setAllNonDefaults(repo: SettingsRepositoryImpl) {
         repo.setTheme(ThemeMode.DARK)
@@ -177,6 +188,7 @@ class SettingsBackupManagerTest {
         repo.setInboxUnreadToggle(false)
         repo.setFinancePillOrder(FinanceTab.entries.reversed())
         repo.setFinanceHiddenPills(setOf(FinanceTab.RECHARGES))
+        repo.setFinanceAccountSelection(accountSelection)
         repo.setAlertsPillOrder(AlertFilter.entries.reversed())
         repo.setAlertsHiddenPills(setOf(AlertFilter.DEPOSIT, AlertFilter.TRAVEL))
         repo.setMessageSelectionActionOrder(MessageSelectionAction.entries.reversed())
@@ -217,6 +229,7 @@ class SettingsBackupManagerTest {
         assertThat(repo.inboxUnreadToggle.first()).isFalse()
         assertThat(repo.financePillOrder.first()).isEqualTo(FinanceTab.entries.reversed())
         assertThat(repo.financeHiddenPills.first()).isEqualTo(setOf(FinanceTab.RECHARGES))
+        assertThat(repo.financeAccountSelection.first()).isEqualTo(accountSelection)
         assertThat(repo.alertsPillOrder.first()).isEqualTo(AlertFilter.entries.reversed())
         assertThat(repo.alertsHiddenPills.first()).isEqualTo(setOf(AlertFilter.DEPOSIT, AlertFilter.TRAVEL))
         assertThat(repo.messageSelectionActionOrder.first()).isEqualTo(MessageSelectionAction.entries.reversed())
