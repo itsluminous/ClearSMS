@@ -21,6 +21,135 @@
       },
       "contributed_by": "clearsms",
       "created_at": "2026-07-27T00:00:00Z"
+    },
+    {
+      "id": "amex-spend-alert-01",
+      "name": "Amex Card Spend Alert",
+      "priority": 321,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\byou'?ve\\s+spent\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+on\\s+your\\s+AMEX\\s+card\\s+[*Xx\\s]*\\d?(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+\\d{1,2}\\s+[A-Za-z]{3,9}",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "debit",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-charge-initiated-01",
+      "name": "Amex Card Charge Initiated",
+      "priority": 320,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\bA\\s+charge\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+initiated\\s+on\\s+your\\s+American\\s+Express\\s+Card\\s+No\\.?\\s*[*Xx]*\\d?(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+\\d",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "debit",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-stmt-02",
+      "name": "Amex Card Statement Generated (min/total form)",
+      "priority": 321,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)statement\\s+for\\s+AMEX\\s+Card\\s+[*Xx]*\\d?(\\d{4})\\s+has\\s+been\\s+generated\\.?\\s*Min\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*/\\s*total\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+due\\s+by\\s+([\\d/]{6,10})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "account_last4": "$1",
+          "min_due": "$2",
+          "total_due": "$3",
+          "due_date": "$4",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-balance-01",
+      "name": "Amex Card Balance Update",
+      "priority": 285,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\bbalance\\s+on\\s+American\\s+Express\\s+card\\s+ending\\s+in\\s+\\d?(\\d{4})\\s+is\\s+(?:INR\\s*|Rs\\.?\\s*)?[\\d,]+(?:\\.\\d{1,2})?\\s+as\\s+of\\b"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert",
+        "extract": {
+          "account_last4": "$1",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-payment-received-01",
+      "name": "Amex Card Payment Received",
+      "priority": 315,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\bThank\\s+you\\s+for\\s+making\\s+a\\s+payment\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+towards\\s+your\\s+Amex\\s+Card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "credit",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-security-notice-01",
+      "name": "Amex Security / Fraud Awareness Notice",
+      "priority": 280,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\b(?:AMEX|American\\s+Express)\\b[^\\n]{0,60}?\\bnever\\s+(?:asks|contact)|\\bSecure\\s+your\\s+Card\\s+account\\b|\\blimit\\s+settings\\s+have\\s+been\\s+updated\\s+on\\s+your\\s+Amex\\s+Card\\b"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
     }
   ]
 }

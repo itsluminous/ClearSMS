@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cashkaro-payout-01",
+      "name": "CashKaro Cashback Paid Out",
+      "priority": 310,
+      "match": {
+        "sender_pattern": "(?i)CSHKRO",
+        "body_pattern": "(?i)\\bWe\\s+just\\s+paid\\s+you\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "credit",
+          "merchant": "CashKaro"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cashkaro-earnings-01",
+      "name": "CashKaro Cashback Earned / Confirmed",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)CSHKRO",
+        "body_pattern": "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Referral\\s+Cashback\\s+is\\s+added|Earnings\\s+have\\s+been\\s+added|Cashback\\s*/\\s*Rewards\\s+for\\b)|\\bWe\\s+added\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Earnings|Cashback\\s*/\\s*Rewards)\\s+for\\s+your\\b"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    }
+  ]
+}
