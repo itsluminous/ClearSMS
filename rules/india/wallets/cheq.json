@@ -1,0 +1,88 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cheq-upi-debit-01",
+      "name": "Cheq (Transcorp) UPI Payment Sent",
+      "priority": 320,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\bYou\\s+just\\s+paid\\s+(\\S[^\\n]{0,39}?)\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+your\\s+Cheq\\s*\\(Transcorp\\)\\s+account",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "type": "debit",
+          "bank": "Cheq"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cheq-upi-credit-01",
+      "name": "Cheq (Transcorp) Account Credited",
+      "priority": 320,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\bCheq\\s*\\(Transcorp\\)\\s+account\\s+has\\s+just\\s+been\\s+credit(?:ed)?\\s+with\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+by\\s+(\\S[^\\n]{0,39}?)\\s+\\(UPI",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "type": "credit",
+          "bank": "Cheq"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cheq-payment-failed-01",
+      "name": "Cheq Payment Attempt Failed",
+      "priority": 318,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\b(?:payment|transaction)\\s+attempt\\b[^\\n]{0,100}?\\b(?:has\\s+)?failed\\b"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cheq-bill-due-01",
+      "name": "Cheq Bill Due",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\bCheq\\s+bill\\s+amount\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+becomes\\s+due\\s+on\\s+(\\d{4}-\\d{2}-\\d{2})"
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1",
+          "due_date": "$2",
+          "bank": "Cheq"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    }
+  ]
+}
