@@ -142,6 +142,8 @@ class SettingsCatalogTest {
             .containsExactly(
                 "Archived messages",
                 "Recycle bin",
+                // One-shot bulk cleanup, right under the bin it commits into.
+                "Clean up messages",
                 "Block & allow list",
                 // The gentler sibling of the block list, directly under it.
                 "Muted senders",
@@ -292,6 +294,7 @@ class SettingsCatalogTest {
                 "Auto delete OTP",
                 "OTP display size",
                 "Clear older OTPs",
+                "Clean up messages",
                 "Manage rules",
                 "SMS signature",
                 "Version",

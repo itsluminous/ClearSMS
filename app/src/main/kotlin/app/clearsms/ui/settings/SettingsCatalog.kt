@@ -93,6 +93,11 @@ enum class SettingsItem(
 ) {
     ARCHIVED(SettingsSection.MESSAGES, R.string.settings_archived),
     RECYCLE_BIN(SettingsSection.MESSAGES, R.string.settings_recycle_bin),
+
+    // Clean up messages: a one-shot bulk delete by type, age, sender and
+    // card ending (e.g. a closed card's alerts). Right under the recycle bin
+    // it commits into, so what it removes is one row away from a restore.
+    CLEANUP(SettingsSection.MESSAGES, R.string.settings_cleanup),
     BLOCK_LIST(SettingsSection.MESSAGES, R.string.settings_block_list),
 
     // Muted senders: the quiet middle between normal delivery and blocking

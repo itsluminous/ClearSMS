@@ -2,6 +2,7 @@ package app.clearsms.data.repository
 
 import androidx.paging.PagingSource
 import app.clearsms.data.db.CategoryUnreadCount
+import app.clearsms.data.db.CleanupCandidate
 import app.clearsms.data.db.InboxThreadRow
 import app.clearsms.data.db.MessageEntity
 import app.clearsms.domain.model.Category
@@ -242,6 +243,17 @@ interface MessageRepository {
      * @return the number of messages deleted.
      */
     suspend fun deleteOtpOlderThan(cutoffMs: Long): Int
+
+    /**
+     * Candidates for Settings → "Clean up messages": live received messages
+     * in [categories] older than [cutoffMs], newest first. The caller narrows
+     * them further (sub-category, sender, card ending) and deletes through
+     * [UndoManager.deleteNow], so the recycle-bin setting is honored.
+     */
+    suspend fun cleanupCandidates(
+        categories: Set<Category>,
+        cutoffMs: Long,
+    ): List<CleanupCandidate>
 
     suspend fun setReadForMessages(
         ids: List<Long>,
