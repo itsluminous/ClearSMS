@@ -14,6 +14,7 @@ import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.repository.SenderBlocker
 import app.clearsms.data.repository.SenderMuter
+import app.clearsms.data.repository.UndoManager
 import app.clearsms.data.rules.RuleImporter
 import app.clearsms.testing.FakeMessageRepository
 import app.clearsms.testing.FakeSettingsRepository
@@ -116,6 +117,7 @@ class SettingsViewModelDirectCallTest {
                 workManager = WorkManager.getInstance(context),
                 balanceVisibility = BalanceVisibility(),
                 reminderAlarmScheduler = ReminderAlarmScheduler(context, db.reminderDao(), settings),
+                undoManager = UndoManager(messages, scope, recycleBinEnabled = { true }),
                 ioDispatcher = dispatcher,
             )
         return fixture.own(vm)

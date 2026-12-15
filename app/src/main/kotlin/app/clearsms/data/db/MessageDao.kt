@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import app.clearsms.domain.model.Category
+import app.clearsms.domain.model.SubCategory
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -19,6 +20,21 @@ import kotlinx.coroutines.flow.Flow
 data class CategoryUnreadCount(
     val category: Category,
     val count: Int,
+)
+
+/**
+ * The columns Settings → "Clean up messages" filters on: category and age are
+ * applied in SQL, sub-category / sender / card-ending in Kotlin
+ * (app.clearsms.ui.settings.MessageCleanupFilter).
+ */
+data class CleanupCandidate(
+    val id: Long,
+    val sender: String,
+    val normalizedSender: String,
+    val body: String,
+    val timestamp: Long,
+    val category: Category,
+    val subCategory: SubCategory?,
 )
 
 @Dao
@@ -389,6 +405,24 @@ interface MessageDao {
         category: Category,
         cutoffMs: Long,
     ): Int
+
+    /**
+     * Live, received messages in [categories] older than [cutoffMs] (strict
+     * `<`), newest first, for the manual "Clean up messages" action. Sent
+     * messages are never candidates, and rows already in the recycle bin or
+     * staged for deletion (deletedAt set) are skipped.
+     */
+    @Query(
+        """
+        SELECT id, sender, normalizedSender, body, timestamp, category, subCategory FROM messages
+        WHERE category IN (:categories) AND timestamp < :cutoffMs AND deletedAt IS NULL AND isOutgoing = 0
+        ORDER BY timestamp DESC
+        """,
+    )
+    suspend fun cleanupCandidates(
+        categories: List<Category>,
+        cutoffMs: Long,
+    ): List<CleanupCandidate>
 
     /** Ids behind [countOlderThan], fed into the shared bulk-delete path. */
     @Query("SELECT id FROM messages WHERE category = :category AND timestamp < :cutoffMs AND deletedAt IS NULL")

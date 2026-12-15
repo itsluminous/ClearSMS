@@ -14,6 +14,7 @@ import app.clearsms.data.prefs.SettingsRepository
 import app.clearsms.data.repository.MessageRepository
 import app.clearsms.data.repository.SenderBlocker
 import app.clearsms.data.repository.SenderMuter
+import app.clearsms.data.repository.UndoManager
 import app.clearsms.di.IoDispatcher
 import app.clearsms.diagnostics.Diag
 import app.clearsms.diagnostics.DiagField.Companion.flag
@@ -181,6 +182,15 @@ sealed interface SettingsEvent {
     /** Manual OTP cleanup found nothing matching the chosen range. */
     data object OtpClearEmpty : SettingsEvent
 
+    /** "Clean up messages" removed [count] messages ([toBin]: into the recycle bin). */
+    data class MessagesCleaned(
+        val count: Int,
+        val toBin: Boolean,
+    ) : SettingsEvent
+
+    /** "Clean up messages" found nothing matching the chosen filter. */
+    data object MessageCleanupEmpty : SettingsEvent
+
     /**
      * A section toggle was refused because it targeted the LAST enabled
      * section - the user is told why instead of watching a dead switch.
@@ -213,6 +223,19 @@ data class PendingOtpClear(
     val count: Int,
 )
 
+/**
+ * A requested-but-unconfirmed "Clean up messages" run. The matching ids are
+ * frozen at request time so the confirmed deletion removes exactly what the
+ * dialog counted; [samples] (sender + start of the body, newest first) let
+ * the user sanity-check the filter before anything is deleted.
+ */
+data class PendingMessageCleanup(
+    val ids: List<Long>,
+    val samples: List<String>,
+) {
+    val count: Int get() = ids.size
+}
+
 @HiltViewModel
 class SettingsViewModel
     @Inject
@@ -229,6 +252,7 @@ class SettingsViewModel
         private val workManager: WorkManager,
         private val balanceVisibility: BalanceVisibility,
         private val reminderAlarmScheduler: ReminderAlarmScheduler,
+        private val undoManager: UndoManager,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val busy = MutableStateFlow(false)
@@ -239,6 +263,10 @@ class SettingsViewModel
         /** Non-null while the OTP-cleanup confirmation dialog should be showing. */
         private val pendingOtpClearFlow = MutableStateFlow<PendingOtpClear?>(null)
         val pendingOtpClear: StateFlow<PendingOtpClear?> = pendingOtpClearFlow
+
+        /** Non-null while the "Clean up messages" confirmation should be showing. */
+        private val pendingCleanupFlow = MutableStateFlow<PendingMessageCleanup?>(null)
+        val pendingCleanup: StateFlow<PendingMessageCleanup?> = pendingCleanupFlow
 
         private val events = MutableSharedFlow<SettingsEvent>()
         val eventFlow: SharedFlow<SettingsEvent> = events
@@ -949,11 +977,72 @@ class SettingsViewModel
             pendingOtpClearFlow.value = null
         }
 
+        /**
+         * Settings → Messages → Clean up messages: finds what [filter]
+         * matches and raises the confirmation (count + samples) via
+         * [pendingCleanup]; an empty match reports straight to a snackbar.
+         * Nothing is deleted until [confirmCleanup].
+         */
+        fun requestCleanup(filter: MessageCleanupFilter) {
+            if (!filter.isValid) return
+            launchIo {
+                val cutoff = filter.age.cutoffMs(System.currentTimeMillis())
+                val matches =
+                    messageRepository
+                        .cleanupCandidates(filter.categories, cutoff)
+                        .filter { filter.matches(it.sender, it.normalizedSender, it.body, it.category, it.subCategory) }
+                if (matches.isEmpty()) {
+                    events.emit(SettingsEvent.MessageCleanupEmpty)
+                } else {
+                    pendingCleanupFlow.value =
+                        PendingMessageCleanup(
+                            ids = matches.map { it.id },
+                            samples = matches.take(CLEANUP_SAMPLE_COUNT).map { cleanupSample(it.normalizedSender, it.body) },
+                        )
+                }
+            }
+        }
+
+        /**
+         * Runs the confirmed cleanup through [UndoManager.deleteNow]: the same
+         * bin-aware commit every other user delete takes, so with the recycle
+         * bin on the messages stay restorable for its retention period.
+         */
+        fun confirmCleanup() {
+            val pending = pendingCleanupFlow.value ?: return
+            pendingCleanupFlow.value = null
+            launchIo {
+                busy.value = true
+                try {
+                    val toBin = settings.recycleBinEnabled.first()
+                    undoManager.deleteNow(pending.ids)
+                    events.emit(SettingsEvent.MessagesCleaned(pending.count, toBin))
+                } finally {
+                    busy.value = false
+                }
+            }
+        }
+
+        fun dismissCleanup() {
+            pendingCleanupFlow.value = null
+        }
+
         private fun launchIo(block: suspend () -> Unit) {
             viewModelScope.launch(ioDispatcher) { block() }
         }
 
         private companion object {
             const val TAG = "Settings"
+            const val CLEANUP_SAMPLE_COUNT = 3
+            const val CLEANUP_SAMPLE_LENGTH = 70
+
+            fun cleanupSample(
+                sender: String,
+                body: String,
+            ): String {
+                val flat = body.replace(Regex("\\s+"), " ").trim()
+                val text = if (flat.length > CLEANUP_SAMPLE_LENGTH) flat.take(CLEANUP_SAMPLE_LENGTH) + "…" else flat
+                return "$sender: $text"
+            }
         }
     }

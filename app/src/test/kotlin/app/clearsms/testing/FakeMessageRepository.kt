@@ -164,6 +164,11 @@ open class FakeMessageRepository : MessageRepository {
 
     override suspend fun deleteOtpOlderThan(cutoffMs: Long): Int = 0
 
+    override suspend fun cleanupCandidates(
+        categories: Set<app.clearsms.domain.model.Category>,
+        cutoffMs: Long,
+    ): List<app.clearsms.data.db.CleanupCandidate> = emptyList()
+
     override suspend fun setReadForMessages(
         ids: List<Long>,
         read: Boolean,

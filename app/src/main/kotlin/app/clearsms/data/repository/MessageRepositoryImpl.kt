@@ -6,6 +6,7 @@ import androidx.room.withTransaction
 import app.clearsms.data.db.AccountEntity
 import app.clearsms.data.db.AttachmentEntity
 import app.clearsms.data.db.CategoryUnreadCount
+import app.clearsms.data.db.CleanupCandidate
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.DeliveryStatus
 import app.clearsms.data.db.DraftEntity
@@ -454,6 +455,11 @@ class MessageRepositoryImpl(
         deleteMessages(ids)
         return ids.size
     }
+
+    override suspend fun cleanupCandidates(
+        categories: Set<Category>,
+        cutoffMs: Long,
+    ): List<CleanupCandidate> = if (categories.isEmpty()) emptyList() else messageDao.cleanupCandidates(categories.toList(), cutoffMs)
 
     override suspend fun setReadForMessages(
         ids: List<Long>,

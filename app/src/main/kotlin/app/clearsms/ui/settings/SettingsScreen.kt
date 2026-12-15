@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -67,6 +68,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,6 +95,7 @@ import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.displayName
 import app.clearsms.ui.common.BackupFrequency
+import app.clearsms.ui.common.DeleteConfirmationText
 import app.clearsms.ui.common.HighlightTiming
 import app.clearsms.ui.components.DeleteConfirmationDialog
 import app.clearsms.ui.components.SenderAvatar
@@ -134,6 +137,7 @@ private enum class SettingsDialog {
     SELECTION_ACTION_ORDER,
     OTP_SIZE,
     CLEAR_OTP,
+    CLEANUP,
     SIGNATURE,
     BLOCK_LIST,
     MUTED_SENDERS,
@@ -434,6 +438,7 @@ private fun SettingsRowsHost(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingOtpClear by viewModel.pendingOtpClear.collectAsStateWithLifecycle()
+    val pendingCleanup by viewModel.pendingCleanup.collectAsStateWithLifecycle()
     val senderSuggestions by viewModel.senderSuggestions.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
@@ -621,6 +626,17 @@ private fun SettingsRowsHost(
 
                     SettingsEvent.OtpClearEmpty -> {
                         resources.getString(R.string.settings_clear_otp_empty)
+                    }
+
+                    is SettingsEvent.MessagesCleaned -> {
+                        resources.getString(
+                            if (event.toBin) R.string.settings_cleanup_done_bin else R.string.settings_cleanup_done,
+                            event.count,
+                        )
+                    }
+
+                    SettingsEvent.MessageCleanupEmpty -> {
+                        resources.getString(R.string.settings_cleanup_empty)
                     }
 
                     SettingsEvent.LastSectionKept -> {
@@ -996,6 +1012,16 @@ private fun SettingsRowsHost(
             )
         }
 
+        SettingsDialog.CLEANUP -> {
+            MessageCleanupDialog(
+                onContinue = { filter ->
+                    viewModel.requestCleanup(filter)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
         SettingsDialog.SIGNATURE -> {
             SignatureDialog(
                 initial = state.signature,
@@ -1086,6 +1112,24 @@ private fun SettingsRowsHost(
             text = stringResource(R.string.settings_clear_otp_confirm_text, pending.count),
             onConfirm = viewModel::confirmClearOtp,
             onDismiss = viewModel::dismissClearOtp,
+        )
+    }
+
+    // Confirm-before-delete for "Clean up messages": the shared bin-aware
+    // wording (the cleanup commits through UndoManager like any user delete)
+    // plus the newest few matches, so a too-broad filter is caught here.
+    pendingCleanup?.let { pending ->
+        val body =
+            stringResource(
+                DeleteConfirmationText.bodyRes(DeleteConfirmationText.Target.MESSAGES, state.recycleBinEnabled),
+                pending.count,
+            )
+        val samplesLabel = stringResource(R.string.settings_cleanup_samples)
+        DeleteConfirmationDialog(
+            title = stringResource(R.string.settings_cleanup_confirm_title),
+            text = body + "\n\n" + samplesLabel + "\n" + pending.samples.joinToString("\n") { "• $it" },
+            onConfirm = viewModel::confirmCleanup,
+            onDismiss = viewModel::dismissCleanup,
         )
     }
 }
@@ -1243,6 +1287,20 @@ private fun settingsRowEntries(
                             checked = state.recycleBinEnabled,
                             onClick = onRecycleBin,
                             onToggle = viewModel::setRecycleBinEnabled,
+                        )
+                    }
+                }
+
+                // One-shot ACTION like Clear older OTPs: counts, confirms with
+                // samples, then deletes through the recycle bin when it is on.
+                SettingsItem.CLEANUP -> {
+                    val cleanupSummary = stringResource(R.string.settings_cleanup_summary)
+                    SettingsRowEntry(section, title, cleanupSummary) {
+                        ActionRow(
+                            icon = Icons.Outlined.DeleteSweep,
+                            title = title,
+                            subtitle = cleanupSummary,
+                            onClick = { openDialog(SettingsDialog.CLEANUP) },
                         )
                     }
                 }
@@ -2767,3 +2825,142 @@ private fun HighlightedRow(
         content()
     }
 }
+
+/**
+ * Settings → Messages → Clean up messages: pick the message types, an age,
+ * and optionally a sender and a card/account ending. Continue only COUNTS -
+ * the view model then raises a confirmation with the count and a few sample
+ * matches, and nothing is deleted before that is confirmed.
+ */
+@Composable
+private fun MessageCleanupDialog(
+    onContinue: (MessageCleanupFilter) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var kinds by remember { mutableStateOf(setOf<CleanupKind>()) }
+    var age by remember { mutableStateOf(CleanupAge.OLDER_THAN_3_YEARS) }
+    var sender by remember { mutableStateOf("") }
+    var cardEnding by remember { mutableStateOf("") }
+    val filter = MessageCleanupFilter(kinds, age, sender, cardEnding)
+    val cardError = cardEnding.isNotBlank() && !MessageCleanupFilter.isValidCardEnding(cardEnding.trim())
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_cleanup)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stringResource(R.string.settings_cleanup_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SectionLabel(stringResource(R.string.settings_cleanup_types))
+                CleanupKind.entries.forEach { kind ->
+                    val checked = kind in kinds
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .toggleable(
+                                    value = checked,
+                                    onValueChange = { kinds = if (it) kinds + kind else kinds - kind },
+                                    role = Role.Checkbox,
+                                ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null)
+                        Spacer(Modifier.padding(horizontal = 6.dp))
+                        Text(cleanupKindLabel(kind))
+                    }
+                }
+                SectionLabel(stringResource(R.string.settings_cleanup_age))
+                CleanupAge.entries.forEach { option ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = age == option,
+                                    onClick = { age = option },
+                                    role = Role.RadioButton,
+                                ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = age == option, onClick = null)
+                        Spacer(Modifier.padding(horizontal = 6.dp))
+                        Text(cleanupAgeLabel(option))
+                    }
+                }
+                OutlinedTextField(
+                    value = sender,
+                    onValueChange = { sender = it },
+                    label = { Text(stringResource(R.string.settings_cleanup_sender)) },
+                    placeholder = { Text(stringResource(R.string.settings_cleanup_sender_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                OutlinedTextField(
+                    value = cardEnding,
+                    onValueChange = { value -> cardEnding = value.filter { it.isDigit() }.take(6) },
+                    label = { Text(stringResource(R.string.settings_cleanup_card)) },
+                    placeholder = { Text(stringResource(R.string.settings_cleanup_card_hint)) },
+                    isError = cardError,
+                    supportingText =
+                        if (cardError) {
+                            { Text(stringResource(R.string.settings_cleanup_card_error)) }
+                        } else {
+                            null
+                        },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = filter.isValid,
+                onClick = { onContinue(filter) },
+            ) { Text(stringResource(R.string.action_continue)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun cleanupKindLabel(kind: CleanupKind): String =
+    when (kind) {
+        CleanupKind.MONEY -> stringResource(R.string.cleanup_kind_money)
+        CleanupKind.DELIVERIES -> stringResource(R.string.cleanup_kind_deliveries)
+        CleanupKind.OTHER_IMPORTANT -> stringResource(R.string.cleanup_kind_other_important)
+        CleanupKind.PROMOTIONAL -> stringResource(R.string.cleanup_kind_promotional)
+        CleanupKind.SPAM -> stringResource(R.string.cleanup_kind_spam)
+        CleanupKind.OTP -> stringResource(R.string.cleanup_kind_otp)
+        CleanupKind.UNKNOWN -> stringResource(R.string.cleanup_kind_unknown)
+    }
+
+@Composable
+private fun cleanupAgeLabel(age: CleanupAge): String =
+    when (age) {
+        CleanupAge.ANY_AGE -> stringResource(R.string.cleanup_age_any)
+        CleanupAge.OLDER_THAN_3_MONTHS -> stringResource(R.string.cleanup_age_3_months)
+        CleanupAge.OLDER_THAN_6_MONTHS -> stringResource(R.string.cleanup_age_6_months)
+        CleanupAge.OLDER_THAN_1_YEAR -> stringResource(R.string.cleanup_age_1_year)
+        CleanupAge.OLDER_THAN_2_YEARS -> stringResource(R.string.cleanup_age_2_years)
+        CleanupAge.OLDER_THAN_3_YEARS -> stringResource(R.string.cleanup_age_3_years)
+        CleanupAge.OLDER_THAN_5_YEARS -> stringResource(R.string.cleanup_age_5_years)
+    }
