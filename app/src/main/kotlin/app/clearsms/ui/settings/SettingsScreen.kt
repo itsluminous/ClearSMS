@@ -95,6 +95,7 @@ import app.clearsms.ui.alerts.displayName
 import app.clearsms.ui.common.BackupFrequency
 import app.clearsms.ui.common.HighlightTiming
 import app.clearsms.ui.components.DeleteConfirmationDialog
+import app.clearsms.ui.components.MessageTextKeyboardOptions
 import app.clearsms.ui.components.SenderAvatar
 import app.clearsms.ui.components.SwipeDismissSnackbarHost
 import app.clearsms.ui.components.TooltipIconButton
@@ -2264,6 +2265,9 @@ private fun SignatureDialog(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(stringResource(R.string.settings_signature_hint)) },
+                // The signature is message text: same keyboard request as the
+                // compose bar, so the keyboard's setting decides (GitHub #171).
+                keyboardOptions = MessageTextKeyboardOptions,
             )
         },
         confirmButton = {

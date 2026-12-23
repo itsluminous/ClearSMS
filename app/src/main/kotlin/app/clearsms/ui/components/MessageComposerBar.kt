@@ -378,6 +378,9 @@ fun MessageComposerBar(
                         // lays out in full (so lineCount is the real count) and
                         // scrolls within the capped window.
                         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = barState.fieldMaxLines),
+                        // Ask for sentence capitalisation so the keyboard's own
+                        // auto-capitalisation setting applies (GitHub #171).
+                        keyboardOptions = MessageTextKeyboardOptions,
                         onTextLayout = { getResult ->
                             // The actual laid-out line count of the text as
                             // rendered - font scale, emoji, CJK, soft wraps
