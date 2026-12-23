@@ -271,7 +271,9 @@ class ArchivedRevealConnection(
         if (!state.dragging || source != NestedScrollSource.UserInput) return Offset.Zero
         return when {
             // Finger moving back up: fold the pulled row first.
-            available.y < 0f -> Offset(0f, state.unpull(available.y))
+            available.y < 0f -> {
+                Offset(0f, state.unpull(available.y))
+            }
 
             // Still pulling down: the pull owns the delta, nothing else moves.
             available.y > 0f -> {
@@ -279,7 +281,9 @@ class ArchivedRevealConnection(
                 Offset(0f, available.y)
             }
 
-            else -> Offset.Zero
+            else -> {
+                Offset.Zero
+            }
         }
     }
 

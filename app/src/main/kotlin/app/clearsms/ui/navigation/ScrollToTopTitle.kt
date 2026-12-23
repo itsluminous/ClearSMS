@@ -17,6 +17,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -176,4 +177,32 @@ suspend fun scrollToTop(
         animate(initialValue = bar.heightOffset, targetValue = 0f) { value, _ -> bar.heightOffset = value }
         bar.contentOffset = 0f
     }
+}
+
+/**
+ * The bar is fully open: none of it has collapsed yet. The inbox's Archived
+ * pull (issue #184) may only start then, so a downward drag first opens a
+ * collapsed bar exactly as before.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+fun TopAppBarState.isFullyExpanded(): Boolean = collapsedFraction == 0f
+
+/**
+ * [scrollToTop], then [atTop], then - if the item at [index] is still not
+ * on screen (banners can fill a short window) - scrolls it into view. The
+ * inbox's "Show archived" action uses it to unfold the Archived row once
+ * the list is at the top and bring it up.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+suspend fun scrollToTopShowing(
+    listState: LazyListState,
+    bar: TopAppBarState,
+    index: Int,
+    atTop: () -> Unit,
+    isVisible: () -> Boolean,
+) {
+    scrollToTop(listState, bar)
+    atTop()
+    withFrameNanos { }
+    if (!isVisible()) listState.animateScrollToItem(index)
 }

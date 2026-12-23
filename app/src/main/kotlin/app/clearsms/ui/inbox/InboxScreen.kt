@@ -4,6 +4,10 @@ import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -67,36 +72,30 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.unit.IntOffset
-import app.clearsms.ui.navigation.scrollToTop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -130,6 +129,8 @@ import app.clearsms.ui.components.awaitingFirstPage
 import app.clearsms.ui.components.defaultLabel
 import app.clearsms.ui.navigation.ScrollToTopTitle
 import app.clearsms.ui.navigation.SearchSettingsActions
+import app.clearsms.ui.navigation.isFullyExpanded
+import app.clearsms.ui.navigation.scrollToTopShowing
 import app.clearsms.ui.rules.SenderRuleDialog
 import app.clearsms.ui.rules.senderRuleSavedMessage
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -186,7 +187,7 @@ fun InboxScreen(
                 state = reveal,
                 gestureAllowed = { currentGestureAllowed },
                 listAtTop = { !listState.canScrollBackward },
-                barFullyOpen = { scrollBehavior.state.collapsedFraction == 0f },
+                barFullyOpen = { scrollBehavior.state.isFullyExpanded() },
                 onThresholdCrossed = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
             )
         }
@@ -399,11 +400,15 @@ fun InboxScreen(
                                     listOf(
                                         CustomAccessibilityAction(showArchivedLabel) {
                                             scope.launch {
-                                                scrollToTop(listState, scrollBehavior.state)
-                                                reveal.reveal()
-                                                if (listState.layoutInfo.visibleItemsInfo.none { it.key == ARCHIVED_ROW_KEY }) {
-                                                    listState.animateScrollToItem(archivedRowIndex)
-                                                }
+                                                scrollToTopShowing(
+                                                    listState = listState,
+                                                    bar = scrollBehavior.state,
+                                                    index = archivedRowIndex,
+                                                    atTop = reveal::reveal,
+                                                    isVisible = {
+                                                        listState.layoutInfo.visibleItemsInfo.any { it.key == ARCHIVED_ROW_KEY }
+                                                    },
+                                                )
                                                 withFrameNanos { }
                                                 runCatching { archivedRowFocus.requestFocus() }
                                             }
@@ -570,8 +575,8 @@ fun InboxScreen(
                         }
                     }
                     // Always emitted, empty when there is no row to show, so
-                        // its presence never shifts the conversations' indices
-                        // (scroll restore saves an index, not a key).
+                    // its presence never shifts the conversations' indices
+                    // (scroll restore saves an index, not a key).
                     item(key = ARCHIVED_ROW_KEY, contentType = ARCHIVED_ROW_KEY) {
                         archivedRow?.let { summary ->
                             ArchivedRowSlot(
