@@ -115,6 +115,7 @@ import app.clearsms.domain.model.InboxPill
 import app.clearsms.domain.model.SwipeAction
 import app.clearsms.mms.MmsSnippet
 import app.clearsms.sms.DefaultSmsAppHelper
+import app.clearsms.ui.common.CrossScreenUndoEffect
 import app.clearsms.ui.common.DeleteConfirmationText
 import app.clearsms.ui.common.UndoUiEvent
 import app.clearsms.ui.components.AvatarDefaults
@@ -205,6 +206,9 @@ fun InboxScreen(
             if (result == SnackbarResult.ActionPerformed) viewModel.undo()
         }
     }
+    // The Undo for a conversation deleted from its own overflow menu, which
+    // closed and returned here (issue #184).
+    CrossScreenUndoEffect(snackbarHostState)
 
     // A mute must never be silent about itself: the confirmation names what
     // it covers (OTPs included, scam warnings kept) so nobody later wonders

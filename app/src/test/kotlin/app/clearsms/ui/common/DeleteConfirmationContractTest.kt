@@ -62,15 +62,30 @@ class DeleteConfirmationContractTest {
         // (stageDeleteMessages).
         assertThat(source("ui/inbox/InboxScreen.kt")).contains("DeleteConfirmationText.Target.CONVERSATIONS")
         assertThat(source("ui/inbox/ArchivedScreen.kt")).contains("DeleteConfirmationText.Target.CONVERSATIONS")
-        assertThat(source("ui/conversation/ConversationScreen.kt")).contains("DeleteConfirmationText.Target.MESSAGES")
         assertThat(source("ui/inbox/InboxViewModel.kt")).contains("undoManager.stageDeleteThreads(ids)")
         assertThat(source("ui/inbox/ArchivedViewModel.kt")).contains("undoManager.stageDeleteThreads(ids)")
         assertThat(source("ui/conversation/ConversationViewModel.kt")).contains("undoManager.stageDeleteMessages(ids)")
-        // The conversation overflow's Delete conversation (issue #184)
-        // stages the whole thread, so it speaks of conversations, as the
-        // inbox does for the same action.
-        assertThat(source("ui/conversation/ConversationScreen.kt")).contains("DeleteConfirmationText.Target.CONVERSATIONS")
         assertThat(source("ui/conversation/ConversationViewModel.kt")).contains("undoManager.stageDeleteThreads(listOf(threadId))")
+    }
+
+    @Test
+    fun `the conversation's two delete dialogs each name what they delete`() {
+        // Issue #184: the overflow's Delete conversation stages the whole
+        // thread, so it speaks of conversations, as the inbox does; the
+        // selection delete stages messages. Each dialog block is checked on
+        // its own, so swapping the two targets fails.
+        val src = source("ui/conversation/ConversationScreen.kt")
+        val threads = src.substring(src.indexOf("if (confirmDeleteConversation) {"), src.indexOf("if (confirmDelete) {"))
+        assertThat(threads).contains("R.string.selection_delete_threads_title")
+        assertThat(threads).contains("DeleteConfirmationText.Target.CONVERSATIONS")
+        assertThat(threads).doesNotContain("Target.MESSAGES")
+        assertThat(threads).contains("viewModel.deleteConversation()")
+        val messagesStart = src.indexOf("if (confirmDelete) {")
+        val messages = src.substring(messagesStart, src.indexOf("\n}\n", messagesStart))
+        assertThat(messages).contains("R.string.selection_delete_messages_title")
+        assertThat(messages).contains("DeleteConfirmationText.Target.MESSAGES")
+        assertThat(messages).doesNotContain("Target.CONVERSATIONS")
+        assertThat(messages).contains("viewModel.deleteSelected()")
     }
 
     @Test

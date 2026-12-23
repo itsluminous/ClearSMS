@@ -49,6 +49,7 @@ import app.clearsms.ui.common.UndoUiEvent
 import app.clearsms.work.MessageScheduler
 import app.clearsms.work.ScheduledSendAlarms
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -90,6 +91,9 @@ class ConversationViewModelDeleteConversationTest {
         val commits = mutableListOf<Pair<List<Long>, Boolean>>()
         val undone = mutableListOf<List<Long>>()
 
+        /** When set, staging waits on it, so a second tap lands mid-stage. */
+        var gate: CompletableDeferred<Unit>? = null
+
         override suspend fun firstInThread(threadId: Long): MessageEntity? =
             MessageEntity(
                 id = 1L,
@@ -104,6 +108,7 @@ class ConversationViewModelDeleteConversationTest {
 
         override suspend fun stageDeleteThreads(threadIds: List<Long>): List<Long> {
             stagedThreads += threadIds
+            gate?.await()
             return THREAD_MESSAGES
         }
 
@@ -290,22 +295,25 @@ class ConversationViewModelDeleteConversationTest {
 
             withTimeout(5_000) { vm.conversationDeleted.first() }
             assertThat(repository.stagedThreads).containsExactly(listOf(THREAD_ID))
-            assertThat(withTimeout(5_000) { notices.events.first() }).isEqualTo(UndoUiEvent.Deleted(1))
+            assertThat(withTimeout(5_000) { notices.events.first() }.event).isEqualTo(UndoUiEvent.Deleted(1))
             // Staged, not committed: the undo window is still open.
             assertThat(repository.commits).isEmpty()
         }
 
     @Test
-    fun `a second tap while the first delete is in flight stages nothing more`() =
+    fun `a second tap while the first delete is still staging stages nothing more`() =
         runBlocking<Unit> {
+            val gate = CompletableDeferred<Unit>()
+            repository.gate = gate
             val vm = viewModel(undoManager(recycleBin = true), UndoNotices())
 
             vm.deleteConversation()
+            // The first stage is suspended inside the repository right now.
+            assertThat(repository.stagedThreads).hasSize(1)
             vm.deleteConversation()
+            gate.complete(Unit)
 
             withTimeout(5_000) { vm.conversationDeleted.first() }
-            awaitUntil { repository.stagedThreads.isNotEmpty() }
-            delay(50)
             assertThat(repository.stagedThreads).containsExactly(listOf(THREAD_ID))
         }
 

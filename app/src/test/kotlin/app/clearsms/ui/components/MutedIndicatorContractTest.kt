@@ -201,9 +201,15 @@ class MutedIndicatorContractTest {
         assertThat(gateStart).isGreaterThan(-1)
         assertThat(menu.indexOf("R.string.action_mute_sender")).isGreaterThan(gateStart)
         assertThat(menu.indexOf("R.string.action_change_category")).isGreaterThan(gateStart)
-        val gateEnd = menu.indexOf("HorizontalDivider()\n                            }")
+        val gateEnd = Regex("HorizontalDivider\\(\\)\\s*\\}").find(menu)?.range?.last ?: -1
         assertThat(gateEnd).isGreaterThan(menu.indexOf("R.string.action_change_category"))
         assertThat(menu.indexOf("R.string.action_delete_conversation")).isGreaterThan(gateEnd)
+        // Wired: the entry opens the confirmation (and only it does), and the
+        // confirmation's Delete calls the whole-thread delete.
+        val deleteItem = menu.substring(menu.indexOf("R.string.action_delete_conversation"))
+        assertThat(deleteItem).contains("confirmDeleteConversation = true")
+        assertThat(conversation.split("confirmDeleteConversation = true").size - 1).isEqualTo(1)
+        assertThat(conversation).contains("viewModel.deleteConversation()")
         // The label string itself is unchanged user-visible text.
         val strings = DefaultStrings.ui
         assertThat(strings).contains("<string name=\"action_change_category\">Change category</string>")

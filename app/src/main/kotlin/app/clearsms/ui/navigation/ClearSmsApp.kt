@@ -527,11 +527,9 @@ private fun MainScaffold(
                     onForward = { text -> navController.navigate(Routes.compose(body = text)) },
                     // Deleted from its overflow (issue #184): back to the
                     // inbox, which shows the Undo, wherever the thread was
-                    // opened from. With the Inbox tab hidden there is no
-                    // inbox to return to, so it is a plain Back.
-                    onConversationDeleted = {
-                        if (!navController.popBackStack(Routes.INBOX, inclusive = false)) navController.popBackStack()
-                    },
+                    // opened from - or to the start tab when the Inbox tab is
+                    // hidden. Both host CrossScreenUndoEffect.
+                    onConversationDeleted = { navController.returnHomeAfterDelete(sections, startDestination) },
                 )
             }
             composable(
@@ -715,6 +713,28 @@ private fun TabInset(
             .consumeWindowInsets(PaddingValues(bottom = topUp)),
     ) {
         content()
+    }
+}
+
+/**
+ * Leaves a conversation that was just deleted (issue #184) for the tab that
+ * shows its Undo: the inbox, or the start tab when the Inbox tab is hidden.
+ * Pops back to that tab when it is on the stack. Otherwise (the thread was
+ * opened from another tab) the conversation is popped FIRST, so the tab
+ * switch below never saves the deleted thread into that tab's back stack,
+ * and the home tab is then selected exactly like a bottom-bar tap.
+ */
+private fun NavHostController.returnHomeAfterDelete(
+    sections: EnabledSections,
+    startDestination: StartDestination,
+) {
+    val home = if (sections.isEnabled(StartDestination.INBOX)) Routes.INBOX else startDestination.toRoute()
+    if (popBackStack(home, inclusive = false)) return
+    popBackStack()
+    navigate(home) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

@@ -21,7 +21,6 @@ import app.clearsms.testing.FakeMessageRepository
 import app.clearsms.testing.FakeSettingsRepository
 import app.clearsms.testing.InMemoryPreferencesDataStore
 import app.clearsms.testing.ViewModelDatabaseFixture
-import app.clearsms.ui.common.UndoNotices
 import app.clearsms.work.CatchUpSyncScheduler
 import app.clearsms.work.SyncCheckpointStore
 import com.google.common.truth.Truth.assertThat
@@ -125,7 +124,6 @@ class InboxColdStartTest {
                 context = context,
                 messageRepository = repository,
                 undoManager = UndoManager(repository, scope, { true }),
-                undoNotices = UndoNotices(),
                 senderBlocker = SenderBlocker(settings, repository, senderMuter, InMemoryPreferencesDataStore(), scope),
                 senderMuter = senderMuter,
                 senderIdLookup = SenderIdLookup { null },
