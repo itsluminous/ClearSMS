@@ -7,20 +7,23 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
 /**
- * The tab side of the cross-screen Undo (issue #184): the window a snackbar
- * gets (standard, or the longer accessibility timeout with the manager's
- * commit pushed back to match), and an UNDO that reverts exactly the
+ * The tab side of the cross-screen Undo (issue #184): the UndoManager is the
+ * one authority on whether the Undo still works. The snackbar's time on
+ * screen keeps the action open, an action that stopped being undoable gets
+ * no snackbar (or loses the one it had), and UNDO reverts exactly the
  * notice's own action.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,6 +59,8 @@ class CrossScreenUndoViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun vm(manager: UndoManager) = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
+
     private suspend fun staged(
         manager: UndoManager,
         threadId: Long,
@@ -66,29 +71,16 @@ class CrossScreenUndoViewModelTest {
     }
 
     @Test
-    fun `without an accessibility timeout the snackbar gets what is left of the window`() =
+    fun `showing the snackbar keeps the action undoable for as long as it shows`() =
         runBlocking<Unit> {
-            val manager = UndoManager(repository, scope, { true })
-            val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
-            val notice = staged(manager, 7L)
-
-            val window = vm.openWindowMs(notice) { it }
-            assertThat(window).isAtMost(UndoManager.UNDO_WINDOW_MS)
-            assertThat(window).isGreaterThan(UndoManager.UNDO_WINDOW_MS - 1_000)
-        }
-
-    @Test
-    fun `a longer accessibility timeout lengthens the snackbar and the commit together`() =
-        runBlocking<Unit> {
+            // A 50 ms standard window, and a snackbar the accessibility
+            // timeout keeps up for 300 ms.
             val manager = UndoManager(repository, scope, { true }, undoWindowMs = 50)
-            val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
+            val vm = vm(manager)
             val notice = staged(manager, 7L)
 
-            // The user's "time to take action" asks for 3x.
-            val window = vm.openWindowMs(notice) { it * 3 }
-            assertThat(window).isGreaterThan(UndoManager.UNDO_WINDOW_MS)
+            assertThat(vm.keepOpenWhileShown(notice, showMs = 300)).isTrue()
             delay(200)
-            // The manager's own 50 ms window passed, but the commit waits.
             assertThat(commits).isEmpty()
             vm.undo(notice)
             delay(50)
@@ -96,28 +88,34 @@ class CrossScreenUndoViewModelTest {
         }
 
     @Test
-    fun `undo reverts the notice's own action only`() =
+    fun `an action that is no longer undoable gets no snackbar`() =
+        runBlocking<Unit> {
+            val manager = UndoManager(repository, scope, { true }, undoWindowMs = 20)
+            val vm = vm(manager)
+            val notice = staged(manager, 7L)
+            delay(200)
+            assertThat(commits).containsExactly(listOf(70L))
+            assertThat(vm.keepOpenWhileShown(notice, showMs = 4_000)).isFalse()
+        }
+
+    @Test
+    fun `a newer action closes the shown snackbar and its undo does nothing`() =
         runBlocking<Unit> {
             val manager = UndoManager(repository, scope, { true })
-            val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
+            val vm = vm(manager)
             val notice = staged(manager, 7L)
-            // The inbox stages its own delete while the notice is up.
+            assertThat(vm.keepOpenWhileShown(notice, showMs = 4_000)).isTrue()
+            val gone = scope.async { vm.awaitGone(notice) }
+            assertThat(gone.isCompleted).isFalse()
+
+            // The inbox stages its own delete while the snackbar is up.
             manager.stageDeleteThreads(listOf(8L))
 
+            withTimeout(1_000) { gone.await() }
             vm.undo(notice)
             delay(50)
             assertThat(undone).isEmpty()
             vm.finished(notice)
             assertThat(notices.pending.value).isNull()
-        }
-
-    @Test
-    fun `a notice whose window has closed gets no snackbar`() =
-        runBlocking<Unit> {
-            val manager = UndoManager(repository, scope, { true })
-            val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
-            val notice = staged(manager, 7L)
-            notices.clock = { System.currentTimeMillis() + UndoManager.UNDO_WINDOW_MS + 1 }
-            assertThat(vm.openWindowMs(notice) { it }).isAtMost(0L)
         }
 }

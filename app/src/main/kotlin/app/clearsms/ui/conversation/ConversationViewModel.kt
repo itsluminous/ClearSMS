@@ -934,7 +934,7 @@ class ConversationViewModel
             if (!deletingConversation.compareAndSet(false, true)) return
             applicationScope.launch(ioDispatcher) {
                 val staged = undoManager.stageDeleteThreadsTracked(listOf(threadId))
-                undoNotices.post(UndoUiEvent.Deleted(staged.count), staged.token)
+                if (staged.count > 0) undoNotices.post(UndoUiEvent.Deleted(staged.count), staged.token)
                 conversationDeletedSignal.trySend(Unit)
             }
         }

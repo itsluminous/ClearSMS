@@ -19,12 +19,16 @@ import app.clearsms.data.repository.UndoManager
 import app.clearsms.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** The tab side of the cross-screen Undo: reads [UndoNotices], acts on the shared [UndoManager]. */
+/** The tab side of the cross-screen Undo: reads [UndoNotices], asks the shared [UndoManager]. */
 @HiltViewModel
 class CrossScreenUndoViewModel
     @Inject
@@ -36,31 +40,35 @@ class CrossScreenUndoViewModel
         val pending: StateFlow<UndoNotice?> = notices.pending
 
         /**
-         * How long [notice]'s snackbar stays up and its UNDO keeps working:
-         * the standard window, lengthened to [recommendedMs] (Android's
-         * accessibility "time to take action") when that is longer - in
-         * which case the manager's commit is pushed back to match - minus
-         * the time already gone. Computed from the notice's own post time,
-         * so a rotation re-showing it never stretches the window again.
-         * Zero or less when the window has closed.
+         * Keeps [notice]'s action undoable for at least [showMs] from now
+         * (how long the snackbar about to show will stay up). False when the
+         * action is no longer undoable - undone, committed, or replaced by a
+         * newer one - and no snackbar may offer its UNDO.
          */
-        suspend fun openWindowMs(
+        suspend fun keepOpenWhileShown(
             notice: UndoNotice,
-            recommendedMs: (Long) -> Long,
-        ): Long {
-            val standard = UndoManager.UNDO_WINDOW_MS
-            val extra = maxOf(0L, recommendedMs(standard) - standard)
-            if (notices.remainingMs(notice) + extra <= 0) return 0
-            if (extra > 0) undoManager.extendWindow(notice.token, notice.deadlineMs + extra)
-            return notices.remainingMs(notice) + extra
+            showMs: Long,
+        ): Boolean = withContext(ioDispatcher) { undoManager.keepOpen(notice.token, showMs + SHOW_MARGIN_MS) }
+
+        /** Suspends until [notice]'s action stops being undoable. */
+        suspend fun awaitGone(notice: UndoNotice) {
+            undoManager.pendingUndo.first { it?.token != notice.token }
         }
 
-        /** [notice]'s snackbar is done (acted on, timed out or swiped away). */
+        /** [notice]'s snackbar is done (acted on, timed out, swiped away or closed). */
         fun finished(notice: UndoNotice) = notices.finished(notice)
 
         /** Reverts [notice]'s own action, never a newer one staged meanwhile. */
         fun undo(notice: UndoNotice) {
             viewModelScope.launch(ioDispatcher) { undoManager.undo(notice.token) }
+        }
+
+        companion object {
+            /** Covers the snackbar's enter animation and the tap's trip to the manager. */
+            const val SHOW_MARGIN_MS = 1_000L
+
+            /** [SnackbarDuration.Short], as Material times it before accessibility. */
+            const val SHORT_SNACKBAR_MS = 4_000L
         }
     }
 
@@ -70,10 +78,13 @@ class CrossScreenUndoViewModel
  * overflow menu). Every tab the conversation can return to hosts it; see
  * CrossScreenUndoHostContractTest.
  *
- * The snackbar lasts exactly as long as its UNDO can still work: the rest
- * of the undo window, lengthened (with the window) to the accessibility
- * timeout. It takes the host from any snackbar already showing, because it
- * is the only one with a deadline and a consequence.
+ * The [UndoManager] is the one authority on whether the UNDO can still
+ * work. The snackbar is a normal Short one, so Material applies Android's
+ * accessibility "time to take action" to it exactly as it does to the
+ * inbox's own Undo, and the manager is asked to keep the action open for
+ * that whole time. The moment the action stops being undoable (a newer
+ * action committed it, its window closed), the snackbar is taken down, so
+ * an UNDO never shows for something that can no longer be undone.
  */
 @Composable
 fun CrossScreenUndoEffect(
@@ -86,8 +97,8 @@ fun CrossScreenUndoEffect(
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(pending) {
         val notice = pending ?: return@LaunchedEffect
-        val windowMs = viewModel.openWindowMs(notice) { recommendedUndoTimeoutMs(accessibility, it) }
-        if (windowMs <= 0) {
+        val showMs = shortSnackbarMs(accessibility)
+        if (!viewModel.keepOpenWhileShown(notice, showMs)) {
             viewModel.finished(notice)
             return@LaunchedEffect
         }
@@ -96,31 +107,40 @@ fun CrossScreenUndoEffect(
                 is UndoUiEvent.Deleted -> resources.getQuantityString(R.plurals.undo_deleted, event.count, event.count)
                 is UndoUiEvent.Archived -> resources.getQuantityString(R.plurals.undo_archived, event.count, event.count)
             }
-        snackbarHostState.currentSnackbarData?.dismiss()
         val result =
-            withTimeoutOrNull(windowMs) {
-                snackbarHostState.showSnackbar(
-                    message = message,
-                    actionLabel = undoLabel,
-                    duration = SnackbarDuration.Indefinite,
-                )
+            coroutineScope {
+                val shown =
+                    async {
+                        snackbarHostState.showSnackbar(
+                            message = message,
+                            actionLabel = undoLabel,
+                            duration = SnackbarDuration.Short,
+                        )
+                    }
+                val gone = async { viewModel.awaitGone(notice) }
+                // Cancelling showSnackbar takes the snackbar down (or out of
+                // the queue, if another one is still showing).
+                select<SnackbarResult?> {
+                    shown.onAwait { it }
+                    gone.onAwait { null }
+                }.also {
+                    shown.cancel()
+                    gone.cancel()
+                }
             }
         if (result == SnackbarResult.ActionPerformed) viewModel.undo(notice)
         // Not reached when this host leaves composition first: the notice
         // then stays for the host that takes over (or the same one after a
-        // rotation), for whatever is left of its window.
+        // rotation), while its action is still undoable.
         viewModel.finished(notice)
     }
 }
 
-/** The timeout Material gives an action snackbar, for [baseMs]. */
-private fun recommendedUndoTimeoutMs(
-    accessibility: AccessibilityManager?,
-    baseMs: Long,
-): Long =
+/** How long Material shows a Short snackbar with an action, accessibility timeout included. */
+private fun shortSnackbarMs(accessibility: AccessibilityManager?): Long =
     accessibility?.calculateRecommendedTimeoutMillis(
-        originalTimeoutMillis = baseMs,
-        containsIcons = false,
+        originalTimeoutMillis = CrossScreenUndoViewModel.SHORT_SNACKBAR_MS,
+        containsIcons = true,
         containsText = true,
         containsControls = true,
-    ) ?: baseMs
+    ) ?: CrossScreenUndoViewModel.SHORT_SNACKBAR_MS

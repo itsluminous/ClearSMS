@@ -30,7 +30,7 @@ class UndoManagerTest {
             scope = backgroundScope,
             recycleBinEnabled = { binEnabled },
             undoWindowMs = windowMs,
-            clock = { testScheduler.currentTime },
+            elapsedMs = { testScheduler.currentTime },
         )
 
     @Test
@@ -132,38 +132,39 @@ class UndoManagerTest {
             // A newer action replaces it (committing the first).
             manager.stageDeleteMessages(listOf(2L))
 
-            manager.undo(first.token)
+            assertThat(manager.undo(first.token)).isFalse()
             assertThat(repository.undos).isEmpty()
 
             val second = manager.stageDeleteThreadsTracked(listOf(8L))
             assertThat(second.token).isNotEqualTo(first.token)
-            manager.undo(second.token)
+            assertThat(manager.undo(second.token)).isTrue()
             assertThat(repository.undos).containsExactly(listOf(8L))
         }
 
     @Test
-    fun `extendWindow keeps a tracked delete undoable past the standard window`() =
+    fun `keepOpen keeps a tracked delete undoable past the standard window`() =
         runTest {
             val manager = manager()
             val staged = manager.stageDeleteThreadsTracked(listOf(7L))
             // The accessibility timeout asked for 15 s instead of 5 s.
-            manager.extendWindow(staged.token, testScheduler.currentTime + 15_000)
+            assertThat(manager.keepOpen(staged.token, 15_000)).isTrue()
 
             advanceTimeBy(10_000)
             runCurrent()
             assertThat(repository.commits).isEmpty()
-            manager.undo(staged.token)
+            assertThat(manager.pendingUndo.value?.token).isEqualTo(staged.token)
+            assertThat(manager.undo(staged.token)).isTrue()
             assertThat(repository.undos).containsExactly(listOf(7L))
+            assertThat(manager.pendingUndo.value).isNull()
         }
 
     @Test
-    fun `an extended window still commits when it closes`() =
+    fun `a kept-open window still commits when it closes, and never shortens`() =
         runTest {
             val manager = manager()
             val staged = manager.stageDeleteThreadsTracked(listOf(7L))
-            manager.extendWindow(staged.token, testScheduler.currentTime + 15_000)
-            // Never shortens: a later, smaller request is ignored.
-            manager.extendWindow(staged.token, testScheduler.currentTime + 1_000)
+            manager.keepOpen(staged.token, 15_000)
+            manager.keepOpen(staged.token, 1_000)
 
             advanceTimeBy(14_000)
             runCurrent()
@@ -171,19 +172,34 @@ class UndoManagerTest {
             advanceTimeBy(1_001)
             runCurrent()
             assertThat(repository.commits).containsExactly(listOf(7L) to false)
+            // Committed: the Undo is no longer live, and the token is refused.
+            assertThat(manager.pendingUndo.value).isNull()
+            assertThat(manager.keepOpen(staged.token, 5_000)).isFalse()
+            assertThat(manager.undo(staged.token)).isFalse()
         }
 
     @Test
-    fun `extendWindow with a stale token leaves the newer action's window alone`() =
+    fun `a newer action ends the tracked one's undo - live state, keepOpen and undo all say so`() =
         runTest {
             val manager = manager()
             val first = manager.stageDeleteThreadsTracked(listOf(7L))
+            assertThat(manager.pendingUndo.value?.token).isEqualTo(first.token)
             manager.stageDeleteMessages(listOf(2L))
-            manager.extendWindow(first.token, testScheduler.currentTime + 60_000)
 
+            assertThat(manager.pendingUndo.value?.token).isNotEqualTo(first.token)
+            assertThat(manager.keepOpen(first.token, 60_000)).isFalse()
             advanceTimeBy(5_001)
             runCurrent()
             assertThat(repository.commits).containsExactly(listOf(7L) to false, listOf(2L) to false).inOrder()
+            assertThat(manager.pendingUndo.value).isNull()
+        }
+
+    @Test
+    fun `a tracked delete that staged nothing reports a count of zero`() =
+        runTest {
+            repository.stageNothing = true
+            val staged = manager().stageDeleteThreadsTracked(listOf(7L))
+            assertThat(staged.count).isEqualTo(0)
         }
 
     @Test
@@ -261,7 +277,9 @@ class UndoManagerTest {
 
         override suspend fun stageDeleteMessages(ids: List<Long>) = ids
 
-        override suspend fun stageDeleteThreads(threadIds: List<Long>) = threadIds
+        var stageNothing = false
+
+        override suspend fun stageDeleteThreads(threadIds: List<Long>) = if (stageNothing) emptyList() else threadIds
 
         override suspend fun undoStagedDelete(ids: List<Long>) {
             undos += ids
