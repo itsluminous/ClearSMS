@@ -45,18 +45,16 @@ class CrossScreenUndoHostContractTest {
     }
 
     @Test
-    fun `the snackbar lives exactly as long as the undo can work, and its undo is token-checked`() {
+    fun `the effect hands the work to the tested ViewModel and uses Material's own timing`() {
+        // The orchestration itself is executed by CrossScreenUndoViewModelTest;
+        // this only pins that the composable delegates to it, with a Short
+        // snackbar timed the way Material times it.
         val effect = source("ui/common/CrossScreenUndo.kt")
-        // A Short snackbar, so Material applies the accessibility timeout as
-        // it does for the inbox's own Undo; the manager is kept open that
-        // long; the snackbar closes when the action stops being undoable.
-        assertThat(effect).contains("duration = SnackbarDuration.Short,")
-        assertThat(effect).doesNotContain("SnackbarDuration.Indefinite,")
+        assertThat(
+            effect,
+        ).contains("viewModel.runUndoSnackbar(notice, snackbarHostState, message, undoLabel, shortSnackbarMs(accessibility))")
+        assertThat(effect).contains("override val duration = SnackbarDuration.Short")
         assertThat(effect).contains("calculateRecommendedTimeoutMillis(")
-        assertThat(effect).contains("viewModel.keepOpenWhileShown(notice, showMs)")
-        assertThat(effect).contains("gone.onAwait { null }")
-        assertThat(effect).contains("undoManager.undo(notice.token)")
-        // Never takes down another feature's snackbar.
         assertThat(effect).doesNotContain("currentSnackbarData?.dismiss()")
     }
 }

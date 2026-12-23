@@ -1,34 +1,35 @@
 package app.clearsms.ui.common
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import app.clearsms.data.repository.UndoManager
 import app.clearsms.testing.FakeMessageRepository
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
 /**
- * The tab side of the cross-screen Undo (issue #184): the UndoManager is the
- * one authority on whether the Undo still works. The snackbar's time on
- * screen keeps the action open, an action that stopped being undoable gets
- * no snackbar (or loses the one it had), and UNDO reverts exactly the
- * notice's own action.
+ * The cross-screen Undo snackbar (issue #184), run against a real
+ * [SnackbarHostState] on virtual time. The [UndoManager] is the one
+ * authority on whether the Undo works: no snackbar for an action that is no
+ * longer undoable, the snackbar is taken down the moment a newer action
+ * replaces it, a snackbar waiting in the queue keeps its action open, and
+ * UNDO reverts exactly the notice's own action. No SnackbarHost is composed
+ * here, so nothing times a snackbar out except the manager.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CrossScreenUndoViewModelTest {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val dispatcher = StandardTestDispatcher()
     private val undone = mutableListOf<List<Long>>()
     private val commits = mutableListOf<List<Long>>()
     private val repository =
@@ -47,75 +48,137 @@ class CrossScreenUndoViewModelTest {
             }
         }
     private val notices = UndoNotices()
+    private val host = SnackbarHostState()
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        kotlinx.coroutines.Dispatchers.setMain(dispatcher)
     }
 
     @After
     fun tearDown() {
-        scope.cancel()
-        Dispatchers.resetMain()
+        kotlinx.coroutines.Dispatchers.resetMain()
     }
 
-    private fun vm(manager: UndoManager) = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
+    private fun TestScope.manager() = UndoManager(repository, backgroundScope, { true }, elapsedMs = { testScheduler.currentTime })
 
-    private suspend fun staged(
-        manager: UndoManager,
-        threadId: Long,
-    ): UndoNotice {
-        val staged = manager.stageDeleteThreadsTracked(listOf(threadId))
+    private fun vm(manager: UndoManager) = CrossScreenUndoViewModel(notices, manager, dispatcher)
+
+    private suspend fun staged(manager: UndoManager): UndoNotice {
+        val staged = manager.stageDeleteThreadsTracked(listOf(7L))
         notices.post(UndoUiEvent.Deleted(staged.count), staged.token)
         return checkNotNull(notices.pending.value)
     }
 
-    @Test
-    fun `showing the snackbar keeps the action undoable for as long as it shows`() =
-        runBlocking<Unit> {
-            // A 50 ms standard window, and a snackbar the accessibility
-            // timeout keeps up for 300 ms.
-            val manager = UndoManager(repository, scope, { true }, undoWindowMs = 50)
-            val vm = vm(manager)
-            val notice = staged(manager, 7L)
+    private fun TestScope.show(
+        vm: CrossScreenUndoViewModel,
+        notice: UndoNotice,
+    ) = async { vm.runUndoSnackbar(notice, host, "1 deleted", "Undo", showMs = 4_000) }
 
-            assertThat(vm.keepOpenWhileShown(notice, showMs = 300)).isTrue()
-            delay(200)
-            assertThat(commits).isEmpty()
-            vm.undo(notice)
-            delay(50)
+    @Test
+    fun `undo on the shown snackbar reverts the notice's action and clears the notice`() =
+        runTest(dispatcher) {
+            val manager = manager()
+            val notice = staged(manager)
+            val run = show(vm(manager), notice)
+            runCurrent()
+            assertThat(host.currentSnackbarData?.visuals?.message).isEqualTo("1 deleted")
+
+            host.currentSnackbarData!!.performAction()
+            runCurrent()
+
+            assertThat(run.await()).isEqualTo(SnackbarResult.ActionPerformed)
             assertThat(undone).containsExactly(listOf(70L))
+            assertThat(commits).isEmpty()
+            assertThat(notices.pending.value).isNull()
+        }
+
+    @Test
+    fun `a newer action takes the snackbar down`() =
+        runTest(dispatcher) {
+            val manager = manager()
+            val notice = staged(manager)
+            val run = show(vm(manager), notice)
+            runCurrent()
+            assertThat(host.currentSnackbarData).isNotNull()
+
+            // The inbox stages its own delete while the snackbar is up.
+            manager.stageDeleteThreads(listOf(8L))
+            runCurrent()
+
+            assertThat(run.await()).isNull()
+            assertThat(host.currentSnackbarData).isNull()
+            assertThat(commits).containsExactly(listOf(70L))
+            assertThat(undone).isEmpty()
+            assertThat(notices.pending.value).isNull()
         }
 
     @Test
     fun `an action that is no longer undoable gets no snackbar`() =
-        runBlocking<Unit> {
-            val manager = UndoManager(repository, scope, { true }, undoWindowMs = 20)
-            val vm = vm(manager)
-            val notice = staged(manager, 7L)
-            delay(200)
+        runTest(dispatcher) {
+            val manager = manager()
+            val notice = staged(manager)
+            advanceTimeBy(UndoManager.UNDO_WINDOW_MS + 1)
+            runCurrent()
             assertThat(commits).containsExactly(listOf(70L))
-            assertThat(vm.keepOpenWhileShown(notice, showMs = 4_000)).isFalse()
+
+            val run = show(vm(manager), notice)
+            runCurrent()
+            assertThat(run.await()).isNull()
+            assertThat(host.currentSnackbarData).isNull()
         }
 
     @Test
-    fun `a newer action closes the shown snackbar and its undo does nothing`() =
-        runBlocking<Unit> {
-            val manager = UndoManager(repository, scope, { true })
-            val vm = vm(manager)
-            val notice = staged(manager, 7L)
-            assertThat(vm.keepOpenWhileShown(notice, showMs = 4_000)).isTrue()
-            val gone = scope.async { vm.awaitGone(notice) }
-            assertThat(gone.isCompleted).isFalse()
+    fun `while queued behind another snackbar the action stays open, then gets its full showing time`() =
+        runTest(dispatcher) {
+            val manager = manager()
+            val notice = staged(manager)
+            val other = async { host.showSnackbar("OTP copied") }
+            runCurrent()
+            val run = show(vm(manager), notice)
 
-            // The inbox stages its own delete while the snackbar is up.
-            manager.stageDeleteThreads(listOf(8L))
+            // Far past the standard 5 s window, still queued: not committed.
+            advanceTimeBy(20_000)
+            runCurrent()
+            assertThat(commits).isEmpty()
+            assertThat(host.currentSnackbarData?.visuals?.message).isEqualTo("OTP copied")
 
-            withTimeout(1_000) { gone.await() }
-            vm.undo(notice)
-            delay(50)
-            assertThat(undone).isEmpty()
-            vm.finished(notice)
-            assertThat(notices.pending.value).isNull()
+            host.currentSnackbarData!!.dismiss()
+            runCurrent()
+            assertThat(other.await()).isEqualTo(SnackbarResult.Dismissed)
+            assertThat(host.currentSnackbarData?.visuals?.message).isEqualTo("1 deleted")
+
+            // Material would show it for 4 s: the action is held that long.
+            advanceTimeBy(4_000)
+            runCurrent()
+            assertThat(commits).isEmpty()
+            // ...and then it commits (within a tick of the margin, as the
+            // showing is noticed on the next tick), which takes it down.
+            advanceTimeBy(CrossScreenUndoViewModel.TICK_MS * 2 + 1)
+            runCurrent()
+            assertThat(commits).containsExactly(listOf(70L))
+            assertThat(run.await()).isNull()
+            assertThat(host.currentSnackbarData).isNull()
+        }
+
+    @Test
+    fun `a host that leaves composition leaves the notice for the next one`() =
+        runTest(dispatcher) {
+            val manager = manager()
+            val notice = staged(manager)
+            val run = show(vm(manager), notice)
+            runCurrent()
+            run.cancel()
+            runCurrent()
+            assertThat(host.currentSnackbarData).isNull()
+            assertThat(notices.pending.value).isEqualTo(notice)
+
+            // The next host (or the same one after a rotation) shows it.
+            val again = show(vm(manager), notice)
+            runCurrent()
+            host.currentSnackbarData!!.performAction()
+            runCurrent()
+            assertThat(again.await()).isEqualTo(SnackbarResult.ActionPerformed)
+            assertThat(undone).containsExactly(listOf(70L))
         }
 }

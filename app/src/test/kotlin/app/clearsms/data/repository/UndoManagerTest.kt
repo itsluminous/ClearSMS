@@ -152,7 +152,7 @@ class UndoManagerTest {
             advanceTimeBy(10_000)
             runCurrent()
             assertThat(repository.commits).isEmpty()
-            assertThat(manager.pendingUndo.value?.token).isEqualTo(staged.token)
+            assertThat(manager.pendingUndo.value).isEqualTo(staged.token)
             assertThat(manager.undo(staged.token)).isTrue()
             assertThat(repository.undos).containsExactly(listOf(7L))
             assertThat(manager.pendingUndo.value).isNull()
@@ -183,10 +183,10 @@ class UndoManagerTest {
         runTest {
             val manager = manager()
             val first = manager.stageDeleteThreadsTracked(listOf(7L))
-            assertThat(manager.pendingUndo.value?.token).isEqualTo(first.token)
+            assertThat(manager.pendingUndo.value).isEqualTo(first.token)
             manager.stageDeleteMessages(listOf(2L))
 
-            assertThat(manager.pendingUndo.value?.token).isNotEqualTo(first.token)
+            assertThat(manager.pendingUndo.value).isNotEqualTo(first.token)
             assertThat(manager.keepOpen(first.token, 60_000)).isFalse()
             advanceTimeBy(5_001)
             runCurrent()
@@ -195,11 +195,18 @@ class UndoManagerTest {
         }
 
     @Test
-    fun `a tracked delete that staged nothing reports a count of zero`() =
+    fun `a tracked delete that staged nothing leaves the pending action and its undo alone`() =
         runTest {
+            val manager = manager()
+            val first = manager.stageDeleteThreadsTracked(listOf(7L))
             repository.stageNothing = true
-            val staged = manager().stageDeleteThreadsTracked(listOf(7L))
-            assertThat(staged.count).isEqualTo(0)
+            val empty = manager.stageDeleteThreadsTracked(listOf(9L))
+
+            assertThat(empty.count).isEqualTo(0)
+            assertThat(empty.token).isEqualTo(UndoManager.NO_TOKEN)
+            assertThat(repository.commits).isEmpty()
+            assertThat(manager.pendingUndo.value).isEqualTo(first.token)
+            assertThat(manager.undo(first.token)).isTrue()
         }
 
     @Test

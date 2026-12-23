@@ -56,8 +56,8 @@ class UndoManager(
     private var pending: Pending? = null
     private var timer: Job? = null
 
-    /** When the pending action's window closes, on [elapsedMs] (its timer commits it then). */
-    private var deadlineMs = 0L
+    /** When the pending action's window closes, on [elapsedMs]; null when nothing is pending. */
+    private var deadlineMs: Long? = null
 
     /** Counts staged actions; identifies [pending] for the token-checked calls. */
     private var generation = 0L
@@ -68,25 +68,15 @@ class UndoManager(
         val token: Long,
     )
 
-    /** The action that can still be undone, if any, and when its window closes. */
-    data class Live(
-        val token: Long,
-        /** On the manager's monotonic clock; compare with [remainingMs]. */
-        val deadlineMs: Long,
-    )
-
-    private val live = MutableStateFlow<Live?>(null)
+    private val live = MutableStateFlow<Long?>(null)
 
     /**
-     * The ONE answer to "can this Undo still work?": the pending action's
-     * token while its window is open, null once it is undone or committed
-     * (a timeout, a newer action, a dismissed snackbar). A snackbar offering
-     * UNDO for a token that is no longer here must close.
+     * The ONE answer to "can this Undo still work?": the token of the
+     * pending action while its window is open, null once it is undone or
+     * committed (a timeout, a newer action). A snackbar offering UNDO for a
+     * token that is no longer here must close.
      */
-    val pendingUndo: StateFlow<Live?> = live.asStateFlow()
-
-    /** Milliseconds left before [action] commits (zero or less once it has). */
-    fun remainingMs(action: Live): Long = action.deadlineMs - elapsedMs()
+    val pendingUndo: StateFlow<Long?> = live.asStateFlow()
 
     /**
      * Immediate bin-aware delete for callers with no undo surface
@@ -119,11 +109,17 @@ class UndoManager(
      * and never on a newer one staged in the meantime. A count of 0 means
      * the threads held nothing left to delete, so no Undo should be offered.
      */
-    suspend fun stageDeleteThreadsTracked(threadIds: List<Long>): Staged {
-        var stagedIds: List<Long> = emptyList()
-        val token = stageTracked { Pending.Delete(repository.stageDeleteThreads(threadIds).also { stagedIds = it }) }
-        return Staged(if (stagedIds.isEmpty()) 0 else threadIds.size, token)
-    }
+    suspend fun stageDeleteThreadsTracked(threadIds: List<Long>): Staged =
+        mutex.withLock {
+            // Staged BEFORE the previous action commits, so a delete with
+            // nothing left to stage leaves that action (and its Undo) alone.
+            // Safe: both are flag flips on disjoint rows - rows already
+            // staged are no longer live, so this stage never selects them.
+            val ids = repository.stageDeleteThreads(threadIds)
+            if (ids.isEmpty()) return@withLock Staged(0, NO_TOKEN)
+            commitLocked()
+            Staged(threadIds.size, installLocked(Pending.Delete(ids)))
+        }
 
     /** Archives [threadIds] undoably; returns the number of threads. */
     suspend fun stageArchiveThreads(threadIds: List<Long>): Int {
@@ -194,11 +190,10 @@ class UndoManager(
             val staged = pending ?: return@withLock false
             if (generation != token) return@withLock false
             val until = elapsedMs() + forMs
-            if (until > deadlineMs) {
+            if (until > (deadlineMs ?: 0L)) {
                 timer?.cancel()
                 deadlineMs = until
                 timer = armTimer(staged, forMs)
-                live.value = Live(token, until)
             }
             true
         }
@@ -221,24 +216,23 @@ class UndoManager(
     }
 
     /** Commits the previous action, installs the new one, arms the timer. */
-    private suspend fun stage(action: suspend () -> Pending): Pending {
-        var staged: Pending? = null
-        stageTracked { action().also { staged = it } }
-        return checkNotNull(staged)
-    }
-
-    /** [stage], returning the token it gave the new action. */
-    private suspend fun stageTracked(action: suspend () -> Pending): Long =
+    private suspend fun stage(action: suspend () -> Pending): Pending =
         mutex.withLock {
             commitLocked()
             val staged = action()
-            pending = staged
-            val token = ++generation
-            deadlineMs = elapsedMs() + undoWindowMs
-            timer = armTimer(staged, undoWindowMs)
-            live.value = Live(token, deadlineMs)
-            token
+            installLocked(staged)
+            staged
         }
+
+    /** Makes [staged] the pending action with a fresh window; returns its token. */
+    private fun installLocked(staged: Pending): Long {
+        pending = staged
+        val token = ++generation
+        deadlineMs = elapsedMs() + undoWindowMs
+        timer = armTimer(staged, undoWindowMs)
+        live.value = token
+        return token
+    }
 
     private fun armTimer(
         staged: Pending,
@@ -268,10 +262,13 @@ class UndoManager(
 
     private fun clearLive() {
         live.value = null
-        deadlineMs = 0L
+        deadlineMs = null
     }
 
     companion object {
+        /** The token of a [Staged] that staged nothing; never names a pending action. */
+        const val NO_TOKEN = 0L
+
         /** Snackbar-length window, matching Gmail's transient undo. */
         const val UNDO_WINDOW_MS = 5_000L
 
