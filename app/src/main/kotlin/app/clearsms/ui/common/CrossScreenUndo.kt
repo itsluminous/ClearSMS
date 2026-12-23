@@ -19,6 +19,7 @@ import app.clearsms.data.repository.UndoManager
 import app.clearsms.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -67,6 +68,9 @@ class CrossScreenUndoViewModel
                 notices.finished(notice)
                 return null
             }
+            // An unbounded accessibility timeout must not hold a staged
+            // delete (still present for other SMS apps) open indefinitely.
+            val holdMs = showMs.coerceAtMost(MAX_HOLD_MS)
             val visuals = UndoVisuals(message, actionLabel)
             val result =
                 coroutineScope {
@@ -74,11 +78,15 @@ class CrossScreenUndoViewModel
                     val gone = async { undoManager.pendingUndo.first { it != notice.token } }
                     val heartbeat =
                         launch {
-                            while (host.currentSnackbarData?.visuals !== visuals) {
-                                if (!keepOpen(notice, TICK_MS * 2)) return@launch
+                            // Renewed every tick until the snackbar is done:
+                            // two ticks while queued, the full showing time
+                            // once this snackbar is the host's current one.
+                            // keepOpen never shortens, so a late tick is safe.
+                            while (true) {
+                                val current = host.currentSnackbarData?.visuals === visuals
+                                if (!keepOpen(notice, if (current) holdMs + TICK_MS else TICK_MS * 2)) return@launch
                                 delay(TICK_MS)
                             }
-                            keepOpen(notice, showMs + TICK_MS)
                         }
                     select<SnackbarResult?> {
                         shown.onAwait { it }
@@ -91,12 +99,14 @@ class CrossScreenUndoViewModel
                         gone.cancel()
                     }
                 }
-            if (result == SnackbarResult.ActionPerformed) {
-                // Token-checked: never reverts a newer action. While this
-                // snackbar was up the action was held open, so this reverts.
-                withContext(ioDispatcher) { undoManager.undo(notice.token) }
+            // Non-cancellable: a rotation or a tab change right after the tap
+            // must not cut the revert short, or the held action would then
+            // commit - to the bin, or forever with the bin off - after the
+            // user pressed UNDO. Token-checked: never reverts a newer action.
+            withContext(NonCancellable + ioDispatcher) {
+                if (result == SnackbarResult.ActionPerformed) undoManager.undo(notice.token)
+                notices.finished(notice)
             }
-            notices.finished(notice)
             return result
         }
 
@@ -120,6 +130,9 @@ class CrossScreenUndoViewModel
 
             /** [SnackbarDuration.Short], as Material times it before accessibility. */
             const val SHORT_SNACKBAR_MS = 4_000L
+
+            /** Android's longest "time to take action" choice: 2 minutes. */
+            const val MAX_HOLD_MS = 120_000L
         }
     }
 
@@ -152,8 +165,12 @@ fun CrossScreenUndoEffect(
     }
 }
 
-/** How long Material shows a Short snackbar with an action, accessibility timeout included. */
-private fun shortSnackbarMs(accessibility: AccessibilityManager?): Long =
+/**
+ * How long Material shows a Short snackbar with an action, accessibility
+ * timeout included: the same call, with the same arguments, as Material's
+ * own SnackbarDuration timing.
+ */
+internal fun shortSnackbarMs(accessibility: AccessibilityManager?): Long =
     accessibility?.calculateRecommendedTimeoutMillis(
         originalTimeoutMillis = CrossScreenUndoViewModel.SHORT_SNACKBAR_MS,
         containsIcons = true,

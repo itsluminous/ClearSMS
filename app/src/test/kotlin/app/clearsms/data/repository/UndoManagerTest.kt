@@ -210,6 +210,32 @@ class UndoManagerTest {
         }
 
     @Test
+    fun `a second tracked delete commits the first and takes over the undo`() =
+        runTest {
+            val manager = manager()
+            manager.stageDeleteThreadsTracked(listOf(7L))
+            val second = manager.stageDeleteThreadsTracked(listOf(8L))
+
+            assertThat(repository.commits).containsExactly(listOf(7L) to false)
+            assertThat(manager.pendingUndo.value).isEqualTo(second.token)
+        }
+
+    @Test
+    fun `a failing commit of the previous action never orphans the new tracked delete`() =
+        runTest {
+            val manager = manager()
+            manager.stageDeleteThreadsTracked(listOf(7L))
+            repository.failNextCommit = true
+
+            val second = manager.stageDeleteThreadsTracked(listOf(8L))
+
+            // The new action is installed with its Undo and its timer.
+            assertThat(manager.pendingUndo.value).isEqualTo(second.token)
+            assertThat(manager.undo(second.token)).isTrue()
+            assertThat(repository.undos).containsExactly(listOf(8L))
+        }
+
+    @Test
     fun `archive undo restores the archived threads`() =
         runTest {
             val manager = manager()
@@ -285,6 +311,7 @@ class UndoManagerTest {
         override suspend fun stageDeleteMessages(ids: List<Long>) = ids
 
         var stageNothing = false
+        var failNextCommit = false
 
         override suspend fun stageDeleteThreads(threadIds: List<Long>) = if (stageNothing) emptyList() else threadIds
 
@@ -296,6 +323,10 @@ class UndoManagerTest {
             ids: List<Long>,
             toBin: Boolean,
         ) {
+            if (failNextCommit) {
+                failNextCommit = false
+                error("synthetic provider failure")
+            }
             commits += ids to toBin
         }
 

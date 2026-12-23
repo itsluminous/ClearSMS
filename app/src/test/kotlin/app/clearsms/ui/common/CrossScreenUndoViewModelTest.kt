@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarResult
 import app.clearsms.data.repository.UndoManager
 import app.clearsms.testing.FakeMessageRepository
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -31,12 +32,16 @@ import org.junit.Test
 class CrossScreenUndoViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val undone = mutableListOf<List<Long>>()
+
+    /** When set, the revert waits on it, so a test can cancel mid-revert. */
+    private var revertGate: CompletableDeferred<Unit>? = null
     private val commits = mutableListOf<List<Long>>()
     private val repository =
         object : FakeMessageRepository() {
             override suspend fun stageDeleteThreads(threadIds: List<Long>): List<Long> = threadIds.map { it * 10 }
 
             override suspend fun undoStagedDelete(ids: List<Long>) {
+                revertGate?.await()
                 undone += ids
             }
 
@@ -148,17 +153,21 @@ class CrossScreenUndoViewModelTest {
             assertThat(other.await()).isEqualTo(SnackbarResult.Dismissed)
             assertThat(host.currentSnackbarData?.visuals?.message).isEqualTo("1 deleted")
 
-            // Material would show it for 4 s: the action is held that long.
+            // On screen, the action stays held: 4 s later it is still open.
             advanceTimeBy(4_000)
             runCurrent()
             assertThat(commits).isEmpty()
-            // ...and then it commits (within a tick of the margin, as the
-            // showing is noticed on the next tick), which takes it down.
-            advanceTimeBy(CrossScreenUndoViewModel.TICK_MS * 2 + 1)
+            // Material times the snackbar out (this is what SnackbarHost
+            // does after its own 4 s). The action then commits within the
+            // last hold, which never outlasts the showing by more than a tick.
+            host.currentSnackbarData!!.dismiss()
+            runCurrent()
+            assertThat(run.await()).isEqualTo(SnackbarResult.Dismissed)
+            assertThat(commits).isEmpty()
+            advanceTimeBy(4_000 + CrossScreenUndoViewModel.TICK_MS + 1)
             runCurrent()
             assertThat(commits).containsExactly(listOf(70L))
-            assertThat(run.await()).isNull()
-            assertThat(host.currentSnackbarData).isNull()
+            assertThat(notices.pending.value).isNull()
         }
 
     @Test
@@ -180,5 +189,30 @@ class CrossScreenUndoViewModelTest {
             runCurrent()
             assertThat(again.await()).isEqualTo(SnackbarResult.ActionPerformed)
             assertThat(undone).containsExactly(listOf(70L))
+        }
+
+    @Test
+    fun `a rotation during the revert does not cut it short - the delete never commits`() =
+        runTest(dispatcher) {
+            val manager = manager()
+            val notice = staged(manager)
+            val gate = CompletableDeferred<Unit>()
+            revertGate = gate
+            val run = show(vm(manager), notice)
+            runCurrent()
+
+            host.currentSnackbarData!!.performAction()
+            runCurrent()
+            // The revert is under way (waiting inside the repository) when
+            // the host leaves composition.
+            run.cancel()
+            gate.complete(Unit)
+            runCurrent()
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertThat(undone).containsExactly(listOf(70L))
+            assertThat(commits).isEmpty()
+            assertThat(notices.pending.value).isNull()
         }
 }

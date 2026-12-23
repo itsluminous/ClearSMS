@@ -1,5 +1,7 @@
 package app.clearsms.data.repository
 
+import app.clearsms.diagnostics.Diag
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -117,8 +119,21 @@ class UndoManager(
             // staged are no longer live, so this stage never selects them.
             val ids = repository.stageDeleteThreads(threadIds)
             if (ids.isEmpty()) return@withLock Staged(0, NO_TOKEN)
-            commitLocked()
-            Staged(threadIds.size, installLocked(Pending.Delete(ids)))
+            // The new action is installed before the previous one commits,
+            // so a failing commit (a provider error) never orphans the rows
+            // just staged: they keep their Undo and their timer. The failed
+            // commit's rows keep providerDeletePending, which onAppStart
+            // finishes on the next launch.
+            val previous = takePendingLocked()
+            val token = installLocked(Pending.Delete(ids))
+            try {
+                commitActionLocked(previous)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Diag.e(TAG, "commit of the previous undoable action failed", e)
+            }
+            Staged(threadIds.size, token)
         }
 
     /** Archives [threadIds] undoably; returns the number of threads. */
@@ -190,7 +205,9 @@ class UndoManager(
             val staged = pending ?: return@withLock false
             if (generation != token) return@withLock false
             val until = elapsedMs() + forMs
-            if (until > (deadlineMs ?: 0L)) {
+            // Non-null while an action is pending: only clearLive() nulls it,
+            // and every caller of clearLive() also clears pending.
+            if (until > requireNotNull(deadlineMs)) {
                 timer?.cancel()
                 deadlineMs = until
                 timer = armTimer(staged, forMs)
@@ -246,13 +263,22 @@ class UndoManager(
         }
 
     private suspend fun commitLocked() {
+        commitActionLocked(takePendingLocked())
+    }
+
+    /** Ends the pending action's window (timer, live state) and hands it over, uncommitted. */
+    private suspend fun takePendingLocked(): Pending? {
         // Never self-cancel: when the expiring timer itself commits, its own
-        // job must stay live through the suspend calls below.
+        // job must stay live through the suspend calls that follow.
         val armed = timer
         timer = null
         if (armed != null && armed !== currentCoroutineContext()[Job]) armed.cancel()
         clearLive()
-        when (val action = pending.also { pending = null }) {
+        return pending.also { pending = null }
+    }
+
+    private suspend fun commitActionLocked(action: Pending?) {
+        when (action) {
             is Pending.Delete -> repository.commitStagedDelete(action.messageIds, toBin = recycleBinEnabled())
 
             // An archive is already fully applied; nothing is deferred.
@@ -266,6 +292,8 @@ class UndoManager(
     }
 
     companion object {
+        private const val TAG = "UndoManager"
+
         /** The token of a [Staged] that staged nothing; never names a pending action. */
         const val NO_TOKEN = 0L
 
