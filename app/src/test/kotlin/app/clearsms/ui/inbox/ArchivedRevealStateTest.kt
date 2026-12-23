@@ -100,19 +100,20 @@ class ArchivedRevealStateTest {
     }
 
     @Test
-    fun `the open row folds once scrolled out of view, and only then`() {
+    fun `the open row folds once scrolled out of view upwards, and only then`() {
         val open = state(open = true)
-        // Still on screen under the pills: stays open.
-        assertThat(open.isScrolledAway(listOf("filters", ARCHIVED_ROW_KEY, 11L))).isFalse()
+        // Row at index 1 (after the pill row). Still the first or second item: stays open.
+        assertThat(open.isScrolledAway(firstVisibleIndex = 0, rowIndex = 1)).isFalse()
+        assertThat(open.isScrolledAway(firstVisibleIndex = 1, rowIndex = 1)).isFalse()
         // Scrolled above the viewport: folds.
-        assertThat(open.isScrolledAway(listOf(11L, 12L))).isTrue()
+        assertThat(open.isScrolledAway(firstVisibleIndex = 2, rowIndex = 1)).isTrue()
         open.fold()
         assertThat(open.open).isFalse()
         assertThat(open.targetFraction).isEqualTo(0f)
-        // Before the first layout there are no visible items: not "out of view".
-        assertThat(state(open = true).isScrolledAway(emptyList())).isFalse()
+        // A row still BELOW the viewport (banners fill a short window) is not "scrolled away".
+        assertThat(state(open = true).isScrolledAway(firstVisibleIndex = 0, rowIndex = 4)).isFalse()
         // A folded row has nothing to fold.
-        assertThat(state().isScrolledAway(listOf(11L))).isFalse()
+        assertThat(state().isScrolledAway(firstVisibleIndex = 9, rowIndex = 1)).isFalse()
     }
 
     @Test
@@ -154,17 +155,25 @@ class ArchivedRevealConnectionTest {
             onThresholdCrossed = { ticks++ },
         )
 
-    private fun drag(dy: Float): Offset {
-        // The scrollable's own order: pre-scroll, the list's own consumption
-        // (none at the top), then post-scroll with what is left.
+    /**
+     * One move of a finger drag, in the scrollable's own order: pre-scroll,
+     * the list's own consumption ([listTakes]), then post-scroll with what
+     * is left.
+     */
+    private fun move(
+        dy: Float,
+        listTakes: Float = 0f,
+    ): Offset {
         val pre = connection.onPreScroll(Offset(0f, dy), NestedScrollSource.UserInput)
-        val left = Offset(0f, dy) - pre
-        return pre + connection.onPostScroll(Offset.Zero, left, NestedScrollSource.UserInput)
+        val listConsumed = Offset(0f, listTakes)
+        val left = Offset(0f, dy) - pre - listConsumed
+        return pre + connection.onPostScroll(listConsumed, left, NestedScrollSource.UserInput)
     }
 
     @Test
-    fun `a finger drag at the top with the bar open starts the pull and consumes it`() {
-        assertThat(drag(20f)).isEqualTo(Offset(0f, 20f))
+    fun `a finger drag that starts at the top with the bar open pulls and consumes the delta`() {
+        connection.onFingerDown()
+        assertThat(move(20f)).isEqualTo(Offset(0f, 20f))
         assertThat(state.dragging).isTrue()
         assertThat(state.pullPx).isEqualTo(20f)
     }
@@ -172,7 +181,7 @@ class ArchivedRevealConnectionTest {
     @Test
     fun `a fling never reveals the row`() =
         runTest {
-            // A fling's deltas arrive as side effects, never as user input.
+            // The finger has lifted; the fling's deltas arrive as side effects.
             val consumed = connection.onPostScroll(Offset.Zero, Offset(0f, 500f), NestedScrollSource.SideEffect)
             assertThat(consumed).isEqualTo(Offset.Zero)
             assertThat(state.dragging).isFalse()
@@ -181,37 +190,66 @@ class ArchivedRevealConnectionTest {
         }
 
     @Test
-    fun `no pull away from the top, under a collapsed bar, or with the gesture off`() {
-        atTop = false
-        assertThat(drag(20f)).isEqualTo(Offset.Zero)
-        atTop = true
-        barOpen = false
-        assertThat(drag(20f)).isEqualTo(Offset.Zero)
-        barOpen = true
-        allowed = false
-        assertThat(drag(20f)).isEqualTo(Offset.Zero)
+    fun `a mouse wheel or trackpad at the top never pulls - no finger is down`() {
+        assertThat(move(120f)).isEqualTo(Offset.Zero)
         assertThat(state.dragging).isFalse()
     }
 
     @Test
-    fun `releasing past the threshold opens the row and swallows the fling`() =
+    fun `no pull for a drag that starts away from the top, under a collapsed bar, or with the gesture off`() {
+        atTop = false
+        connection.onFingerDown()
+        // The list scrolls back to the top during the drag and the drag goes on: still no pull.
+        atTop = true
+        assertThat(move(200f)).isEqualTo(Offset.Zero)
+        connection.onFingersUp()
+
+        barOpen = false
+        connection.onFingerDown()
+        barOpen = true
+        assertThat(move(200f)).isEqualTo(Offset.Zero)
+        connection.onFingersUp()
+
+        allowed = false
+        connection.onFingerDown()
+        assertThat(move(200f)).isEqualTo(Offset.Zero)
+        connection.onFingersUp()
+        assertThat(state.open).isFalse()
+    }
+
+    @Test
+    fun `selection mode entered mid-pull stops the pull`() {
+        connection.onFingerDown()
+        move(30f)
+        allowed = false
+        assertThat(move(30f).y).isEqualTo(30f) // the pull already running still owns its own finger
+        state.cancelPull() // what the screen does when the gesture is no longer allowed
+        assertThat(move(30f)).isEqualTo(Offset.Zero)
+        assertThat(state.dragging).isFalse()
+    }
+
+    @Test
+    fun `lifting past the threshold opens the row and swallows the fling`() =
         runTest {
-            drag(threshold + 8f)
+            connection.onFingerDown()
+            move(threshold + 8f)
             assertThat(ticks).isEqualTo(1)
 
-            val consumed = connection.onPreFling(Velocity(0f, 1200f))
+            connection.onFingersUp()
 
-            assertThat(consumed).isEqualTo(Velocity(0f, 1200f))
             assertThat(state.open).isTrue()
+            assertThat(connection.onPreFling(Velocity(0f, 1200f))).isEqualTo(Velocity(0f, 1200f))
             // Open: a further pull at the top gives the normal stretch.
-            assertThat(drag(30f)).isEqualTo(Offset.Zero)
+            connection.onFingerDown()
+            assertThat(move(30f)).isEqualTo(Offset.Zero)
         }
 
     @Test
-    fun `releasing short of the threshold springs back`() =
+    fun `lifting short of the threshold springs back and leaves the fling to the list`() =
         runTest {
-            drag(threshold / 2)
-            connection.onPreFling(Velocity.Zero)
+            connection.onFingerDown()
+            move(threshold / 2)
+            connection.onFingersUp()
             assertThat(state.open).isFalse()
             assertThat(state.targetFraction).isEqualTo(0f)
             assertThat(ticks).isEqualTo(0)
@@ -219,7 +257,8 @@ class ArchivedRevealConnectionTest {
 
     @Test
     fun `dragging back up folds the pull before anything else moves`() {
-        drag(40f)
+        connection.onFingerDown()
+        move(40f)
         val consumed = connection.onPreScroll(Offset(0f, -60f), NestedScrollSource.UserInput)
         // Only the 40 px the pull held; the other 20 px scroll the bar and list as usual.
         assertThat(consumed).isEqualTo(Offset(0f, -40f))
@@ -227,8 +266,30 @@ class ArchivedRevealConnectionTest {
     }
 
     @Test
+    fun `an open row on a list too short to scroll folds after an upward drag the list cannot take`() {
+        state.reveal()
+        connection.onFingerDown()
+        // The list takes nothing (it fits the screen): the drag is left over.
+        assertThat(move(-40f)).isEqualTo(Offset.Zero)
+        assertThat(state.open).isTrue()
+        move(-40f)
+        assertThat(state.open).isFalse()
+    }
+
+    @Test
+    fun `an upward drag the list does take never folds the open row`() {
+        state.reveal()
+        connection.onFingerDown()
+        repeat(5) { move(-40f, listTakes = -40f) }
+        assertThat(state.open).isTrue()
+    }
+
+    @Test
     fun `a list fling after an ordinary scroll is never swallowed`() =
         runTest {
+            connection.onFingerDown()
+            move(-50f, listTakes = -50f)
+            connection.onFingersUp()
             assertThat(connection.onPreFling(Velocity(0f, -3000f))).isEqualTo(Velocity.Zero)
         }
 
@@ -241,27 +302,42 @@ class ArchivedRevealConnectionTest {
     }
 }
 
+class InboxBannersTest {
+    @Test
+    fun `the row index counts exactly the banners and the pill row the list shows`() {
+        val none = InboxBanners.shown(otp = false, defaultSms = false, contactsPermission = false, sorting = false)
+        assertThat(InboxBanners.archivedRowIndex(none, pillRowShown = true)).isEqualTo(1)
+        // Every pill hidden: the row sits right under the banners.
+        assertThat(InboxBanners.archivedRowIndex(none, pillRowShown = false)).isEqualTo(0)
+        val all = InboxBanners.shown(otp = true, defaultSms = true, contactsPermission = true, sorting = true)
+        assertThat(all).containsExactlyElementsIn(InboxBannerSlot.entries).inOrder()
+        assertThat(InboxBanners.archivedRowIndex(all, pillRowShown = true)).isEqualTo(InboxBannerSlot.entries.size + 1)
+        val two = InboxBanners.shown(otp = true, defaultSms = false, contactsPermission = false, sorting = true)
+        assertThat(two).containsExactly(InboxBannerSlot.OTP, InboxBannerSlot.SORTING).inOrder()
+    }
+}
+
 class ArchivedRowSummaryTest {
     @Test
     fun `nothing archived means no row at all`() {
-        assertThat(ArchivedRowSummary.from(emptyList()) { it }).isNull()
+        assertThat(ArchivedRowSummary.from(0, emptyList()) { it }).isNull()
     }
 
     @Test
     fun `the count is every archived conversation and the newest three are named`() {
         val senders = listOf("Airtel", "MYNTRA", "ZOMATO", "Landlord", "Jio")
-        val summary = ArchivedRowSummary.from(senders) { it }!!
-        assertThat(summary.count).isEqualTo(5)
+        val summary = ArchivedRowSummary.from(12, senders) { it }!!
+        assertThat(summary.count).isEqualTo(12)
         assertThat(summary.newestNames).containsExactly("Airtel", "MYNTRA", "ZOMATO").inOrder()
-        assertThat(summary.moreCount).isEqualTo(2)
+        assertThat(summary.moreCount).isEqualTo(9)
     }
 
     @Test
     fun `a name is listed once, and a short archive needs no 'more'`() {
-        val summary = ArchivedRowSummary.from(listOf("+15550001", "+15550001")) { "Synthetic Sender" }!!
+        val summary = ArchivedRowSummary.from(2, listOf("+15550001", "+15550001")) { "Synthetic Sender" }!!
         assertThat(summary.count).isEqualTo(2)
         assertThat(summary.newestNames).containsExactly("Synthetic Sender")
         assertThat(summary.moreCount).isEqualTo(1)
-        assertThat(ArchivedRowSummary.from(listOf("A")) { it }!!.moreCount).isEqualTo(0)
+        assertThat(ArchivedRowSummary.from(1, listOf("A")) { it }!!.moreCount).isEqualTo(0)
     }
 }

@@ -62,7 +62,9 @@ class ArchivedInboxRowDataTest {
                 // Thread 4 is binned entirely: it represents nothing.
                 dao.insert(msg(6, thread = 4, archived = true, deletedAt = 10L))
 
-                assertThat(dao.observeArchivedSenders().first()).containsExactly("SENDER2", "SENDER1").inOrder()
+                assertThat(dao.observeArchivedSenders(limit = 20).first()).containsExactly("SENDER2", "SENDER1").inOrder()
+                assertThat(dao.observeArchivedSenders(limit = 1).first()).containsExactly("SENDER2")
+                assertThat(dao.observeArchivedCount().first()).isEqualTo(2)
             } finally {
                 db.close()
             }

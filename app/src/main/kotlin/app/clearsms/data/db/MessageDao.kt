@@ -367,10 +367,10 @@ interface MessageDao {
     fun observeArchived(): Flow<List<MessageEntity>>
 
     /**
-     * Sender of each archived thread's newest message, newest first: the
-     * inbox's Archived row (issue #184) needs only the conversation count
-     * and the first few names, so it reads this one column instead of the
-     * full rows [observeArchived] loads for the Archived screen.
+     * Sender of the newest [limit] archived threads' newest messages, newest
+     * first: the inbox's Archived row (issue #184) names only the first few,
+     * so it reads this one column for a handful of rows instead of the full
+     * rows [observeArchived] loads for the Archived screen.
      */
     @Query(
         """
@@ -378,9 +378,20 @@ interface MessageDao {
         ${LatestPerThreadSql.JOIN_BY_RECEIVED}
         WHERE m.isArchived = 1
         ORDER BY m.timestamp DESC
+        LIMIT :limit
         """,
     )
-    fun observeArchivedSenders(): Flow<List<String>>
+    fun observeArchivedSenders(limit: Int): Flow<List<String>>
+
+    /** How many conversations are archived: the Archived row's count. */
+    @Query(
+        """
+        SELECT COUNT(*) FROM messages m
+        ${LatestPerThreadSql.JOIN_BY_RECEIVED}
+        WHERE m.isArchived = 1
+        """,
+    )
+    fun observeArchivedCount(): Flow<Int>
 
     /** Thread ids of the archived view, for select-all. */
     @Query(

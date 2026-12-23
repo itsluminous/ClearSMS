@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">Brak wiadomości</string>
     <string name="inbox_empty_subtitle">Przychodzące SMS-y pojawią się tutaj, automatycznie posortowane w kategorie.</string>
     <string name="inbox_empty_filtered">Nic tu nie ma dla tego filtra.</string>
+    <string name="inbox_empty_all_archived">Wszystkie rozmowy są zarchiwizowane. Pociągnij w dół, aby je pokazać.</string>
     <string name="inbox_row_actions">Akcje wiadomości</string>
     <string name="inbox_draft_preview">Szkic: %1$s</string>
     <string name="inbox_pinned">Przypięte</string>

@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">अभी कोई संदेश नहीं</string>
     <string name="inbox_empty_subtitle">आने वाले SMS यहां दिखेंगे, अपने आप श्रेणियों में व्यवस्थित।</string>
     <string name="inbox_empty_filtered">इस फ़िल्टर में कुछ नहीं है।</string>
+    <string name="inbox_empty_all_archived">सभी बातचीत संग्रहित हैं। उन्हें देखने के लिए नीचे खींचें।</string>
     <string name="inbox_row_actions">संदेश कार्रवाइयां</string>
     <string name="inbox_draft_preview">ड्राफ़्ट: %1$s</string>
     <string name="inbox_pinned">पिन किया गया</string>

@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">Aún no hay mensajes</string>
     <string name="inbox_empty_subtitle">Los SMS que reciba aparecerán aquí, organizados automáticamente por categorías.</string>
     <string name="inbox_empty_filtered">No hay nada para este filtro.</string>
+    <string name="inbox_empty_all_archived">Todas las conversaciones están archivadas. Deslice hacia abajo para verlas.</string>
     <string name="inbox_row_actions">Acciones del mensaje</string>
     <string name="inbox_draft_preview">Borrador: %1$s</string>
     <string name="inbox_pinned">Fijado</string>

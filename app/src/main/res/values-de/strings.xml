@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">Noch keine Nachrichten</string>
     <string name="inbox_empty_subtitle">Eingehende SMS erscheinen hier, automatisch in Kategorien sortiert.</string>
     <string name="inbox_empty_filtered">Für diesen Filter gibt es nichts.</string>
+    <string name="inbox_empty_all_archived">Alle Unterhaltungen sind archiviert. Nach unten ziehen, um sie anzuzeigen.</string>
     <string name="inbox_row_actions">Nachrichtenaktionen</string>
     <string name="inbox_draft_preview">Entwurf: %1$s</string>
     <string name="inbox_pinned">Angepinnt</string>

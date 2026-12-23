@@ -127,7 +127,9 @@ open class FakeMessageRepository : MessageRepository {
 
     override suspend fun archivedThreadIds(): List<Long> = archived.value.map { it.threadId }
 
-    override fun observeArchivedSenders(): Flow<List<String>> = archived.map { rows -> rows.map { it.sender } }
+    override fun observeArchivedSenders(limit: Int): Flow<List<String>> = archived.map { rows -> rows.take(limit).map { it.sender } }
+
+    override fun observeArchivedCount(): Flow<Int> = archived.map { it.size }
 
     override suspend fun markRead(
         messageId: Long,

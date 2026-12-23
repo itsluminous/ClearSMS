@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">Сообщений пока нет</string>
     <string name="inbox_empty_subtitle">Входящие SMS появятся здесь, автоматически разложенные по категориям.</string>
     <string name="inbox_empty_filtered">По этому фильтру ничего нет.</string>
+    <string name="inbox_empty_all_archived">Все переписки в архиве. Потяните вниз, чтобы показать их.</string>
     <string name="inbox_row_actions">Действия с сообщением</string>
     <string name="inbox_draft_preview">Черновик: %1$s</string>
     <string name="inbox_pinned">Закреплено</string>

@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.clearsms.R
 import app.clearsms.ui.components.AvatarDefaults
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 /**
@@ -77,28 +80,29 @@ data class ArchivedRowSummary(
         const val NAMES_SHOWN = 3
 
         /**
-         * Upper bound on senders resolved while looking for [NAMES_SHOWN]
-         * distinct names, so one sender with hundreds of archived threads
-         * never makes the summary walk the whole archive.
+         * How many of the newest archived threads are read while looking
+         * for [NAMES_SHOWN] distinct names, so one sender with hundreds of
+         * archived threads never makes the summary read the whole archive.
          */
-        private const val NAME_SCAN_LIMIT = 20
+        const val NAME_SCAN_LIMIT = 20
 
         /**
-         * The summary for [senders] (one entry per archived thread, newest
-         * first), or null when nothing is archived - the row must then not
-         * exist at all.
+         * The summary for [count] archived conversations whose newest ones
+         * came from [senders] (newest first), or null when nothing is
+         * archived - the row must then not exist at all.
          */
         fun from(
+            count: Int,
             senders: List<String>,
             nameOf: (String) -> String,
         ): ArchivedRowSummary? {
-            if (senders.isEmpty()) return null
+            if (count <= 0) return null
             val names = LinkedHashSet<String>()
             for (sender in senders.asSequence().take(NAME_SCAN_LIMIT)) {
                 if (names.size == NAMES_SHOWN) break
                 names += nameOf(sender)
             }
-            return ArchivedRowSummary(count = senders.size, newestNames = names.toList())
+            return ArchivedRowSummary(count = count, newestNames = names.toList())
         }
     }
 }
@@ -193,11 +197,15 @@ class ArchivedRevealState(
     }
 
     /**
-     * True when the OPEN row has been scrolled out of the viewport and must
-     * fold. [visibleKeys] are the list's visible item keys; an empty list
-     * means the list has not been laid out yet, which is not "out of view".
+     * True when the OPEN row has been scrolled out of view UPWARDS and must
+     * fold: the list's first visible item comes after the row's index. A row
+     * that sits below the viewport (banners filling a short window) has not
+     * been scrolled away - it is still to come.
      */
-    fun isScrolledAway(visibleKeys: List<Any>): Boolean = open && visibleKeys.isNotEmpty() && ARCHIVED_ROW_KEY !in visibleKeys
+    fun isScrolledAway(
+        firstVisibleIndex: Int,
+        rowIndex: Int,
+    ): Boolean = open && firstVisibleIndex > rowIndex
 
     /** Opens the row without a pull (the title's "Show archived" action). */
     fun reveal() {
@@ -214,13 +222,7 @@ class ArchivedRevealState(
     }
 }
 
-/**
- * Pure rule for when a downward finger delta may START the pull: only a
- * finger drag (a fling's deltas arrive as [NestedScrollSource.SideEffect]
- * and are never pulls), only while the gesture is allowed at all, only
- * with the list at its very top and the app bar fully open, and never on
- * top of a row that is already open.
- */
+/** Pure rules for whether, and when, the pull may happen. */
 object ArchivedRevealGesture {
     /**
      * Whether the pull exists at all: only with a row to reveal (the
@@ -234,28 +236,32 @@ object ArchivedRevealGesture {
         assistiveNavigation: Boolean,
     ): Boolean = rowExists && !selectionActive && !assistiveNavigation
 
-    fun startsPull(
-        availableY: Float,
-        source: NestedScrollSource,
+    /**
+     * Decided once, when the finger goes down: the gesture may become a
+     * pull only if, at that moment, the gesture is allowed, the list is at
+     * its very top, the app bar is fully open and the row is not already
+     * open. A drag that starts mid-list or under a collapsed bar scrolls
+     * the list and opens the bar exactly as before, however far it goes.
+     */
+    fun eligibleAtDown(
         gestureAllowed: Boolean,
         listAtTop: Boolean,
         barFullyOpen: Boolean,
         rowOpen: Boolean,
-    ): Boolean =
-        availableY > 0f &&
-            source == NestedScrollSource.UserInput &&
-            gestureAllowed &&
-            listAtTop &&
-            barFullyOpen &&
-            !rowOpen
+    ): Boolean = gestureAllowed && listAtTop && barFullyOpen && !rowOpen
 }
 
 /**
- * Drives [state] from the inbox's nested scroll. Installed OUTSIDE the app
- * bar's own connection, so it sees every pre-scroll before the bar does
- * (an upward drag folds a pulled row before it collapses the bar) and
- * every post-scroll after the bar (a downward drag first opens a
- * collapsed bar; only what the bar leaves over can become a pull).
+ * Drives [state] from the inbox's nested scroll, for FINGER (or stylus)
+ * drags only: the screen reports finger down and up through [onFingerDown]
+ * and [onFingersUp] from a pointer observer, so a fling's momentum (it
+ * arrives after the lift), a mouse wheel or a trackpad never pulls.
+ *
+ * Installed OUTSIDE the app bar's own connection, so it sees every
+ * pre-scroll before the bar does (an upward drag folds a pulled row before
+ * it collapses the bar) and every post-scroll after the bar (a downward
+ * drag first opens a collapsed bar; only what the bar and the list leave
+ * over can become a pull).
  */
 class ArchivedRevealConnection(
     private val state: ArchivedRevealState,
@@ -264,11 +270,44 @@ class ArchivedRevealConnection(
     private val barFullyOpen: () -> Boolean,
     private val onThresholdCrossed: () -> Unit,
 ) : NestedScrollConnection {
+    private var fingerDown = false
+
+    /** This finger gesture may become a pull (see [ArchivedRevealGesture.eligibleAtDown]). */
+    private var eligible = false
+
+    /** The lift just ended a pull: the fling that follows belongs to it, not to the list. */
+    private var swallowFling = false
+
+    /** Upward travel left over at the end of the list while the row is open. */
+    private var foldTravel = 0f
+
+    fun onFingerDown() {
+        fingerDown = true
+        swallowFling = false
+        foldTravel = 0f
+        eligible =
+            ArchivedRevealGesture.eligibleAtDown(
+                gestureAllowed = gestureAllowed(),
+                listAtTop = listAtTop(),
+                barFullyOpen = barFullyOpen(),
+                rowOpen = state.open,
+            )
+    }
+
+    fun onFingersUp() {
+        fingerDown = false
+        eligible = false
+        if (state.dragging) {
+            swallowFling = state.pullPx > 0f
+            state.release()
+        }
+    }
+
     override fun onPreScroll(
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
-        if (!state.dragging || source != NestedScrollSource.UserInput) return Offset.Zero
+        if (!fingerDown || !state.dragging || source != NestedScrollSource.UserInput) return Offset.Zero
         return when {
             // Finger moving back up: fold the pulled row first.
             available.y < 0f -> {
@@ -292,26 +331,26 @@ class ArchivedRevealConnection(
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
-        val starts =
-            ArchivedRevealGesture.startsPull(
-                availableY = available.y,
-                source = source,
-                gestureAllowed = gestureAllowed(),
-                listAtTop = listAtTop(),
-                barFullyOpen = barFullyOpen(),
-                rowOpen = state.open,
-            )
-        if (!starts) return Offset.Zero
+        if (!fingerDown || source != NestedScrollSource.UserInput) return Offset.Zero
+        if (state.open && available.y < 0f) {
+            // An upward drag the list could not take: it is at its end, so
+            // a short list can never scroll the open row out of view. Past
+            // the threshold this drag folds the row instead.
+            foldTravel -= available.y
+            if (foldTravel >= state.thresholdPx) state.fold()
+            return Offset.Zero
+        }
+        if (available.y <= 0f || !eligible || !gestureAllowed() || state.open || !listAtTop()) return Offset.Zero
         if (state.pull(available.y)) onThresholdCrossed()
         return Offset(0f, available.y)
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        if (!state.dragging) return Velocity.Zero
-        val wasPulling = state.pullPx > 0f
-        state.release()
-        // The lift ends the pull: its velocity must not also fling the list.
-        return if (wasPulling) available else Velocity.Zero
+        if (swallowFling) {
+            swallowFling = false
+            return available
+        }
+        return Velocity.Zero
     }
 }
 
@@ -327,9 +366,14 @@ object AssistiveNavigation {
         spokenOrBrailleService: Boolean,
         hardKeyboardAttached: Boolean,
         keyboardInputMode: Boolean,
+        keyFilteringService: Boolean = false,
     ): Boolean =
         touchExploration ||
             spokenOrBrailleService ||
+            // Switch and scanning services drive the phone from key events,
+            // so they ask to filter them - whoever makes them (the name
+            // match below only catches Google's own builds).
+            keyFilteringService ||
             enabledServiceIds.any(::isSwitchOrVoiceControl) ||
             hardKeyboardAttached ||
             keyboardInputMode
@@ -376,6 +420,7 @@ fun rememberAssistiveNavigationActive(): Boolean {
         spokenOrBrailleService = services.spokenOrBraille,
         hardKeyboardAttached = AssistiveNavigation.hardKeyboardAttached(LocalConfiguration.current),
         keyboardInputMode = keyboardMode,
+        keyFilteringService = services.keyFiltering,
     )
 }
 
@@ -383,6 +428,7 @@ internal data class AssistiveServices(
     val touchExploration: Boolean = false,
     val spokenOrBraille: Boolean = false,
     val ids: List<String> = emptyList(),
+    val keyFiltering: Boolean = false,
 )
 
 /** What the accessibility manager reports right now; empty when accessibility is off. */
@@ -394,16 +440,46 @@ internal fun readAssistiveServices(manager: AccessibilityManager?): AssistiveSer
         touchExploration = manager.isTouchExplorationEnabled,
         spokenOrBraille = enabled.any { it.feedbackType and spokenMask != 0 },
         ids = enabled.mapNotNull { it.id },
+        keyFiltering = enabled.any { it.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_REQUEST_FILTER_KEY_EVENTS != 0 },
     )
 }
 
-/** The LazyColumn key of the Archived row; the fold-on-scroll-away check looks for it. */
+/**
+ * Which top banners the inbox list shows, in the pinned order of
+ * [InboxBannerSlot] - the single answer the list's items and the Archived
+ * row's index are both built from, so the two cannot drift when a banner
+ * slot is added.
+ */
+object InboxBanners {
+    fun shown(
+        otp: Boolean,
+        defaultSms: Boolean,
+        contactsPermission: Boolean,
+        sorting: Boolean,
+    ): List<InboxBannerSlot> =
+        InboxBannerSlot.entries.filter { slot ->
+            when (slot) {
+                InboxBannerSlot.OTP -> otp
+                InboxBannerSlot.DEFAULT_SMS -> defaultSms
+                InboxBannerSlot.CONTACTS_PERMISSION -> contactsPermission
+                InboxBannerSlot.SORTING -> sorting
+            }
+        }
+
+    /** The Archived row comes right after the shown banners and the pill row. */
+    fun archivedRowIndex(
+        shownBanners: List<InboxBannerSlot>,
+        pillRowShown: Boolean,
+    ): Int = shownBanners.size + if (pillRowShown) 1 else 0
+}
+
+/** The LazyColumn key of the Archived row. */
 const val ARCHIVED_ROW_KEY = "archived_row"
 
 /**
  * The inbox's Archived row. Its height is [fraction] of its natural height,
- * read in the LAYOUT phase so a pull re-lays out one row per frame and never
- * recomposes the list; the row hangs from its bottom edge while it unfolds,
+ * read in the LAYOUT phase only, so a pull re-lays out this one row per
+ * frame and recomposes nothing; the row hangs from its bottom edge while it unfolds,
  * as if it were being drawn out from under the pills. [tinted] marks it
  * revealed (past the threshold, or open). It has no swipe actions: it is not
  * a conversation.
@@ -442,6 +518,10 @@ fun ArchivedInboxRow(
             modifier =
                 Modifier
                     .focusRequester(focusRequester)
+                    // The click's own focus target, made focusable in touch
+                    // mode too (a clickable is not, by default), so "Show
+                    // archived" can move focus here whatever the input.
+                    .focusProperties { canFocus = enabled }
                     .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                     // One node, read as "Archived, 12 conversations, button".
                     .clearAndSetSemantics { contentDescription = description },
@@ -483,7 +563,7 @@ fun ArchivedInboxRow(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     Text(
-                        text = summary.count.toString(),
+                        text = NumberFormat.getIntegerInstance(Locale.current.platformLocale).format(summary.count),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.defaultMinSize(minWidth = 22.dp).padding(horizontal = 8.dp, vertical = 2.dp),

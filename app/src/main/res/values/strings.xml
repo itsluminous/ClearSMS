@@ -40,6 +40,7 @@
     <string name="inbox_empty_title">No messages yet</string>
     <string name="inbox_empty_subtitle">Incoming SMS will appear here, automatically organized into categories.</string>
     <string name="inbox_empty_filtered">Nothing here for this filter.</string>
+    <string name="inbox_empty_all_archived">Every conversation is archived. Pull down to show them.</string>
     <string name="inbox_row_actions">Message actions</string>
     <string name="inbox_draft_preview">Draft: %1$s</string>
     <string name="inbox_pinned">Pinned</string>

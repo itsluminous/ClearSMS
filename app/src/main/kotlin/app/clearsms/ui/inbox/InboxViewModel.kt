@@ -408,8 +408,9 @@ class InboxViewModel
         /**
          * The Archived row's count and newest names (issue #184). With the
          * Settings switch off the archive is not even queried, so the row and
-         * its gesture cost nothing; with it on, one sender column per archived
-         * thread is read - never the full rows the Archived screen loads.
+         * its gesture cost nothing; with it on, a count and the sender column
+         * of the newest few archived threads are read - never the full rows
+         * the Archived screen loads.
          */
         private val archivedRow: Flow<ArchivedRowSummary?> =
             settings.archivedInboxRow
@@ -418,8 +419,12 @@ class InboxViewModel
                     if (!enabled) {
                         flowOf(null)
                     } else {
-                        combine(messageRepository.observeArchivedSenders(), contactsVersion) { senders, _ ->
-                            ArchivedRowSummary.from(senders) { resolveDisplay(it).name }
+                        combine(
+                            messageRepository.observeArchivedCount(),
+                            messageRepository.observeArchivedSenders(ArchivedRowSummary.NAME_SCAN_LIMIT),
+                            contactsVersion,
+                        ) { count, senders, _ ->
+                            ArchivedRowSummary.from(count, senders) { resolveDisplay(it).name }
                         }
                     }
                 }.distinctUntilChanged()

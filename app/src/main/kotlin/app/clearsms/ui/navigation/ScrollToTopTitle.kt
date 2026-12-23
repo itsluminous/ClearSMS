@@ -206,3 +206,18 @@ suspend fun scrollToTopShowing(
     withFrameNanos { }
     if (!isVisible()) listState.animateScrollToItem(index)
 }
+
+/**
+ * Scrolls the item at [index] (identified by [key]) into view when it is
+ * not fully on screen - the inbox uses it when a pull opens the Archived row
+ * below the fold of a short window. Lives here with the other list scrolls
+ * the tabs share, so no tab grows its own.
+ */
+suspend fun LazyListState.bringItemIntoView(
+    index: Int,
+    key: Any,
+) {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.key == key }
+    if (item == null || item.offset + item.size > info.viewportEndOffset) animateScrollToItem(index)
+}

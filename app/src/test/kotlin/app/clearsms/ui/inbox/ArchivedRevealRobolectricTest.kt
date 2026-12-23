@@ -80,6 +80,9 @@ class AssistiveNavigationTest {
         assertThat(active(ids = listOf("com.google.android.apps.accessibility.voiceaccess/.JustSpeakService"))).isTrue()
         assertThat(active(keyboard = true)).isTrue()
         assertThat(active(keyMode = true)).isTrue()
+        // Any switch or scanning service that filters key events, whoever makes it.
+        assertThat(AssistiveNavigation.isActive(false, listOf("com.vendor.switch/.Svc"), false, false, false, keyFilteringService = true))
+            .isTrue()
     }
 
     @Test
@@ -212,6 +215,22 @@ class InboxArchivedRowStateTest {
         }
 
     @Test
+    fun `with every conversation archived the row still exists`() =
+        runTest(dispatcher) {
+            repository.inbox.value = emptyList()
+            repository.archived.value = listOf(archived(2, "MYNTRA"), archived(1, "ZOMATO"))
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            // The screen keeps the list (and the row) whenever this is non-null.
+            assertThat(
+                vm.uiState.value.archivedRow
+                    ?.count,
+            ).isEqualTo(2)
+        }
+
+    @Test
     fun `with nothing archived the row does not exist`() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -289,6 +308,8 @@ class ArchivedRevealContractTest {
     fun `the title offers Show archived, and only the inbox passes extra actions`() {
         val screen = source("ui/inbox/InboxScreen.kt")
         assertThat(screen).contains("stringResource(R.string.action_show_archived)")
+        // An empty inbox with an archive keeps the list, so the row and the pull stay.
+        assertThat(screen).contains("emptyLoaded && state.filter == InboxFilterState() && archivedRow == null")
         assertThat(screen).contains("accessibilityActions =")
         assertThat(source("ui/finance/FinanceScreen.kt")).doesNotContain("accessibilityActions")
         assertThat(source("ui/alerts/AlertsScreen.kt")).doesNotContain("accessibilityActions")

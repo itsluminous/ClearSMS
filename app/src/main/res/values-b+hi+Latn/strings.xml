@@ -41,6 +41,7 @@
     <string name="inbox_empty_title">Abhi koi message nahi hai</string>
     <string name="inbox_empty_subtitle">Aane wale SMS yahan dikhenge, apne aap categories me sort hoke.</string>
     <string name="inbox_empty_filtered">Is filter me kuch nahi hai.</string>
+    <string name="inbox_empty_all_archived">Saari conversations archived hain. Dekhne ke liye neeche kheenchein.</string>
     <string name="inbox_row_actions">Message actions</string>
     <string name="inbox_draft_preview">Draft: %1$s</string>
     <string name="inbox_pinned">Pinned</string>

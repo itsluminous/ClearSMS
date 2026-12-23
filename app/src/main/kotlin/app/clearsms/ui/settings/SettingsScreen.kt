@@ -66,6 +66,8 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -2063,7 +2065,16 @@ private fun NavigableToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onToggle) },
+        // The switch is its own focusable node (the row's tap navigates), so
+        // it carries the row's title: TalkBack reads "Recycle bin, switch,
+        // on" instead of an unnamed "switch, on".
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onToggle,
+                modifier = Modifier.semantics { contentDescription = title },
+            )
+        },
     )
 }
 
