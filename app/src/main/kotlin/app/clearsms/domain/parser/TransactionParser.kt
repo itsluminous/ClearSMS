@@ -549,18 +549,7 @@ class TransactionParser(
         // so the reference-noise cleanup below must not reject it.
         val trimmed = raw.trim()
         if (UpiHandles.isPayeeHandle(trimmed)) return trimmed
-        var descriptor = LEADING_REFERENCE_REGEX.replace(trimmed, "").trim()
-        descriptor =
-            TRAILING_MONTH_YEAR_REGEX
-                .replace(descriptor, "")
-                .trim()
-                .trimEnd('-', ',', ':', ';')
-                .trim()
-        if (descriptor.length < 2 || !descriptor.first().isLetter()) return null
-        // A leftover long digit run means the field was a reference, not a
-        // description - never surface that as a title.
-        if (LONG_DIGIT_RUN_REGEX.containsMatchIn(descriptor)) return null
-        return descriptor
+        return MerchantDescriptor.clean(trimmed)
     }
 
     /**
@@ -948,16 +937,6 @@ class TransactionParser(
             Regex("(?i)\\bfrom\\s+(?!your\\b)(?:a/c|a\\\\c|acct|account)\\s*(?:no\\.?)?\\s*([Xx*]*\\d{3,4})(?!\\d)")
 
         // endregion
-
-        /** Leading masked reference in an Info narration ("XXXXXXXXXX6894- "). */
-        val LEADING_REFERENCE_REGEX = Regex("^[Xx*]*\\d+\\s*-\\s*")
-
-        /** Trailing "-Jul 2026" style period suffix on an Info descriptor. */
-        val TRAILING_MONTH_YEAR_REGEX =
-            Regex("(?i)[-\\s]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]{0,6}\\.?\\s*\\d{2,4}\\s*$")
-
-        /** Digit runs long enough to be a reference, not a description. */
-        val LONG_DIGIT_RUN_REGEX = Regex("\\d{5,}")
 
         /**
          * The body reads as a CREDIT CARD: "credit card", or a "card" token

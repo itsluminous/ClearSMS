@@ -78,11 +78,31 @@ class MerchantNormalizationTest {
     fun `a narration word glued on after the handle is not part of it`() {
         assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.Ref")).isNull()
         assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.AvlBal")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.Ref512345678905")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.RefNo")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.RRN")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("shop@okaxis.online")).isEqualTo("shop@okaxis.online")
         assertThat(parser.normalizeMerchantCandidate("shop.demo@upi.example")).isEqualTo("shop.demo@upi.example")
     }
 
     @Test
     fun `account-number handles are not surfaced as titles`() {
         assertThat(parser.normalizeMerchantCandidate("123456789012@BARB0DEMO01.ifsc.npci")).isNull()
+    }
+
+    @Test
+    fun `rail-led handles are rejected even without a long reference`() {
+        assertThat(parser.normalizeMerchantCandidate("UPI-9123456789@ybl")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("IMPS_9123456789@ybl")).isNull()
+    }
+
+    @Test
+    fun `digit-bearing handle detection follows the generic cleanup exactly`() {
+        assertThat(UpiHandles.isDigitBearingPayeeHandle("9123456789@ybl")).isTrue()
+        assertThat(UpiHandles.isDigitBearingPayeeHandle("gpay-11223344556@okbizaxis")).isTrue()
+        // The generic cleanup strips "12-" and keeps "shop@ybl": that title
+        // existed before, so it is not treated as new.
+        assertThat(UpiHandles.isDigitBearingPayeeHandle("12-shop@ybl")).isFalse()
+        assertThat(UpiHandles.isDigitBearingPayeeHandle("shopkeeper.demo@ptys")).isFalse()
     }
 }

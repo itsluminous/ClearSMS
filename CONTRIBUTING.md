@@ -114,7 +114,7 @@ no annotations:
 |---|---|
 | `amount`, `balance`, `available_limit`, `total_due`, `min_due`, `total_limit` | `amount` - a written figure read under the message's currency convention: `1,23,456.78` (INR), `1.000` = one thousand for CLP, `1.000,50` for EUR. The currency comes from the marker in the message (`Rs`/`INR`/`₹`, an ISO code, `$`, `€`...), else the SIM/locale or the Settings override - see `AmountParser` / `CurrencyDetector` |
 | `due_date` | `date` - `DD-MM-YY(YY)`, `DD-MMM-YY(YY)` or `YYYY-MM-DD` |
-| `merchant` | `merchant` - cleaned of reference digits and trailing month/year noise; a capture that is exactly a payee UPI handle (`9123456789@ybl`, `gpay-1234567890@okaxis`) is kept verbatim, digits included. A handle-shaped reference is still dropped: a 12+ digit run followed by a separator (`UPI-519876543210-...`), a long hex mandate number, an account handle (`...@<ifsc>.ifsc.npci`), or a narration word glued on after a period (`...@ybl.Ref`) |
+| `merchant` | `merchant` - cleaned of reference digits and trailing month/year noise; a capture that is exactly a payee UPI handle (`9123456789@ybl`, `gpay-1234567890@okaxis`) is kept verbatim, digits included. A handle-shaped reference is still dropped: a 12+ digit run followed by a separator (`UPI-519876543210-...`), a long hex mandate number, an account handle (`...@<ifsc>.ifsc.npci`), a rail code in front (`UPI-...@ybl`), and a dotted label that holds a digit or is a narration word (`...@ybl.Ref`, `...@ybl.Ref5123`, `...@ybl.RRN`) is not part of the handle |
 | `type` | `transaction_type` - `debit` or `credit` |
 | anything else | `text` - kept verbatim |
 

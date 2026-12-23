@@ -245,4 +245,42 @@ class BobUpiDrCrIngestionTest {
             assertThat(rows[0].balance).isEqualTo(12345.67)
             assertThat(rows[1].balance).isNull()
         }
+
+    @Test
+    fun `bob upi credit without spaces after the periods keeps only the payer handle`() =
+        runBlocking {
+            repository.insertIncoming(
+                "VK-BOBSMS-S",
+                "Rs.250.00 Cr. to A/C XXXXXX4421 and Dr. from 9876543210@ybl.Ref:512345678902." +
+                    "AvlBal:Rs1484.56(2026:11:12 09:01:02). Not you? Call 18005700/5000-BOB",
+                6_000L,
+            )
+            val tx = db.transactionDao().getAll().single()
+            assertThat(tx.type).isEqualTo(TransactionType.CREDIT)
+            assertThat(tx.merchantName).isEqualTo("9876543210@ybl")
+            assertThat(tx.balance).isEqualTo(1484.56)
+        }
+
+    @Test
+    fun `bob credit reads avlbl amt and never takes a date as the balance`() =
+        runBlocking {
+            repository.insertIncoming(
+                "VK-BOBSMS-S",
+                "Rs.40.00 credited to A/C xxxx4421 on 11-11-26 10:00:00 from A/C xxxx9030. " +
+                    "IMPS Ref 512345678930. Avlbl Amt: Rs 500.00.-BOB",
+                7_000L,
+            )
+            repository.insertIncoming(
+                "VK-BOBSMS-S",
+                "Rs.45.00 credited to A/C xxxx4421 on 12-11-26 10:00:00 from A/C xxxx9030. " +
+                    "IMPS Ref 512345678931. Avlbl Bal as on 12-11-26 Rs 600.-BOB",
+                300_000_000L,
+            )
+            val rows = db.transactionDao().getAll().sortedBy { it.timestamp }
+            assertThat(rows.map { it.amount }).containsExactly(40.0, 45.0).inOrder()
+            assertThat(rows[0].balance).isEqualTo(500.0)
+            // The parser's own balance phrase may read "Bal as on ... Rs 600";
+            // the date must never become the balance.
+            assertThat(rows[1].balance).isAnyOf(null, 600.0)
+        }
 }

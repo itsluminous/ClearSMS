@@ -89,7 +89,7 @@ object TransactionDeduplication {
 
             // A digit-bearing UPI handle ("9123456789@ybl") titled no row
             // before the merchant cleanup learned to keep handles, so it is
-            // blank here too: those rows dedup exactly as they did.
+            // blank here too, and in [richness] and the merged title.
             UpiHandles.isDigitBearingPayeeHandle(trimmed) -> ""
 
             else -> trimmed
@@ -194,7 +194,7 @@ object TransactionDeduplication {
         loser: TransactionEntity,
     ): TransactionEntity =
         winner.copy(
-            merchantName = winner.merchantName?.takeIf { it.isNotBlank() } ?: loser.merchantName,
+            merchantName = mergedMerchant(winner, loser),
             referenceNumber =
                 winner.referenceNumber?.takeIf { normalizedReference(it) != null }
                     ?: loser.referenceNumber?.takeIf { normalizedReference(it) != null }
@@ -252,7 +252,7 @@ object TransactionDeduplication {
         val keep = if (richness(b) > richness(a)) b else a
         val drop = if (keep === a) b else a
         return keep.copy(
-            merchantName = keep.merchantName?.takeIf { it.isNotBlank() } ?: drop.merchantName,
+            merchantName = mergedMerchant(keep, drop),
             bankName = keep.bankName.ifEmpty { drop.bankName },
             accountId = keep.accountId ?: drop.accountId,
             balance = keep.balance ?: drop.balance,
@@ -269,10 +269,31 @@ object TransactionDeduplication {
     private fun richness(t: TransactionEntity): Int {
         var score = 0
         if (normalizedReference(t.referenceNumber) != null) score += 8
-        if (!t.merchantName.isNullOrBlank()) score += 4
+        if (!t.merchantName.isNullOrBlank() && !UpiHandles.isDigitBearingPayeeHandle(t.merchantName.trim())) score += 4
         if (t.bankName.isNotEmpty()) score += 2
         if (t.balance != null) score += 1
         return score
+    }
+
+    /**
+     * Title of a collapsed pair: the kept row's merchant, unless only the
+     * other row names the payee readably. A digit-bearing UPI handle gave no
+     * title before handles were kept, so it yields to the other row's name,
+     * exactly as the blank title it replaces did.
+     */
+    private fun mergedMerchant(
+        keep: TransactionEntity,
+        drop: TransactionEntity,
+    ): String? {
+        val keepName = keep.merchantName?.takeIf { it.isNotBlank() }
+        val dropName = drop.merchantName?.takeIf { it.isNotBlank() }
+        val keepIsBareHandle = keepName != null && UpiHandles.isDigitBearingPayeeHandle(keepName.trim())
+        val dropIsBareHandle = dropName != null && UpiHandles.isDigitBearingPayeeHandle(dropName.trim())
+        return when {
+            keepName == null -> dropName
+            keepIsBareHandle && dropName != null && !dropIsBareHandle -> dropName
+            else -> keepName
+        }
     }
 
     /** User notes are never dropped: keep one, or join two distinct ones. */

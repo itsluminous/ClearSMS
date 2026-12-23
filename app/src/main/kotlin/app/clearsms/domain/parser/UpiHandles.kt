@@ -13,43 +13,46 @@ object UpiHandles {
     /**
      * "<name>@<psp>": a name of letters, digits, dots, hyphens or
      * underscores, then a PSP handle that starts with a letter. An optional
-     * dotted suffix covers "@upi.example" forms, but a narration word glued
-     * on after a period ("@ybl.Ref", "@ybl.AvlBal") is never a PSP label.
+     * dotted suffix covers "@upi.example" forms. A dotted label never carries
+     * a digit and is never a narration word glued on after a period
+     * ("@ybl.Ref", "@ybl.Ref512345678905", "@ybl.RRN"), so such text is not
+     * part of the handle.
      */
     private val HANDLE_REGEX =
         Regex(
             "[A-Za-z0-9][A-Za-z0-9._-]{0,59}@[A-Za-z][A-Za-z0-9-]{0,29}" +
-                "(?:\\.(?!(?i:ref|avl|avbl|avlbl|avlbal|bal|txn|utr|upi|not|info|on)\\b)[A-Za-z0-9-]{1,30}){0,3}",
+                "(?:\\.(?!(?i:$NARRATION_WORDS)(?![A-Za-z]))(?![A-Za-z-]*\\d)[A-Za-z0-9-]{1,30}){0,3}",
         )
 
     /**
-     * A handle name that carries a reference rather than a payee: a 12+
-     * digit run followed by a separator ("519876543210-..."), or a long hex
-     * token such as a UPI mandate number.
+     * A handle name that carries a reference or a payment rail rather than
+     * a payee: a 12+ digit run followed by a separator ("519876543210-..."),
+     * a long hex token such as a UPI mandate number, or a leading rail code
+     * ("UPI-...", "IMPS_...").
      */
-    private val REFERENCE_IN_NAME_REGEX = Regex("\\d{12,}[-/_.]|^[0-9A-Fa-f]{20,}$")
-
-    /** Digit runs the generic merchant cleanup reads as a reference. */
-    private val LONG_DIGIT_RUN_REGEX = Regex("\\d{5,}")
+    private val NON_PAYEE_NAME_REGEX =
+        Regex("\\d{12,}[-_.]|^[0-9A-Fa-f]{20,}$|^(?i:upi|imps|neft|rtgs|nach|ach|ecs|tpt|p2a|p2m)[-_.]")
 
     /**
      * Whether [candidate] is exactly the UPI handle of a payee: a whole
-     * handle whose name part is not a reference, and not an account-number
-     * handle ("<account>@<ifsc>.ifsc.npci"), which would surface a full
-     * unmasked account number.
+     * handle whose name part is not a reference or rail code, and not an
+     * account-number handle ("<account>@<ifsc>.ifsc.npci"), which would
+     * surface a full unmasked account number.
      */
     fun isPayeeHandle(candidate: String): Boolean {
         if (!HANDLE_REGEX.matches(candidate)) return false
         if (candidate.contains(".ifsc.", ignoreCase = true)) return false
-        return !REFERENCE_IN_NAME_REGEX.containsMatchIn(candidate.substringBefore('@'))
+        return !NON_PAYEE_NAME_REGEX.containsMatchIn(candidate.substringBefore('@'))
     }
 
     /**
-     * A payee handle that the generic merchant cleanup would reject: it
-     * starts with a digit or holds a run of 5+ digits. Rows titled by such a
-     * handle carried NO merchant before handles were kept.
+     * A payee handle that the generic cleanup ([MerchantDescriptor.clean])
+     * rejects. Rows titled by such a handle carried NO merchant before the
+     * handle rule existed, so dedup treats the title as blank.
      */
-    fun isDigitBearingPayeeHandle(candidate: String): Boolean =
-        isPayeeHandle(candidate) &&
-            (!candidate.first().isLetter() || LONG_DIGIT_RUN_REGEX.containsMatchIn(candidate))
+    fun isDigitBearingPayeeHandle(candidate: String): Boolean = isPayeeHandle(candidate) && MerchantDescriptor.clean(candidate) == null
 }
+
+/** Narration words BOB and other banks glue onto a handle with a period. */
+private const val NARRATION_WORDS =
+    "ref|refno|avl|avbl|avlbl|avlbal|avail|bal|txn|utr|rrn|upi|not|info|on|dt|date"
