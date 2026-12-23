@@ -5,7 +5,7 @@ package app.clearsms.domain.parser
  * UPI handle rule: a leading masked reference and a trailing month-year are
  * stripped, and what is left must start with a letter and hold no run of 5+
  * digits (a reference, not a description). [TransactionParser.normalizeMerchantCandidate]
- * applies the handle rule first, then this.
+ * applies the handle rule first and falls back to this.
  */
 object MerchantDescriptor {
     /** Leading masked reference in an Info narration ("XXXXXXXXXX6894- "). */

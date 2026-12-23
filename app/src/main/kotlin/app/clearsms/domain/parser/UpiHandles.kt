@@ -6,8 +6,9 @@ package app.clearsms.domain.parser
  * handle's digits ARE the name: a phone-number VPA ("9123456789@ybl"), a
  * merchant QR ("gpay-11223344556@okbizaxis"), a gateway handle
  * ("shop123456.rzp-AbCdEf123GhIjK@rxairtel"). The generic merchant cleanup
- * in [TransactionParser.normalizeMerchantCandidate] treats such digits as
- * reference noise, so it consults [isPayeeHandle] first.
+ * ([MerchantDescriptor.clean]) treats such digits as reference noise, so
+ * [TransactionParser.normalizeMerchantCandidate] consults [isPayeeHandle]
+ * first and falls back to that cleanup.
  */
 object UpiHandles {
     /**
@@ -28,10 +29,20 @@ object UpiHandles {
      * A handle name that carries a reference or a payment rail rather than
      * a payee: a 12+ digit run followed by a separator ("519876543210-..."),
      * a long hex token such as a UPI mandate number, or a leading rail code
-     * ("UPI-...", "IMPS_...").
+     * followed by digits ("UPI-9123...", "IMPS_9123..."). "ACH" and "ECS"
+     * are left out: they also start real names ("ach.verma@okaxis").
      */
     private val NON_PAYEE_NAME_REGEX =
-        Regex("\\d{12,}[-_.]|^[0-9A-Fa-f]{20,}$|^(?i:upi|imps|neft|rtgs|nach|ach|ecs|tpt|p2a|p2m)[-_.]")
+        Regex("\\d{12,}[-_.]|^[0-9A-Fa-f]{20,}$|^(?i:upi|imps|neft|rtgs|nach|tpt|p2a|p2m)[-_.](?=\\d)")
+
+    /** A masked reference glued in front of a handle ("XXXXXXXXXX6894-"). */
+    private val MASKED_LEADING_REFERENCE_REGEX = Regex("^[Xx*]+\\d+\\s*-\\s*")
+
+    /**
+     * [candidate] without a masked leading reference. Mask characters are
+     * required, so a hyphenated phone handle ("98765-43210@ybl") is kept.
+     */
+    fun stripMaskedReference(candidate: String): String = MASKED_LEADING_REFERENCE_REGEX.replace(candidate, "")
 
     /**
      * Whether [candidate] is exactly the UPI handle of a payee: a whole
@@ -53,6 +64,9 @@ object UpiHandles {
     fun isDigitBearingPayeeHandle(candidate: String): Boolean = isPayeeHandle(candidate) && MerchantDescriptor.clean(candidate) == null
 }
 
-/** Narration words BOB and other banks glue onto a handle with a period. */
-private const val NARRATION_WORDS =
-    "ref|refno|avl|avbl|avlbl|avlbal|avail|bal|txn|utr|rrn|upi|not|info|on|dt|date"
+/**
+ * Narration words BOB and other banks glue onto a handle with a period. The
+ * BOB UPI rules carry the same list (a unit test keeps them identical).
+ */
+internal const val NARRATION_WORDS =
+    "ref|refno|avl|avbl|avlbl|avlbal|avail|available|bal|balance|txn|utr|rrn|upi|imps|neft|rs|inr|not|info|on|dt|date"

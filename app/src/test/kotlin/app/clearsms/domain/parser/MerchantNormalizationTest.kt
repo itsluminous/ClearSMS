@@ -100,9 +100,41 @@ class MerchantNormalizationTest {
     fun `digit-bearing handle detection follows the generic cleanup exactly`() {
         assertThat(UpiHandles.isDigitBearingPayeeHandle("9123456789@ybl")).isTrue()
         assertThat(UpiHandles.isDigitBearingPayeeHandle("gpay-11223344556@okbizaxis")).isTrue()
-        // The generic cleanup strips "12-" and keeps "shop@ybl": that title
-        // existed before, so it is not treated as new.
+        // "12-shop@ybl" is kept as typed, and the generic cleanup would also
+        // have produced a title ("shop@ybl"), so it is not a new title.
         assertThat(UpiHandles.isDigitBearingPayeeHandle("12-shop@ybl")).isFalse()
         assertThat(UpiHandles.isDigitBearingPayeeHandle("shopkeeper.demo@ptys")).isFalse()
+    }
+
+    @Test
+    fun `a masked reference in front of a handle is stripped`() {
+        assertThat(parser.normalizeMerchantCandidate("XXXXXXXXXX6894-shop@ybl")).isEqualTo("shop@ybl")
+        assertThat(parser.normalizeMerchantCandidate("XXXXXXXXXX6894-9123456789@ybl")).isEqualTo("9123456789@ybl")
+        assertThat(parser.normalizeMerchantCandidate("98765-43210@ybl")).isEqualTo("98765-43210@ybl")
+    }
+
+    @Test
+    fun `a name that starts like a rail code is still a handle`() {
+        assertThat(parser.normalizeMerchantCandidate("ach.98765@ybl")).isEqualTo("ach.98765@ybl")
+    }
+
+    @Test
+    fun `glued balance words are not part of the handle`() {
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.Balance")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.Rs")).isNull()
+    }
+
+    @Test
+    fun `the bob upi rules glue-word list matches the shared list`() {
+        val file =
+            listOf(java.io.File("../rules/india/banks/bob.json"), java.io.File("rules/india/banks/bob.json"))
+                .first { it.exists() }
+        val lists =
+            Regex("\\(\\?!\\(\\?:([a-z|]+)\\)\\(\\?!\\[a-z]\\)\\)")
+                .findAll(file.readText())
+                .map { it.groupValues[1] }
+                .toList()
+        assertThat(lists).hasSize(2)
+        lists.forEach { assertThat(it).isEqualTo(NARRATION_WORDS) }
     }
 }

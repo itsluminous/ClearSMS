@@ -547,8 +547,11 @@ class TransactionParser(
         // A whole UPI handle ("9123456789@ybl", "gpay-11223344556@okbizaxis")
         // is an identifier, not narration: its digits are the payee's name,
         // so the reference-noise cleanup below must not reject it.
+        // A masked reference glued on in front ("XXXXXXXXXX6894-shop@ybl") is
+        // stripped first, as the generic cleanup would have done.
         val trimmed = raw.trim()
-        if (UpiHandles.isPayeeHandle(trimmed)) return trimmed
+        val unmasked = UpiHandles.stripMaskedReference(trimmed)
+        if (UpiHandles.isPayeeHandle(unmasked)) return unmasked
         return MerchantDescriptor.clean(trimmed)
     }
 

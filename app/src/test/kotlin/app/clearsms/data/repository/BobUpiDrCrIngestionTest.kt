@@ -279,8 +279,27 @@ class BobUpiDrCrIngestionTest {
             val rows = db.transactionDao().getAll().sortedBy { it.timestamp }
             assertThat(rows.map { it.amount }).containsExactly(40.0, 45.0).inOrder()
             assertThat(rows[0].balance).isEqualTo(500.0)
-            // The parser's own balance phrase may read "Bal as on ... Rs 600";
-            // the date must never become the balance.
-            assertThat(rows[1].balance).isAnyOf(null, 600.0)
+            // Neither the rule's Avlbl clause nor a parser balance phrase reads
+            // "Avlbl Bal as on <date> Rs 600", so no balance is recorded - and
+            // never the date.
+            assertThat(rows[1].balance).isNull()
+        }
+
+    @Test
+    fun `bob upi rule stops the payee at glued narration without a colon`() =
+        runBlocking {
+            listOf(
+                "Rs.310.00 Dr. from A/C XXXXXX4421 and Cr. to 9123456789@ybl.Ref512345678905.AvlBal:Rs4191.23",
+                "Rs.320.00 Dr. from A/C XXXXXX4421 and Cr. to 9123456789@ybl.RRN:512345678906. AvlBal:Rs3871.23",
+            ).forEachIndexed { index, body ->
+                repository.insertIncoming(
+                    "VK-BOBSMS-S",
+                    "$body(2026:11:08 09:47:06). Not you? Call 18005700/5000-BOB",
+                    400_000_000L * (index + 1),
+                )
+            }
+            val rows = db.transactionDao().getAll().sortedBy { it.timestamp }
+            assertThat(rows.map { it.merchantName }).containsExactly("9123456789@ybl", "9123456789@ybl")
+            assertThat(rows.map { it.balance }).containsExactly(4191.23, 3871.23).inOrder()
         }
 }
