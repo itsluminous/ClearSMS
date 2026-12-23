@@ -30,6 +30,7 @@ import app.clearsms.domain.model.sortTimestamp
 import app.clearsms.notification.MutedSenderGate
 import app.clearsms.sms.ContactsSource
 import app.clearsms.ui.common.RelativeTime
+import app.clearsms.ui.common.UndoNotices
 import app.clearsms.ui.common.UndoUiEvent
 import app.clearsms.ui.common.displayLocaleChanges
 import app.clearsms.ui.components.BrandGlyph
@@ -218,6 +219,7 @@ class InboxViewModel
         @ApplicationContext private val context: Context,
         private val messageRepository: MessageRepository,
         private val undoManager: UndoManager,
+        undoNotices: UndoNotices,
         private val senderBlocker: SenderBlocker,
         private val senderMuter: SenderMuter,
         private val senderIdLookup: SenderIdLookup,
@@ -247,7 +249,14 @@ class InboxViewModel
 
         /** One-shot undo snackbar requests (delete/archive just staged). */
         private val undoEvents = Channel<UndoUiEvent>(Channel.BUFFERED)
-        val undoEventFlow: Flow<UndoUiEvent> = undoEvents.receiveAsFlow()
+
+        /**
+         * This screen's own undo requests plus the ones another screen hands
+         * over: a conversation deleted from its overflow menu closes and its
+         * Undo shows here (issue #184). Collected only while the inbox is
+         * composed, so a notice is taken by the inbox the user actually sees.
+         */
+        val undoEventFlow: Flow<UndoUiEvent> = merge(undoEvents.receiveAsFlow(), undoNotices.events)
 
         /** One-shot mute/unmute confirmations (the change must be visible, not just silent). */
         private val muteEvents = Channel<MuteUiEvent>(Channel.BUFFERED)

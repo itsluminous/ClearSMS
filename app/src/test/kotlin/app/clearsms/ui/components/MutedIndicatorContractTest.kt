@@ -180,22 +180,30 @@ class MutedIndicatorContractTest {
                 .findAll(menu)
                 .map { it.groupValues[1] }
                 .toList()
-        // Order: the state toggle first (its position is unchanged), the
-        // rarely used Change category last - as "Always sort as…" is last in
-        // the inbox selection overflow.
-        assertThat(items).containsExactly("action_unmute_sender", "action_change_category").inOrder()
+        // Order: the state toggle first (its position is unchanged), then
+        // the rarely used Change category - as "Always sort as…" is last in
+        // the inbox selection overflow - and the destructive Delete
+        // conversation (issue #184) at the very end.
+        assertThat(items)
+            .containsExactly("action_unmute_sender", "action_change_category", "action_delete_conversation")
+            .inOrder()
         assertThat(menu).contains("text = { Text(stringResource(R.string.action_change_category)) },")
         // Same entry point as before: it flips the flag that shows the ONE
         // shared SenderRuleDialog, no second dialog or save path.
         assertThat(menu).contains("changeCategoryOpen = true")
         assertThat(conversation.split("changeCategoryOpen = true").size - 1).isEqualTo(1)
         assertThat(conversation).contains("if (changeCategoryOpen && state.address.isNotBlank()) {\n        SenderRuleDialog(")
-        // Same gate as the icon had: the whole overflow (button + menu) sits
-        // under the address check, so a blank-address thread renders neither
-        // an empty menu nor a dangling More button.
-        val gate = actions.substring(actions.indexOf("if (state.address.isNotBlank()) {"))
-        assertThat(gate.indexOf("label = stringResource(R.string.action_more_options),")).isGreaterThan(-1)
-        assertThat(gate.indexOf("R.string.action_change_category")).isGreaterThan(gate.indexOf("DropdownMenu(expanded = menuOpen"))
+        // Same gate as the icon had: the sender entries (Mute and Change
+        // category) sit under the address check. Delete conversation needs
+        // only the thread, so it sits outside the gate - which is also why
+        // the More button is never left over an empty menu.
+        val gateStart = menu.indexOf("if (state.address.isNotBlank()) {")
+        assertThat(gateStart).isGreaterThan(-1)
+        assertThat(menu.indexOf("R.string.action_mute_sender")).isGreaterThan(gateStart)
+        assertThat(menu.indexOf("R.string.action_change_category")).isGreaterThan(gateStart)
+        val gateEnd = menu.indexOf("HorizontalDivider()\n                            }")
+        assertThat(gateEnd).isGreaterThan(menu.indexOf("R.string.action_change_category"))
+        assertThat(menu.indexOf("R.string.action_delete_conversation")).isGreaterThan(gateEnd)
         // The label string itself is unchanged user-visible text.
         val strings = DefaultStrings.ui
         assertThat(strings).contains("<string name=\"action_change_category\">Change category</string>")

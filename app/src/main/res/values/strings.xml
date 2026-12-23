@@ -25,6 +25,8 @@
     <string name="mute_applied">Muted. Messages still arrive here, but nothing will notify - OTPs included. Scam warnings still show.</string>
     <string name="mute_removed">Unmuted. Notifications are back on for this sender.</string>
     <string name="action_change_category">Change category</string>
+    <!-- Conversation screen overflow entry (issue #184): deletes the whole open conversation, with the inbox's confirmation and Undo. -->
+    <string name="action_delete_conversation">Delete conversation</string>
     <!-- Inbox selection overflow entry for the one-step sender rule; reads like the dialog it opens (sender_rule_title). -->
     <string name="action_always_sort_as">Always sort as…</string>
     <string name="action_copy_message">Copy message</string>

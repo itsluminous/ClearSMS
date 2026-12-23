@@ -45,6 +45,7 @@ import app.clearsms.testing.ViewModelDatabaseFixture
 import app.clearsms.ui.common.ComposerHandOffs
 import app.clearsms.ui.common.ScheduleTipGate
 import app.clearsms.ui.common.UiPrefs
+import app.clearsms.ui.common.UndoNotices
 import app.clearsms.work.MessageScheduler
 import app.clearsms.work.ScheduledSendAlarms
 import com.google.common.truth.Truth.assertThat
@@ -218,6 +219,7 @@ class ConversationViewModelScheduleTest {
                 savedStateHandle = SavedStateHandle(mapOf("threadId" to THREAD_ID)),
                 messageRepository = repository,
                 undoManager = UndoManager(repository, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), { true }),
+                undoNotices = UndoNotices(),
                 senderIdLookup = SenderIdLookup { null },
                 contactsSource = ContactsSource(context),
                 smsSender = smsSender,

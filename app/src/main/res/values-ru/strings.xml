@@ -22,6 +22,7 @@
     <string name="mute_applied">Звук отключён. Сообщения по-прежнему приходят сюда, но уведомлений не будет - в том числе для OTP. Предупреждения о мошенничестве показываются.</string>
     <string name="mute_removed">Звук включён. Уведомления от этого отправителя снова приходят.</string>
     <string name="action_change_category">Изменить категорию</string>
+    <string name="action_delete_conversation">Удалить переписку</string>
     <string name="action_always_sort_as">Всегда относить к…</string>
     <string name="action_copy_message">Копировать сообщение</string>
     <string name="action_copy_selected_text">Копировать выделенный текст</string>

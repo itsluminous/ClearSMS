@@ -22,6 +22,7 @@
     <string name="mute_applied">Silenciado. Los mensajes siguen llegando aquí, pero nada notificará, ni siquiera los OTP. Los avisos de fraude sí se muestran.</string>
     <string name="mute_removed">Silencio desactivado. Las notificaciones de este remitente están activadas de nuevo.</string>
     <string name="action_change_category">Cambiar categoría</string>
+    <string name="action_delete_conversation">Eliminar conversación</string>
     <string name="action_always_sort_as">Clasificar siempre como…</string>
     <string name="action_copy_message">Copiar mensaje</string>
     <string name="action_copy_selected_text">Copiar texto seleccionado</string>

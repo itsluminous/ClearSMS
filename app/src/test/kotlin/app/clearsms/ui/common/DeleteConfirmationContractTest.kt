@@ -58,13 +58,19 @@ class DeleteConfirmationContractTest {
     @Test
     fun `each screen picks the target that matches what its ViewModel deletes`() {
         // Inbox and Archived stage whole threads (stageDeleteThreads);
-        // Conversation stages individual messages (stageDeleteMessages).
+        // Conversation's selection stages individual messages
+        // (stageDeleteMessages).
         assertThat(source("ui/inbox/InboxScreen.kt")).contains("DeleteConfirmationText.Target.CONVERSATIONS")
         assertThat(source("ui/inbox/ArchivedScreen.kt")).contains("DeleteConfirmationText.Target.CONVERSATIONS")
         assertThat(source("ui/conversation/ConversationScreen.kt")).contains("DeleteConfirmationText.Target.MESSAGES")
         assertThat(source("ui/inbox/InboxViewModel.kt")).contains("undoManager.stageDeleteThreads(ids)")
         assertThat(source("ui/inbox/ArchivedViewModel.kt")).contains("undoManager.stageDeleteThreads(ids)")
         assertThat(source("ui/conversation/ConversationViewModel.kt")).contains("undoManager.stageDeleteMessages(ids)")
+        // The conversation overflow's Delete conversation (issue #184)
+        // stages the whole thread, so it speaks of conversations, as the
+        // inbox does for the same action.
+        assertThat(source("ui/conversation/ConversationScreen.kt")).contains("DeleteConfirmationText.Target.CONVERSATIONS")
+        assertThat(source("ui/conversation/ConversationViewModel.kt")).contains("undoManager.stageDeleteThreads(listOf(threadId))")
     }
 
     @Test

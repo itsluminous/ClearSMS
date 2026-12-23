@@ -25,6 +25,8 @@ import app.clearsms.testing.FakeMessageRepository
 import app.clearsms.testing.FakeSettingsRepository
 import app.clearsms.testing.InMemoryPreferencesDataStore
 import app.clearsms.testing.ViewModelDatabaseFixture
+import app.clearsms.ui.common.UndoNotices
+import app.clearsms.ui.common.UndoUiEvent
 import app.clearsms.work.CatchUpSyncScheduler
 import app.clearsms.work.SyncCheckpointStore
 import com.google.common.truth.Truth.assertThat
@@ -117,7 +119,7 @@ class InboxViewModelPagerTest {
         isRead = read,
     )
 
-    private fun viewModel(): InboxViewModel {
+    private fun viewModel(notices: UndoNotices = UndoNotices()): InboxViewModel {
         // Only the sort order is swapped for the DataStore stand-in.
         val dataStoreLike =
             object : SettingsRepository by settings {
@@ -129,6 +131,7 @@ class InboxViewModelPagerTest {
                 context = context,
                 messageRepository = repository,
                 undoManager = UndoManager(repository, scope, { true }),
+                undoNotices = notices,
                 senderBlocker = SenderBlocker(settings, repository, senderMuter, InMemoryPreferencesDataStore(), scope),
                 senderMuter = senderMuter,
                 senderIdLookup = SenderIdLookup { null },
@@ -302,5 +305,19 @@ class InboxViewModelPagerTest {
                 assertThat(repository.pagedInboxCalls).hasSize(3)
             }
             job.cancel()
+        }
+
+    @Test
+    fun `a conversation deleted from its own screen offers its undo in the inbox`() =
+        runTest(dispatcher) {
+            // Issue #184: the conversation stages the delete, posts the
+            // notice and closes; the inbox it returns to shows the Undo.
+            val notices = UndoNotices()
+            val viewModel = viewModel(notices)
+            notices.post(UndoUiEvent.Deleted(1))
+            viewModel.undoEventFlow.test {
+                assertThat(awaitItem()).isEqualTo(UndoUiEvent.Deleted(1))
+                expectNoEvents()
+            }
         }
 }

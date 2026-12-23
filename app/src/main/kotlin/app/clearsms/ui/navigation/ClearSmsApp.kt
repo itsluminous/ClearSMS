@@ -525,6 +525,13 @@ private fun MainScaffold(
                     // Forward: the compose screen with the text prefilled,
                     // recipient empty (and focused - see ComposeMessageScreen).
                     onForward = { text -> navController.navigate(Routes.compose(body = text)) },
+                    // Deleted from its overflow (issue #184): back to the
+                    // inbox, which shows the Undo, wherever the thread was
+                    // opened from. With the Inbox tab hidden there is no
+                    // inbox to return to, so it is a plain Back.
+                    onConversationDeleted = {
+                        if (!navController.popBackStack(Routes.INBOX, inclusive = false)) navController.popBackStack()
+                    },
                 )
             }
             composable(

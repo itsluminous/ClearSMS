@@ -22,6 +22,7 @@
     <string name="mute_applied">Stummgeschaltet. Nachrichten kommen weiterhin hier an, aber nichts benachrichtigt - auch keine OTPs. Betrugswarnungen werden weiterhin angezeigt.</string>
     <string name="mute_removed">Stummschaltung aufgehoben. Benachrichtigungen für diesen Absender sind wieder ein.</string>
     <string name="action_change_category">Kategorie ändern</string>
+    <string name="action_delete_conversation">Unterhaltung löschen</string>
     <string name="action_always_sort_as">Immer einsortieren als…</string>
     <string name="action_copy_message">Nachricht kopieren</string>
     <string name="action_copy_selected_text">Ausgewählten Text kopieren</string>
