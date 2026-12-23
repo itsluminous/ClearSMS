@@ -296,6 +296,8 @@ class UndoManagerTest {
 
         override fun observeArchived(): Flow<List<MessageEntity>> = emptyFlow()
 
+        override fun observeArchivedSenders(): Flow<List<String>> = emptyFlow()
+
         override suspend fun archivedThreadIds(): List<Long> = emptyList()
 
         override suspend fun markRead(

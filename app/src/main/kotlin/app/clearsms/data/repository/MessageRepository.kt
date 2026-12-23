@@ -158,6 +158,12 @@ interface MessageRepository {
     /** Thread ids of the archived view, for select-all. */
     suspend fun archivedThreadIds(): List<Long>
 
+    /**
+     * Sender of each archived conversation, newest first - one entry per
+     * archived thread, so its size is the archived conversation count.
+     */
+    fun observeArchivedSenders(): Flow<List<String>>
+
     suspend fun markRead(
         messageId: Long,
         read: Boolean = true,

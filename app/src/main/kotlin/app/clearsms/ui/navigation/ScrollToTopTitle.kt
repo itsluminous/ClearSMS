@@ -20,7 +20,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -102,6 +105,10 @@ object TitleCollapse {
  *
  * [expandedTrailing] is optional content placed at the END of the title line
  * in the EXPANDED row only, hidden by [TitleCollapse] as the bar collapses.
+ *
+ * [accessibilityActions] are extra screen-reader actions on the title, next
+ * to its "Scroll to top" click (the Inbox adds "Show archived", issue #184).
+ * Finance and Alerts pass none.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +116,7 @@ fun ScrollToTopTitle(
     scrollBehavior: TopAppBarScrollBehavior,
     listState: LazyListState,
     expandedTrailing: (@Composable () -> Unit)? = null,
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val scope = rememberCoroutineScope()
     val expandedRow = TitleCollapse.isExpandedRow(LocalTextStyle.current, MaterialTheme.typography)
@@ -132,7 +140,13 @@ fun ScrollToTopTitle(
                         role = Role.Button,
                     ) {
                         scope.launch { scrollToTop(listState, scrollBehavior.state) }
-                    },
+                    }.then(
+                        if (accessibilityActions.isEmpty()) {
+                            Modifier
+                        } else {
+                            Modifier.semantics { customActions = accessibilityActions }
+                        },
+                    ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

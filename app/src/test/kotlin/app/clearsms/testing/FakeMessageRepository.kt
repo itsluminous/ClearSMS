@@ -12,6 +12,7 @@ import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.MessageSortOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 /** In-memory no-op [MessageRepository] for view-model tests. */
 open class FakeMessageRepository : MessageRepository {
@@ -125,6 +126,8 @@ open class FakeMessageRepository : MessageRepository {
     override fun observeArchived(): Flow<List<MessageEntity>> = archived
 
     override suspend fun archivedThreadIds(): List<Long> = archived.value.map { it.threadId }
+
+    override fun observeArchivedSenders(): Flow<List<String>> = archived.map { rows -> rows.map { it.sender } }
 
     override suspend fun markRead(
         messageId: Long,

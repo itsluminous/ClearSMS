@@ -232,7 +232,19 @@
     <string name="archived_title">Archived</string>
     <string name="settings_section_messages">Messages</string>
     <string name="settings_archived">Archived messages</string>
-    <string name="settings_archived_summary">View, unarchive or delete archived conversations</string>
+    <string name="settings_archived_summary_on">Pull down at the top of the inbox to show archived conversations. Tap to open.</string>
+    <string name="settings_archived_summary_off">Off: archived conversations show only here. Tap to open.</string>
+    <string name="action_show_archived">Show archived</string>
+    <string name="inbox_archived_pull_hint">Keep pulling to show Archived</string>
+    <string name="inbox_archived_release_hint">Release to show Archived</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Archived, %d conversation</item>
+        <item quantity="other">Archived, %d conversations</item>
+    </plurals>
     <string name="archived_empty_title">Nothing archived</string>
     <string name="archived_empty_subtitle">Conversations you archive appear here.</string>
     <string name="action_unarchive">Unarchive</string>

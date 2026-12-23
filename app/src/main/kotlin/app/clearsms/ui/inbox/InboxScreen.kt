@@ -66,6 +66,22 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.unit.IntOffset
+import app.clearsms.ui.navigation.scrollToTop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -131,6 +147,7 @@ fun InboxScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onCreateRule: (sender: String, body: String) -> Unit,
+    onOpenArchived: () -> Unit,
     viewModel: InboxViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -144,6 +161,48 @@ fun InboxScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val otpCopiedMessage = stringResource(R.string.otp_copied)
+
+    // The hidden Archived row (issue #184): folded to zero height between
+    // the pills and the first conversation until a finger pull at the top
+    // unfolds it. Only "open" is saved, so a return from a conversation keeps
+    // a revealed row revealed.
+    val reveal = rememberSaveable(saver = ArchivedRevealState.Saver) { ArchivedRevealState() }
+    reveal.thresholdPx = with(LocalDensity.current) { ArchivedRevealState.THRESHOLD.toPx() }
+    // Screen reader, Switch Access or keyboard: the row is always shown and
+    // there is no gesture to perform.
+    val assistive = rememberAssistiveNavigationActive()
+    val archivedRow = state.archivedRow.takeIf { state.loaded }
+    val gestureAllowed =
+        ArchivedRevealGesture.allowed(
+            rowExists = archivedRow != null,
+            selectionActive = selection.active,
+            assistiveNavigation = assistive,
+        )
+    val currentGestureAllowed by rememberUpdatedState(gestureAllowed)
+    val haptics = LocalHapticFeedback.current
+    val revealConnection =
+        remember(reveal, listState, scrollBehavior) {
+            ArchivedRevealConnection(
+                state = reveal,
+                gestureAllowed = { currentGestureAllowed },
+                listAtTop = { !listState.canScrollBackward },
+                barFullyOpen = { scrollBehavior.state.collapsedFraction == 0f },
+                onThresholdCrossed = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+            )
+        }
+    LaunchedEffect(gestureAllowed) { if (!gestureAllowed) reveal.cancelPull() }
+    // Nothing archived any more, or the Settings switch turned off: fold, so
+    // a later archive does not reappear already open.
+    LaunchedEffect(archivedRow == null, state.loaded) { if (state.loaded && archivedRow == null) reveal.fold() }
+    // "Folds again once scrolled out of view": the open row leaves the
+    // viewport (it can only leave upwards) and folds while nobody sees it -
+    // the list keeps its first visible conversation by key, so nothing jumps.
+    LaunchedEffect(reveal, listState) {
+        // `open &&` first: a folded row costs the scroll nothing per frame.
+        snapshotFlow { reveal.open && reveal.isScrolledAway(listState.layoutInfo.visibleItemsInfo.map { it.key }) }
+            .collect { scrolledAway -> if (scrolledAway) reveal.fold() }
+    }
+    val archivedRowFocus = remember { FocusRequester() }
 
     val contactsPermission = rememberPermissionState(Manifest.permission.READ_CONTACTS)
     var hadContactsPermission by remember { mutableStateOf(contactsPermission.status.isGranted) }
@@ -257,8 +316,24 @@ fun InboxScreen(
                 .toDp()
         }
     val fabPlacement = InboxFabPlacement.placement(windowHeight)
+    val showArchivedLabel = stringResource(R.string.action_show_archived)
+    // The items above the Archived row, in the order the list emits them
+    // (banners, then the pill row) - where "Show archived" scrolls to.
+    val archivedRowIndex =
+        listOf(
+            state.latestOtp != null,
+            defaultSmsBanner.visible,
+            !contactsPermission.status.isGranted,
+            state.sortingBanner != null,
+            state.pills.showsRow,
+        ).count { it }
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // The reveal sits OUTSIDE the bar's connection on purpose - see
+        // ArchivedRevealConnection for the ordering it relies on.
+        modifier =
+            Modifier
+                .nestedScroll(revealConnection)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SwipeDismissSnackbarHost(snackbarHostState) },
         topBar = {
             if (selection.active) {
@@ -317,6 +392,27 @@ fun InboxScreen(
                         ScrollToTopTitle(
                             scrollBehavior = scrollBehavior,
                             listState = listState,
+                            // The non-gesture way to the Archived row for a
+                            // screen reader: scroll up, unfold the row, focus it.
+                            accessibilityActions =
+                                if (archivedRow != null) {
+                                    listOf(
+                                        CustomAccessibilityAction(showArchivedLabel) {
+                                            scope.launch {
+                                                scrollToTop(listState, scrollBehavior.state)
+                                                reveal.reveal()
+                                                if (listState.layoutInfo.visibleItemsInfo.none { it.key == ARCHIVED_ROW_KEY }) {
+                                                    listState.animateScrollToItem(archivedRowIndex)
+                                                }
+                                                withFrameNanos { }
+                                                runCatching { archivedRowFocus.requestFocus() }
+                                            }
+                                            true
+                                        },
+                                    )
+                                } else {
+                                    emptyList()
+                                },
                             expandedTrailing =
                                 if (!state.loaded) {
                                     null
@@ -473,6 +569,21 @@ fun InboxScreen(
                             )
                         }
                     }
+                    // Always emitted, empty when there is no row to show, so
+                        // its presence never shifts the conversations' indices
+                        // (scroll restore saves an index, not a key).
+                    item(key = ARCHIVED_ROW_KEY, contentType = ARCHIVED_ROW_KEY) {
+                        archivedRow?.let { summary ->
+                            ArchivedRowSlot(
+                                summary = summary,
+                                reveal = reveal,
+                                alwaysShown = assistive,
+                                enabled = !selection.active,
+                                focusRequester = archivedRowFocus,
+                                onClick = onOpenArchived,
+                            )
+                        }
+                    }
                     if (emptyLoaded) {
                         item(key = "empty_filter") {
                             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -547,6 +658,21 @@ fun InboxScreen(
                     }
                 }
             }
+            // The pull's hint floats just below the unfolding row.
+            val pulling by remember(reveal) { derivedStateOf { reveal.dragging && !reveal.open } }
+            if (pulling && archivedRow != null) {
+                val armed by remember(reveal) { derivedStateOf { reveal.armed } }
+                ArchivedPullHint(
+                    armed = armed,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .offset {
+                                val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == ARCHIVED_ROW_KEY }
+                                IntOffset(0, (row?.let { it.offset + it.size } ?: 0) + 8.dp.roundToPx())
+                            },
+                )
+            }
         }
     }
 
@@ -565,6 +691,38 @@ fun InboxScreen(
             onDismiss = { confirmDelete = false },
         )
     }
+}
+
+/**
+ * The Archived row in its list slot: unfolds with the pull (snapping to the
+ * finger while dragging, springing open or shut on release) or, under a
+ * screen reader, Switch Access or keyboard, is simply always there. Fully
+ * folded it composes nothing, so it can be neither focused nor read.
+ */
+@Composable
+private fun ArchivedRowSlot(
+    summary: ArchivedRowSummary,
+    reveal: ArchivedRevealState,
+    alwaysShown: Boolean,
+    enabled: Boolean,
+    focusRequester: FocusRequester,
+    onClick: () -> Unit,
+) {
+    val fraction by animateFloatAsState(
+        targetValue = if (alwaysShown) 1f else reveal.targetFraction,
+        animationSpec = if (reveal.dragging || alwaysShown) snap() else spring(stiffness = Spring.StiffnessMediumLow),
+        label = "archivedRowFold",
+    )
+    if (!alwaysShown && fraction <= 0f) return
+    val tinted by remember(reveal) { derivedStateOf { reveal.open || reveal.armed } }
+    ArchivedInboxRow(
+        summary = summary,
+        fraction = { fraction },
+        tinted = tinted || alwaysShown,
+        enabled = enabled,
+        onClick = onClick,
+        focusRequester = focusRequester,
+    )
 }
 
 /**

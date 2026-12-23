@@ -73,6 +73,8 @@ data class SettingsUiState(
     val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
     /** Recycle bin for deleted messages (30-day retention); default ON. */
     val recycleBinEnabled: Boolean = true,
+    /** The inbox's hidden Archived row and its pull gesture (issue #184); default ON. */
+    val archivedInboxRow: Boolean = true,
     val showRichAvatars: Boolean = true,
     /** Privacy gate: false masks Finance balances behind the device lock. */
     val showBalance: Boolean = true,
@@ -329,6 +331,7 @@ class SettingsViewModel
             val logoBackground: LogoBackground = LogoBackground.NONE,
             /** Filled by the third combine stage. */
             val recycleBinEnabled: Boolean = true,
+            val archivedInboxRow: Boolean = true,
             /** Filled by the fourth combine stage. */
             val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
             /** Filled by the fifth combine stage (GitHub #157). */
@@ -377,8 +380,10 @@ class SettingsViewModel
                 ::AppearanceState,
             ).combine(settings.logoBackground) { appearance, logoBackground ->
                 appearance.copy(logoBackground = logoBackground)
-            }.combine(settings.recycleBinEnabled) { appearance, binEnabled ->
-                appearance.copy(recycleBinEnabled = binEnabled)
+            }.combine(
+                combine(settings.recycleBinEnabled, settings.archivedInboxRow, ::Pair),
+            ) { appearance, (binEnabled, archivedRow) ->
+                appearance.copy(recycleBinEnabled = binEnabled, archivedInboxRow = archivedRow)
             }.combine(settings.messageSortOrder) { appearance, sortOrder ->
                 appearance.copy(messageSortOrder = sortOrder)
             }.combine(settings.messageTextSize) { appearance, textSize ->
@@ -468,6 +473,7 @@ class SettingsViewModel
                     showTransactionDetails = appearanceState.showTransactionDetails,
                     messageSortOrder = appearanceState.messageSortOrder,
                     recycleBinEnabled = appearanceState.recycleBinEnabled,
+                    archivedInboxRow = appearanceState.archivedInboxRow,
                     showRichAvatars = appearanceState.showRichAvatars,
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
@@ -514,6 +520,8 @@ class SettingsViewModel
         fun setMessageSortOrder(value: MessageSortOrder) = launchIo { settings.setMessageSortOrder(value) }
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
+
+        fun setArchivedInboxRow(value: Boolean) = launchIo { settings.setArchivedInboxRow(value) }
 
         fun setShowRichAvatars(value: Boolean) = launchIo { settings.setShowRichAvatars(value) }
 
