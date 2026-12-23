@@ -375,10 +375,15 @@ class SettingsCatalogTest {
                 // the 12/24-hour clock, shipped together.
                 "Message text size",
                 "Time format",
+                // Privacy (GitHub #192): the app lock and its two tuning
+                // rows. Show balance moved in from Finance (a survivor).
+                "Lock app",
+                "Lock again",
+                "Hide message text in notifications",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
+        // No row lost, none dropped: 32 survivors + 34 additions = 66 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
@@ -711,6 +716,8 @@ class SettingsCatalogTest {
                 "Outlined.Palette",
                 "Notifications",
                 "Outlined.Notifications",
+                "Privacy",
+                "Outlined.Lock",
                 // The PIN-code glyph, not a push pin.
                 "OTP",
                 "Outlined.Pin",
@@ -736,7 +743,7 @@ class SettingsCatalogTest {
                 "About",
                 "Outlined.Info",
             )
-        assertThat(byTitle).hasSize(13)
+        assertThat(byTitle).hasSize(14)
     }
 
     @Test

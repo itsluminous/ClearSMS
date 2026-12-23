@@ -74,6 +74,8 @@ class SmsUriSchemeConventionTest {
         // nothing while the app is open.
         val mainActivity = File("src/main/kotlin/app/clearsms/MainActivity.kt").readText()
         assertThat(mainActivity).contains("override fun onNewIntent")
-        assertThat(mainActivity).contains("laterIntents.tryEmit")
+        // A channel since GitHub #192, so an intent held behind the app lock
+        // is kept until the composition collects it.
+        assertThat(mainActivity).contains("laterIntents.trySend")
     }
 }
