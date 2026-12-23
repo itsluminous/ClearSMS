@@ -1,6 +1,7 @@
 package app.clearsms.data.repository
 
 import app.clearsms.data.db.TransactionEntity
+import app.clearsms.domain.parser.UpiHandles
 import kotlin.math.abs
 
 /**
@@ -83,7 +84,16 @@ object TransactionDeduplication {
      */
     private fun distinguishingMerchant(name: String?): String {
         val trimmed = name?.trim().orEmpty()
-        return if (COUNTERPARTY_TAIL_REGEX.matches(trimmed)) "" else trimmed
+        return when {
+            COUNTERPARTY_TAIL_REGEX.matches(trimmed) -> ""
+
+            // A digit-bearing UPI handle ("9123456789@ybl") titled no row
+            // before the merchant cleanup learned to keep handles, so it is
+            // blank here too: those rows dedup exactly as they did.
+            UpiHandles.isDigitBearingPayeeHandle(trimmed) -> ""
+
+            else -> trimmed
+        }
     }
 
     /** The parser's counterparty-tail title shape ("A/c **0121"). */

@@ -161,20 +161,40 @@ class BobUpiDrCrIngestionTest {
     @Test
     fun `bob upi debit keeps a payee handle that carries digits`() =
         runBlocking {
-            digitHandlePayees.forEachIndexed { index, payee ->
-                val body =
-                    "Rs.47.00 Dr. from A/C XXXXXX4421 and Cr. to $payee. Ref:51234567891$index. " +
-                        "AvlBal:Rs 41$index.23(2026:11:08 09:59:31). Not you? Call 18005700/5000-BOB"
-                val entity = repository.insertIncoming("VK-BOBSMS-S", body, 10_000_000L * (index + 1))
-                assertThat(details(entity.extractedDataJson)["merchant"]).isEqualTo(payee)
+            val shownPayees =
+                digitHandlePayees.mapIndexed { index, payee ->
+                    val body =
+                        "Rs.47.00 Dr. from A/C XXXXXX4421 and Cr. to $payee. Ref:51234567891$index. " +
+                            "AvlBal:Rs 41$index.23(2026:11:08 09:59:31). Not you? Call 18005700/5000-BOB"
+                    val entity = repository.insertIncoming("VK-BOBSMS-S", body, 10_000_000L * (index + 1))
+                    assertThat(entity.category).isEqualTo(Category.IMPORTANT)
+                    assertThat(entity.subCategory).isEqualTo(SubCategory.TRANSACTION)
+                    details(entity.extractedDataJson)["merchant"]
+                }
+            // Every case is collected first, so a failure names all of them.
+            assertThat(shownPayees).containsExactlyElementsIn(digitHandlePayees).inOrder()
+            val rows = db.transactionDao().getAll().sortedBy { it.timestamp }
+            assertThat(rows.map { it.merchantName }).containsExactlyElementsIn(digitHandlePayees).inOrder()
+            rows.forEachIndexed { index, tx ->
+                assertThat(tx.type).isEqualTo(TransactionType.DEBIT)
+                assertThat(tx.amount).isEqualTo(47.0)
+                assertThat(tx.accountNumber).isEqualTo("4421")
+                assertThat(tx.bankName).isEqualTo("Bank of Baroda")
+                assertThat(tx.balance).isEqualTo(410.23 + index)
             }
-            val payees =
-                db
-                    .transactionDao()
-                    .getAll()
-                    .sortedBy { it.timestamp }
-                    .map { it.merchantName }
-            assertThat(payees).containsExactlyElementsIn(digitHandlePayees).inOrder()
+        }
+
+    @Test
+    fun `bob upi debit without spaces after the periods keeps only the handle`() =
+        runBlocking {
+            val body =
+                "Rs.310.00 Dr. from A/C XXXXXX4421 and Cr. to 9123456789@ybl.Ref:512345678905." +
+                    "AvlBal:Rs4191.23(2026:11:08 09:47:06). Not you? Call 18005700/5000-BOB"
+            repository.insertIncoming("VK-BOBSMS-S", body, 4_000L)
+            val tx = db.transactionDao().getAll().single()
+            assertThat(tx.merchantName).isEqualTo("9123456789@ybl")
+            assertThat(tx.amount).isEqualTo(310.0)
+            assertThat(tx.balance).isEqualTo(4191.23)
         }
 
     /**
@@ -188,10 +208,12 @@ class BobUpiDrCrIngestionTest {
                 "Rs.1 credited to A/C xxxx4421 on 08-11-26 02:14:50 from A/C xxxx9030. " +
                     "IMPS Ref 512345678903. Avlbl:4501.23.-BOB"
             val entity = repository.insertIncoming("VK-BOBSMS-S", body, 3_000L)
+            assertThat(entity.category).isEqualTo(Category.IMPORTANT)
             val tx = db.transactionDao().getAll().single()
             assertThat(tx.type).isEqualTo(TransactionType.CREDIT)
             assertThat(tx.amount).isEqualTo(1.0)
             assertThat(tx.accountNumber).isEqualTo("4421")
+            assertThat(tx.merchantName).isEqualTo("A/c xxxx9030")
             assertThat(tx.balance).isEqualTo(4501.23)
             assertThat(details(entity.extractedDataJson)["balance"]).isEqualTo("4501.23")
             assertThat(
@@ -201,5 +223,26 @@ class BobUpiDrCrIngestionTest {
                     .single()
                     .lastKnownBalance,
             ).isEqualTo(4501.23)
+        }
+
+    @Test
+    fun `bob credit reads avlbl bal and still parses without any balance`() =
+        runBlocking {
+            repository.insertIncoming(
+                "VK-BOBSMS-S",
+                "Rs.25.00 credited to A/C xxxx4421 on 09-11-26 10:00:00 from A/C xxxx9030. " +
+                    "IMPS Ref 512345678920. Avlbl Bal:Rs.12,345.67.-BOB",
+                5_000L,
+            )
+            repository.insertIncoming(
+                "VK-BOBSMS-S",
+                "Rs.30.00 credited to A/C xxxx4421 on 10-11-26 10:00:00 from A/C xxxx9030. IMPS Ref 512345678921.-BOB",
+                200_000_000L,
+            )
+            val rows = db.transactionDao().getAll().sortedBy { it.timestamp }
+            assertThat(rows.map { it.amount }).containsExactly(25.0, 30.0).inOrder()
+            assertThat(rows.map { it.type }).containsExactly(TransactionType.CREDIT, TransactionType.CREDIT)
+            assertThat(rows[0].balance).isEqualTo(12345.67)
+            assertThat(rows[1].balance).isNull()
         }
 }

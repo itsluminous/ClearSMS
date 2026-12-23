@@ -59,9 +59,30 @@ class MerchantNormalizationTest {
 
     @Test
     fun `text that only contains a handle is still normalized`() {
-        // Only a WHOLE capture shaped like a handle bypasses the cleanup.
+        // Only a WHOLE capture shaped like a payee handle bypasses the cleanup.
         assertThat(parser.normalizeMerchantCandidate("UPI-519876543210-9123456789@ybl")).isNull()
         assertThat(parser.normalizeMerchantCandidate("519876543210 9123456789@ybl")).isNull()
         assertThat(parser.normalizeMerchantCandidate("@ybl")).isNull()
+    }
+
+    @Test
+    fun `references dressed as handles are rejected`() {
+        assertThat(parser.normalizeMerchantCandidate("519876543210-9123456789@ybl")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("UPI519876543210-9123456789@ybl")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("MB-519876543210-demo@ybl")).isNull()
+        // A UPI mandate number is a reference shaped like a handle.
+        assertThat(parser.normalizeMerchantCandidate("4e6c1da5c2cbf333e063b22fb00aef94@oksbi")).isNull()
+    }
+
+    @Test
+    fun `a narration word glued on after the handle is not part of it`() {
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.Ref")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl.AvlBal")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("shop.demo@upi.example")).isEqualTo("shop.demo@upi.example")
+    }
+
+    @Test
+    fun `account-number handles are not surfaced as titles`() {
+        assertThat(parser.normalizeMerchantCandidate("123456789012@BARB0DEMO01.ifsc.npci")).isNull()
     }
 }

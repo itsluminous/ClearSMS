@@ -31,7 +31,7 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)(?:BOBTXN|BOBSMS|BOB)",
-        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+credited\\s+to\\s+a/c\\s+\\.{0,3}[Xx*]*(\\d{3,4})(?:[\\s\\S]{0,120}?\\bAvlbl\\b\\s*[:=-]?\\s*(?:INR|Rs\\.?|\\u20b9)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+credited\\s+to\\s+a/c\\s+\\.{0,3}[Xx*]*(\\d{3,4})(?:[\\s\\S]{0,120}?\\bAvlbl\\b(?:\\s*(?:Bal(?:ance)?|Amt)\\.?)?\\s*[:=-]?\\s*(?:INR|Rs\\.?|\\u20b9)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
         "guards_none": [
           "otp_mention"
         ]
@@ -56,7 +56,7 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)(?:BOBTXN|BOBSMS|BOB)",
-        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Dr\\.?\\s+from\\s+a/c\\s*(?:no\\.?\\s*)?\\.{0,3}[Xx*]*(\\d{3,4})(?!\\d)(?:\\s+and\\s+Cr\\.?\\s+to\\s+([A-Za-z0-9._-]{1,60}@[A-Za-z0-9-]{1,30}(?:\\.[A-Za-z0-9-]{1,30}){0,3}))?(?:[\\s\\S]{0,80}?\\bAvl\\s*Bal(?:ance)?\\s*[:=-]?\\s*(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Dr\\.?\\s+from\\s+a/c\\s*(?:no\\.?\\s*)?\\.{0,3}[Xx*]*(\\d{3,4})(?!\\d)(?:\\s+and\\s+Cr\\.?\\s+to\\s+([A-Za-z0-9._-]{1,60}@[A-Za-z0-9-]{1,30}(?:\\.(?!(?:ref|avl|avbl|avlbl|avlbal|bal|txn|utr|upi|not|info|on)\\b)[A-Za-z0-9-]{1,30}){0,3}))?(?:[\\s\\S]{0,80}?\\bAvl\\s*Bal(?:ance)?\\s*[:=-]?\\s*(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
         "guards_none": [
           "otp_mention"
         ]
@@ -82,7 +82,7 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)(?:BOBTXN|BOBSMS|BOB)",
-        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Cr\\.?\\s+to\\s+a/c\\s*(?:no\\.?\\s*)?\\.{0,3}[Xx*]*(\\d{3,4})(?!\\d)(?:\\s+and\\s+Dr\\.?\\s+from\\s+([A-Za-z0-9._-]{1,60}@[A-Za-z0-9-]{1,30}(?:\\.[A-Za-z0-9-]{1,30}){0,3}))?(?:[\\s\\S]{0,80}?\\bAvl\\s*Bal(?:ance)?\\s*[:=-]?\\s*(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Cr\\.?\\s+to\\s+a/c\\s*(?:no\\.?\\s*)?\\.{0,3}[Xx*]*(\\d{3,4})(?!\\d)(?:\\s+and\\s+Dr\\.?\\s+from\\s+([A-Za-z0-9._-]{1,60}@[A-Za-z0-9-]{1,30}(?:\\.(?!(?:ref|avl|avbl|avlbl|avlbal|bal|txn|utr|upi|not|info|on)\\b)[A-Za-z0-9-]{1,30}){0,3}))?(?:[\\s\\S]{0,80}?\\bAvl\\s*Bal(?:ance)?\\s*[:=-]?\\s*(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
         "guards_none": [
           "otp_mention"
         ]
