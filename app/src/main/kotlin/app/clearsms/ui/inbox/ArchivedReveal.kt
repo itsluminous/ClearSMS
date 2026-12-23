@@ -52,13 +52,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.clearsms.R
+import app.clearsms.ui.common.rememberDisplayLocale
 import app.clearsms.ui.components.AvatarDefaults
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -563,7 +563,7 @@ fun ArchivedInboxRow(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     Text(
-                        text = NumberFormat.getIntegerInstance(Locale.current.platformLocale).format(summary.count),
+                        text = NumberFormat.getIntegerInstance(rememberDisplayLocale()).format(summary.count),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.defaultMinSize(minWidth = 22.dp).padding(horizontal = 8.dp, vertical = 2.dp),

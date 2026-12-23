@@ -297,7 +297,8 @@ fun InboxScreen(
     // A pull that opens the row while banners fill a short window leaves it
     // below the viewport: bring it up, so the reveal is never invisible.
     LaunchedEffect(reveal, listState) {
-        snapshotFlow { reveal.open }.collect { open ->
+        // collectLatest: a newer open/fold cancels a scroll still running.
+        snapshotFlow { reveal.open }.collectLatest { open ->
             if (open && !reveal.dragging) {
                 withFrameNanos { }
                 listState.bringItemIntoView(currentRowIndex, ARCHIVED_ROW_KEY)
@@ -439,8 +440,10 @@ fun InboxScreen(
                                                 // focus; a screen reader also hears where
                                                 // it landed, focus or not.
                                                 runCatching { archivedRowFocus.requestFocus() }
-                                                @Suppress("DEPRECATION")
-                                                view.announceForAccessibility(archivedRowDescription)
+                                                if (archivedRowDescription.isNotEmpty()) {
+                                                    @Suppress("DEPRECATION")
+                                                    view.announceForAccessibility(archivedRowDescription)
+                                                }
                                             }
                                             true
                                         },
