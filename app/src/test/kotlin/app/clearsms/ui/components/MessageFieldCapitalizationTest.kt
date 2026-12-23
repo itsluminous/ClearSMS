@@ -82,13 +82,15 @@ class MessageFieldCapitalizationTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun findRoot(view: View): RootForTest {
+    private fun findRoot(view: View): RootForTest = findRootOrNull(view) ?: error("no Compose root under $view")
+
+    private fun findRootOrNull(view: View): RootForTest? {
         if (view is RootForTest) return view
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
-                runCatching { findRoot(view.getChildAt(i)) }.getOrNull()?.let { return it }
+                findRootOrNull(view.getChildAt(i))?.let { return it }
             }
         }
-        error("no Compose root under $view")
+        return null
     }
 }
