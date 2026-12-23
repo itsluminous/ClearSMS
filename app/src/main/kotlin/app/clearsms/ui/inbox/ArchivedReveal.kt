@@ -502,6 +502,8 @@ fun ArchivedInboxRow(
             names
         }
     val description = pluralStringResource(R.plurals.inbox_archived_row_description, summary.count, summary.count)
+    val locale = rememberDisplayLocale()
+    val countFormat = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val surface = MaterialTheme.colorScheme.surface
     val container = if (tinted) lerp(surface, MaterialTheme.colorScheme.primaryContainer, TINT_FRACTION) else surface
     Column(
@@ -563,7 +565,7 @@ fun ArchivedInboxRow(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     Text(
-                        text = NumberFormat.getIntegerInstance(rememberDisplayLocale()).format(summary.count),
+                        text = countFormat.format(summary.count),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.defaultMinSize(minWidth = 22.dp).padding(horizontal = 8.dp, vertical = 2.dp),
