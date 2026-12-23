@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import app.clearsms.R
+import app.clearsms.ui.applock.LocalAppLockHandoff
 
 /**
  * Returns the eye-tap handler for gated balances and hosts the two
@@ -39,6 +40,10 @@ fun balanceToggleHandler(
     var blockedBy by remember { mutableStateOf<UnlockDecision?>(null) }
     val promptTitle = stringResource(R.string.balance_unlock_title)
     val promptSubtitle = stringResource(R.string.balance_unlock_subtitle)
+    // The unlock sheet (and the PIN screen it may open) is the app's own
+    // hand-off: it never counts as leaving the app for the app lock. The
+    // two locks stay separate - this reveals balances only.
+    val lockHandoff = LocalAppLockHandoff.current
 
     when (blockedBy) {
         UnlockDecision.NO_DEVICE_LOCK -> NoScreenLockDialog(onDismiss = { blockedBy = null })
@@ -57,7 +62,9 @@ fun balanceToggleHandler(
                     if (activity == null) {
                         blockedBy = UnlockDecision.UNAVAILABLE
                     } else {
+                        lockHandoff.promptStarted()
                         BalanceUnlock.prompt(activity, promptTitle, promptSubtitle) { ok ->
+                            lockHandoff.promptFinished()
                             if (ok) onReveal()
                         }
                     }

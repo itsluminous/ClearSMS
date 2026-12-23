@@ -60,6 +60,8 @@ import app.clearsms.R
 import app.clearsms.domain.model.EnabledSections
 import app.clearsms.domain.model.StartDestination
 import app.clearsms.ui.alerts.AlertsScreen
+import app.clearsms.ui.applock.AppLockGate
+import app.clearsms.ui.applock.AppLockGateModel
 import app.clearsms.ui.common.LocalTimeFormat
 import app.clearsms.ui.components.LocalLogoBackground
 import app.clearsms.ui.components.LocalMessageTextScale
@@ -128,6 +130,11 @@ fun ClearSmsApp(
      * so cold starts navigate through the same triage as a warm tap.
      */
     initialIntent: Intent? = null,
+    /**
+     * The app lock (Settings > Privacy > Lock app, GitHub #192). Null means
+     * no lock is wired in and everything shows as before.
+     */
+    appLock: AppLockGateModel? = null,
     appViewModel: AppViewModel = hiltViewModel(),
 ) {
     val state by appViewModel.uiState.collectAsStateWithLifecycle()
@@ -140,34 +147,61 @@ fun ClearSmsApp(
             // never to LocalDensity.
             LocalMessageTextScale provides state.messageTextSize.scale,
         ) {
-            when (state.onboardingComplete) {
-                null -> {
-                    Box(Modifier.fillMaxSize())
-                }
-
-                // settings still loading; avoid flashing a screen
-                false -> {
-                    OnboardingScreen()
-                }
-
-                true -> {
-                    LaunchedEffect(Unit) { onOnboarded() }
-                    MainScaffold(
-                        initialRecipient = initialRecipient,
-                        initialBody = initialBody,
-                        initialImageUri = initialImageUri,
-                        initialShareThreadId = initialShareThreadId,
-                        initialOpenCompose = initialOpenCompose,
-                        laterIntents = laterIntents,
-                        initialIntent = initialIntent,
-                        // The START destination must be an ENABLED section
-                        // (cold start included): the stored preference wins
-                        // while its section is on, else the first enabled tab.
-                        startDestination = state.sections.resolveStart(state.defaultDestination),
-                        sections = state.sections,
-                    )
-                }
+            AppLockGate(appLock) {
+                AppContent(
+                    state = state,
+                    initialRecipient = initialRecipient,
+                    initialBody = initialBody,
+                    initialImageUri = initialImageUri,
+                    initialShareThreadId = initialShareThreadId,
+                    initialOpenCompose = initialOpenCompose,
+                    laterIntents = laterIntents,
+                    initialIntent = initialIntent,
+                    onOnboarded = onOnboarded,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun AppContent(
+    state: AppUiState,
+    initialRecipient: String?,
+    initialBody: String?,
+    initialImageUri: String?,
+    initialShareThreadId: Long?,
+    initialOpenCompose: Boolean,
+    laterIntents: Flow<Intent>,
+    initialIntent: Intent?,
+    onOnboarded: () -> Unit,
+) {
+    when (state.onboardingComplete) {
+        null -> {
+            Box(Modifier.fillMaxSize())
+        }
+
+        // settings still loading; avoid flashing a screen
+        false -> {
+            OnboardingScreen()
+        }
+
+        true -> {
+            LaunchedEffect(Unit) { onOnboarded() }
+            MainScaffold(
+                initialRecipient = initialRecipient,
+                initialBody = initialBody,
+                initialImageUri = initialImageUri,
+                initialShareThreadId = initialShareThreadId,
+                initialOpenCompose = initialOpenCompose,
+                laterIntents = laterIntents,
+                initialIntent = initialIntent,
+                // The START destination must be an ENABLED section
+                // (cold start included): the stored preference wins
+                // while its section is on, else the first enabled tab.
+                startDestination = state.sections.resolveStart(state.defaultDestination),
+                sections = state.sections,
+            )
         }
     }
 }

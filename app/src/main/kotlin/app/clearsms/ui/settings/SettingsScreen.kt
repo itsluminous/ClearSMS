@@ -1,9 +1,11 @@
 package app.clearsms.ui.settings
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.biometric.BiometricManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -78,6 +80,7 @@ import app.clearsms.BuildConfig
 import app.clearsms.R
 import app.clearsms.data.backup.BackupFileNames
 import app.clearsms.data.prefs.BlockedKeywords
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.CurrencyCatalog
 import app.clearsms.domain.model.DelayedSendDelay
@@ -107,6 +110,8 @@ import app.clearsms.ui.components.otpPreviewFontSp
 import app.clearsms.ui.composemsg.ContactSuggestion
 import app.clearsms.ui.conversation.ConversationSelectionBarLayout
 import app.clearsms.ui.conversation.MessageSelectionAction
+import app.clearsms.ui.finance.BalanceUnlock
+import app.clearsms.ui.finance.UnlockDecision
 import app.clearsms.ui.finance.displayName
 import app.clearsms.ui.navigation.PillConfig
 import kotlinx.coroutines.delay
@@ -142,6 +147,9 @@ private enum class SettingsDialog {
     MUTED_SENDERS,
     BACKUP_FREQUENCY,
     SORT_CONFIRM,
+    APP_RELOCK_DELAY,
+    APP_LOCK_NO_SCREEN_LOCK,
+    APP_LOCK_UNAVAILABLE,
 }
 
 /**
@@ -518,6 +526,22 @@ private fun SettingsRowsHost(
             else -> callPermissionLauncher.launch(DirectCall.PERMISSION)
         }
     }
+    // Lock app (GitHub #192): switching ON first checks that the phone has
+    // a screen lock to unlock with - the same capability check, and the
+    // same two explanations, the balance lock uses. Without one the switch
+    // stays off. Switching off needs nothing.
+    val setAppLock: (Boolean) -> Unit = { on ->
+        if (!on) {
+            viewModel.setAppLockEnabled(false)
+        } else {
+            val canAuthenticate = BiometricManager.from(context).canAuthenticate(BalanceUnlock.AUTHENTICATORS)
+            when (BalanceUnlock.decide(canAuthenticate)) {
+                UnlockDecision.PROMPT -> viewModel.setAppLockEnabled(true)
+                UnlockDecision.NO_DEVICE_LOCK -> dialog = SettingsDialog.APP_LOCK_NO_SCREEN_LOCK
+                UnlockDecision.UNAVAILABLE -> dialog = SettingsDialog.APP_LOCK_UNAVAILABLE
+            }
+        }
+    }
     // First-time DAILY/WEEKLY selection with no directory yet: the ViewModel
     // parks the requested frequency and this launches the picker for it.
     val pendingBackupFrequency by viewModel.pendingBackupFrequency.collectAsStateWithLifecycle()
@@ -666,11 +690,58 @@ private fun SettingsRowsHost(
             onOpenLink = openLink,
             onSystemNotificationSettings = openSystemNotificationSettings,
             onDirectCall = setDirectCall,
+            onAppLock = setAppLock,
         )
 
     content(rows, state.busy, snackbarHostState)
 
     when (dialog) {
+        SettingsDialog.APP_RELOCK_DELAY -> {
+            val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+            RadioDialog(
+                title = stringResource(R.string.settings_app_relock),
+                options = AppRelockDelay.entries.map { it to relockDelayLabel(it) },
+                selected = privacy.relockDelay,
+                onSelect = {
+                    viewModel.setAppRelockDelay(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
+        SettingsDialog.APP_LOCK_NO_SCREEN_LOCK -> {
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.balance_no_lock_title)) },
+                text = { Text(stringResource(R.string.app_lock_no_lock_text)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            // Some restricted profiles hide this screen; the
+                            // dialog text still explains what is needed.
+                            runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                            dialog = null
+                        },
+                    ) { Text(stringResource(R.string.balance_no_lock_open_settings)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) }
+                },
+            )
+        }
+
+        SettingsDialog.APP_LOCK_UNAVAILABLE -> {
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.balance_unavailable_title)) },
+                text = { Text(stringResource(R.string.app_lock_unavailable_text)) },
+                confirmButton = {
+                    TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_ok)) }
+                },
+            )
+        }
+
         SettingsDialog.THEME -> {
             RadioDialog(
                 title = stringResource(R.string.settings_theme),
@@ -1181,6 +1252,7 @@ private fun settingsRowEntries(
     onOpenLink: (String) -> Unit,
     onSystemNotificationSettings: () -> Unit,
     onDirectCall: (Boolean) -> Unit,
+    onAppLock: (Boolean) -> Unit,
 ): List<SettingsRowEntry> {
     // Both helpers forward the surface's leading icon, so a direct-entry
     // row (Default screen, Manage rules, Signature) shows its section icon
@@ -1675,10 +1747,43 @@ private fun settingsRowEntries(
                     }
                 }
 
-                // Privacy, not Appearance: hiding balances behind the device lock is
-                // a confidentiality control, not a cosmetic one - living under
-                // Finance also keeps it visually distinct from the extracted-details
-                // verbosity toggle, which users previously conflated with it.
+                // Privacy (GitHub #192): Lock app. ON goes through the screen
+                // lock check in SettingsRowsHost; the summary says what the
+                // lock covers, recents included.
+                SettingsItem.APP_LOCK -> {
+                    val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+                    toggle(
+                        section = section,
+                        title = title,
+                        summary = stringResource(R.string.settings_app_lock_summary),
+                        checked = privacy.appLockEnabled,
+                        onToggle = onAppLock,
+                    )
+                }
+
+                SettingsItem.APP_RELOCK_DELAY -> {
+                    val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+                    row(section, title, relockDelayLabel(privacy.relockDelay)) {
+                        openDialog(SettingsDialog.APP_RELOCK_DELAY)
+                    }
+                }
+
+                SettingsItem.HIDE_NOTIFICATION_TEXT -> {
+                    val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+                    toggle(
+                        section = section,
+                        title = title,
+                        summary = stringResource(R.string.settings_hide_notification_text_summary),
+                        checked = privacy.hideNotificationText,
+                        onToggle = viewModel::setHideNotificationText,
+                    )
+                }
+
+                // A confidentiality control, not a cosmetic one, so it lives in
+                // Privacy beside the app lock (GitHub #192) - and stays apart
+                // from the extracted-details verbosity toggle, which users
+                // previously conflated with it. Independent of the app lock:
+                // unlocking the app never shows balances.
                 SettingsItem.SHOW_BALANCE -> {
                     toggle(
                         section = section,
@@ -2721,6 +2826,17 @@ private fun backupFrequencyLabel(frequency: BackupFrequency): String =
         BackupFrequency.DAILY -> stringResource(R.string.frequency_daily)
         BackupFrequency.WEEKLY -> stringResource(R.string.frequency_weekly)
     }
+
+@Composable
+private fun relockDelayLabel(delay: AppRelockDelay): String {
+    val minutes = delay.minutes
+    return when {
+        delay == AppRelockDelay.IMMEDIATELY -> stringResource(R.string.settings_app_relock_immediately)
+        delay == AppRelockDelay.SCREEN_OFF -> stringResource(R.string.settings_app_relock_screen_off)
+        minutes != null -> pluralStringResource(R.plurals.settings_app_relock_after_minutes, minutes, minutes)
+        else -> stringResource(R.string.settings_app_relock_immediately)
+    }
+}
 
 @Composable
 private fun delayedSendDelayLabel(delay: DelayedSendDelay): String = stringResource(R.string.settings_delayed_send_seconds, delay.seconds)

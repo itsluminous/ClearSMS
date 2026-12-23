@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Pin
@@ -49,6 +50,11 @@ enum class SettingsSection(
     MESSAGES(R.string.settings_section_messages, Icons.AutoMirrored.Outlined.Chat),
     APPEARANCE(R.string.settings_section_appearance, Icons.Outlined.Palette),
     NOTIFICATIONS(R.string.settings_section_notification, Icons.Outlined.Notifications),
+
+    // Privacy (GitHub #192): the app lock, its timing, hidden notification
+    // text and the balance lock, together. A padlock, the glyph the lock
+    // screen itself shows.
+    PRIVACY(R.string.settings_section_privacy, Icons.Outlined.Lock),
 
     // The PIN-code glyph (a dotted code box), not a push pin.
     OTP(R.string.settings_section_otp, Icons.Outlined.Pin),
@@ -170,6 +176,16 @@ enum class SettingsItem(
     // the only place per-channel sound/vibration/importance can be tuned.
     // An ACTION row, not a preference: nothing is stored or backed up.
     SYSTEM_NOTIFICATION_SETTINGS(SettingsSection.NOTIFICATIONS, R.string.settings_system_notifications),
+
+    // Privacy (GitHub #192). Lock app first; the two rows that tune it next
+    // (shown whether or not the lock is on, so they can be set up before
+    // switching it on); then the balance lock, moved here from Finance so
+    // every lock sits together. It keeps its own meaning: unlocking the app
+    // never reveals balances.
+    APP_LOCK(SettingsSection.PRIVACY, R.string.settings_app_lock),
+    APP_RELOCK_DELAY(SettingsSection.PRIVACY, R.string.settings_app_relock),
+    HIDE_NOTIFICATION_TEXT(SettingsSection.PRIVACY, R.string.settings_hide_notification_text),
+    SHOW_BALANCE(SettingsSection.PRIVACY, R.string.settings_show_balance),
     OTP_AUTO_COPY(SettingsSection.OTP, R.string.settings_otp_auto_copy),
     OTP_AUTO_DELETE(SettingsSection.OTP, R.string.settings_otp_auto_delete),
     OTP_SIZE(SettingsSection.OTP, R.string.settings_otp_size),
@@ -190,7 +206,6 @@ enum class SettingsItem(
 
     // Same pill visibility the Inbox has, right under the order it refines.
     FINANCE_VISIBLE_PILLS(SettingsSection.FINANCE, R.string.settings_inbox_visible_pills),
-    SHOW_BALANCE(SettingsSection.FINANCE, R.string.settings_show_balance),
     DEFAULT_FINANCE_FILTER(SettingsSection.FINANCE, R.string.settings_default_finance_filter),
 
     // Currency override (issue #65): the safety net when detection from the

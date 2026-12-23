@@ -2,6 +2,7 @@ package app.clearsms.di
 
 import android.content.Context
 import androidx.work.WorkManager
+import app.clearsms.applock.AppLock
 import app.clearsms.diagnostics.Diag
 import app.clearsms.domain.categorizer.ContactLookup
 import app.clearsms.mms.CarrierMmsLimits
@@ -10,6 +11,7 @@ import app.clearsms.mms.FrameworkMmsGateway
 import app.clearsms.mms.MmsDownloader
 import app.clearsms.mms.MmsGateway
 import app.clearsms.mms.SystemMmsDownloader
+import app.clearsms.notification.NotificationTextPrivacy
 import app.clearsms.shortcuts.AndroidShortcutSystem
 import app.clearsms.shortcuts.ConversationShortcutPublisher
 import app.clearsms.shortcuts.ConversationShortcutRegistry
@@ -116,4 +118,8 @@ internal interface PlatformBindings {
     /** The system's shortcut store, behind the seam the publisher's tests fake. */
     @Binds
     fun shortcutSystem(impl: AndroidShortcutSystem): ShortcutSystem
+
+    /** Whether a notification posted now hides its text: the app lock decides. */
+    @Binds
+    fun notificationTextPrivacy(impl: AppLock): NotificationTextPrivacy
 }

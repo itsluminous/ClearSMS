@@ -1,6 +1,8 @@
 package app.clearsms.ui.inbox
 
 import android.Manifest
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -115,6 +117,7 @@ import app.clearsms.domain.model.InboxPill
 import app.clearsms.domain.model.SwipeAction
 import app.clearsms.mms.MmsSnippet
 import app.clearsms.sms.DefaultSmsAppHelper
+import app.clearsms.ui.applock.LocalAppLockPaused
 import app.clearsms.ui.common.CrossScreenUndoEffect
 import app.clearsms.ui.common.DeleteConfirmationText
 import app.clearsms.ui.common.UndoUiEvent
@@ -232,6 +235,7 @@ fun InboxScreen(
     // provider gap) imports the messages that landed while another app was
     // default.
     val context = LocalContext.current
+    val appLockPaused = LocalAppLockPaused.current
     val defaultSmsBanner = remember { DefaultSmsBannerState() }
     val defaultSmsLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -584,6 +588,21 @@ fun InboxScreen(
                                         onDismiss = defaultSmsBanner::dismiss,
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                     )
+                                }
+                            }
+
+                            InboxBannerSlot.APP_LOCK_PAUSED -> {
+                                if (appLockPaused) {
+                                    item(key = "app_lock_paused") {
+                                        AppLockPausedBanner(
+                                            onOpenSecuritySettings = {
+                                                // A restricted profile may hide this screen; the
+                                                // banner still says what is missing.
+                                                runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                                            },
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                        )
+                                    }
                                 }
                             }
 
@@ -1005,6 +1024,45 @@ private fun DefaultSmsBanner(
                 icon = Icons.Outlined.Close,
                 tint = MaterialTheme.colorScheme.onErrorContainer,
             )
+        }
+    }
+}
+
+/**
+ * Lock app is on but paused: the phone has no screen lock, so there is
+ * nothing to unlock with (GitHub #192). Not dismissible - it goes away when
+ * a screen lock is set or Lock app is switched off.
+ */
+@Composable
+private fun AppLockPausedBanner(
+    onOpenSecuritySettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.app_lock_paused_banner),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                TextButton(onClick = onOpenSecuritySettings) {
+                    Text(stringResource(R.string.balance_no_lock_open_settings))
+                }
+            }
         }
     }
 }

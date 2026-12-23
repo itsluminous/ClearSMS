@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.clearsms.R
 import app.clearsms.mms.StagedAttachment
+import app.clearsms.ui.applock.LocalAppLockHandoff
 import app.clearsms.ui.common.AttachmentError
 import app.clearsms.ui.conversation.humanSize
 import coil3.compose.AsyncImage
@@ -82,20 +83,28 @@ fun rememberAttachmentLaunchers(
             onPicked(listOfNotNull(uri))
         }
     val cameraMissing = stringResource(R.string.compose_camera_missing)
+    // The pickers below are the app's own hand-offs: coming back from them
+    // never shows the app lock screen (GitHub #192).
+    val lockHandoff = LocalAppLockHandoff.current
     return AttachmentLaunchers(
         pickPhotos = {
+            lockHandoff.beforePicker()
             photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },
         takePhoto = {
             val target = cameraUriProvider()
             try {
+                lockHandoff.beforePicker()
                 camera.launch(target)
             } catch (_: ActivityNotFoundException) {
                 onCameraDone(false)
                 Toast.makeText(context, cameraMissing, Toast.LENGTH_SHORT).show()
             }
         },
-        pickFile = { documents.launch(arrayOf("*/*")) },
+        pickFile = {
+            lockHandoff.beforePicker()
+            documents.launch(arrayOf("*/*"))
+        },
     )
 }
 

@@ -399,6 +399,28 @@
     <string name="balance_no_lock_open_settings">सुरक्षा सेटिंग खोलें</string>
     <string name="balance_unavailable_title">अभी सत्यापित नहीं किया जा सकता</string>
     <string name="balance_unavailable_text">डिवाइस प्रमाणीकरण अस्थायी रूप से उपलब्ध नहीं है। बैलेंस छिपे रहेंगे - थोड़ी देर में पुनः प्रयास करें।</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">गोपनीयता</string>
+    <string name="settings_app_lock">ऐप लॉक करें</string>
+    <string name="settings_app_lock_summary">Clear SMS खोलते समय अपने स्क्रीन लॉक से अनलॉक करें। हाल के ऐप्स में इसका प्रीव्यू भी छिपा रहता है।</string>
+    <string name="settings_app_relock">फिर से लॉक करें</string>
+    <string name="settings_app_relock_immediately">हर बार जब आप ऐप छोड़ें</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">%1$d मिनट दूर रहने के बाद</item>
+        <item quantity="other">%1$d मिनट दूर रहने के बाद</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">जब स्क्रीन बंद हो</string>
+    <string name="settings_hide_notification_text">सूचनाओं में संदेश का टेक्स्ट छिपाएं</string>
+    <string name="settings_hide_notification_text_summary">ऐप लॉक रहने तक सूचनाएं बताती हैं कि किसने लिखा, यह नहीं कि क्या लिखा। OTP कोड फिर भी दिखते हैं।</string>
+    <string name="app_lock_no_lock_text">ऐप लॉक करने के लिए डिवाइस स्क्रीन लॉक (PIN, पैटर्न या पासवर्ड) चाहिए। पहले सिस्टम सेटिंग में एक सेट करें।</string>
+    <string name="app_lock_unavailable_text">डिवाइस प्रमाणीकरण अस्थायी रूप से उपलब्ध नहीं है। Clear SMS लॉक रहेगा - थोड़ी देर में पुनः प्रयास करें।</string>
+    <string name="app_lock_title">Clear SMS लॉक है</string>
+    <string name="app_lock_body">अपने संदेश पढ़ने के लिए अपने स्क्रीन लॉक से अनलॉक करें।</string>
+    <string name="app_lock_share_pending">शेयर पूरा करने के लिए अनलॉक करें</string>
+    <string name="app_lock_unlock">अनलॉक करें</string>
+    <string name="app_lock_prompt_title">Clear SMS अनलॉक करें</string>
+    <string name="app_lock_paused_banner">ऐप लॉक रुका हुआ है क्योंकि इस फ़ोन में कोई स्क्रीन लॉक नहीं है।</string>
+    <string name="notification_text_hidden">नया संदेश</string>
     <string name="action_ok">ठीक है</string>
     <string name="rule_saved_needs_resort_title">नियम सहेजा गया</string>
     <string name="rule_saved_show_me">मुझे वहां ले जाएं</string>

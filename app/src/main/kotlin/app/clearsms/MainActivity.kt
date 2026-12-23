@@ -2,17 +2,29 @@ package app.clearsms
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableStateOf
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import app.clearsms.applock.AppLock
+import app.clearsms.applock.AppLockStatus
 import app.clearsms.shortcuts.ConversationShortcutSelection
+import app.clearsms.ui.applock.AppLockGateModel
+import app.clearsms.ui.applock.AppLockHandoff
 import app.clearsms.ui.finance.BalanceVisibility
 import app.clearsms.ui.navigation.ClearSmsApp
 import app.clearsms.work.WorkScheduler
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -40,6 +52,9 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var balanceVisibility: BalanceVisibility
 
+    @Inject
+    lateinit var appLock: AppLock
+
     /**
      * Intents that arrive while this activity is already alive - a
      * notification tap with the app in the background is the common case.
@@ -50,8 +65,27 @@ class MainActivity : FragmentActivity() {
      * setIntent, and then read by nobody: the app came to the foreground on
      * whatever screen it was last on, which is exactly the reported "can't
      * open on notification".
+     *
+     * A channel, not a shared flow: an intent sent before the app's screens
+     * are composed (they wait for the first unlock) is kept until they
+     * collect it instead of being dropped.
      */
-    private val laterIntents = MutableSharedFlow<Intent>(extraBufferCapacity = 4)
+    private val laterIntents = Channel<Intent>(Channel.BUFFERED)
+
+    /**
+     * Intents that arrived while the app was locked (GitHub #192). They are
+     * delivered only after the unlock, so a notification tap, share,
+     * shortcut or link can never navigate - or mark a conversation read -
+     * behind the lock screen.
+     */
+    private val heldIntents = ArrayDeque<Intent>()
+
+    // The app lock's view of this activity, as Compose state written on the
+    // main thread in onStart: the first frame after the app comes back
+    // already draws the lock screen when it must.
+    private val lockStatus = mutableStateOf(AppLockStatus.LOADING)
+    private val lockAppearance = mutableStateOf(0)
+    private val sharePending = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,9 +101,31 @@ class MainActivity : FragmentActivity() {
             // attachment was dropped - never fail the share silently.
             Toast.makeText(this, R.string.share_only_images, Toast.LENGTH_LONG).show()
         }
+        sharePending.value = IntentTriage.isComposeIntent(intent)
+        observeAppLock()
+        val lockModel =
+            AppLockGateModel(
+                status = lockStatus,
+                sharePending = sharePending,
+                appearance = lockAppearance,
+                handoff = handoff,
+                claimAutoPrompt = appLock::claimAutoPrompt,
+                onUnlocked = {
+                    appLock.unlock()
+                    syncLockState()
+                },
+                onDeviceLockMissing = {
+                    appLock.onDeviceLockMissing()
+                    syncLockState()
+                },
+                // Back on the lock screen leaves the app the way Home does;
+                // it never finishes the activity, so nothing waiting behind
+                // the lock (a share, a draft) is lost.
+                onLeave = { moveTaskToBack(true) },
+            )
         setContent {
             ClearSmsApp(
-                laterIntents = laterIntents,
+                laterIntents = laterIntents.receiveAsFlow(),
                 initialIntent = intent,
                 initialRecipient = send.recipient,
                 initialBody = send.body,
@@ -77,6 +133,7 @@ class MainActivity : FragmentActivity() {
                 initialShareThreadId = send.shareThreadId,
                 initialOpenCompose = send.explicitCompose,
                 onOnboarded = { WorkScheduler.scheduleAll(applicationContext) },
+                appLock = lockModel,
             )
         }
     }
@@ -89,7 +146,20 @@ class MainActivity : FragmentActivity() {
         val sanitized = IntentTriage.sanitizeDeepLink(intent) ?: intent
         super.onNewIntent(sanitized)
         setIntent(sanitized)
-        laterIntents.tryEmit(sanitized)
+        // Asked of the lock itself, not the last drawn status: a warm start
+        // delivers the intent before onStart has applied the relock rule.
+        if (!appLock.isLockedNow()) {
+            laterIntents.trySend(sanitized)
+        } else {
+            heldIntents.addLast(sanitized)
+            if (IntentTriage.isComposeIntent(sanitized)) sharePending.value = true
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appLock.onAppVisible()
+        syncLockState()
     }
 
     override fun onStop() {
@@ -99,6 +169,61 @@ class MainActivity : FragmentActivity() {
         // another app). A rotation is not "leaving", so configuration
         // changes keep the reveal.
         if (!isChangingConfigurations) balanceVisibility.conceal()
+        // The app lock's away clock starts here, under the same rule.
+        if (!isChangingConfigurations) appLock.onAppHidden()
+    }
+
+    /** Pickers and the unlock sheet the app opens itself never count as leaving it. */
+    private val handoff =
+        object : AppLockHandoff {
+            override fun beforePicker() = appLock.beforeHandoff()
+
+            override fun promptStarted() = appLock.onPromptStarted()
+
+            override fun promptFinished() = appLock.onPromptFinished()
+        }
+
+    /**
+     * Follows the lock's settings and status for this activity: the recents
+     * preview is hidden while Lock app is on, and a lock that opens (unlock,
+     * switched off, paused) releases the intents held behind it.
+     */
+    private fun observeAppLock() {
+        lifecycleScope.launch {
+            appLock.config
+                .map { it?.enabled == true }
+                .distinctUntilChanged()
+                .collect(::applyRecentsPrivacy)
+        }
+        lifecycleScope.launch {
+            appLock.status.collect { syncLockState() }
+        }
+    }
+
+    private fun syncLockState() {
+        val status = appLock.status.value
+        lockStatus.value = status
+        lockAppearance.value = appLock.appearance.value
+        if (status.open) {
+            sharePending.value = false
+            while (heldIntents.isNotEmpty()) laterIntents.trySend(heldIntents.removeFirst())
+        }
+    }
+
+    /**
+     * Hides the app's preview in recent apps while Lock app is on. Android
+     * 13+ has a switch for exactly that, which leaves screenshots of the
+     * unlocked app working; older versions only have FLAG_SECURE, which
+     * blocks screenshots too.
+     */
+    private fun applyRecentsPrivacy(hide: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!hide)
+        } else if (hide) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 }
 
@@ -214,6 +339,20 @@ internal object IntentTriage {
             explicitCompose = isSmsScheme,
             shareThreadId = shareThreadId(intent),
         )
+    }
+
+    /**
+     * Whether [intent] asks for the message composer (a share, a SEND/SENDTO,
+     * an sms-family link): the lock screen then says the share finishes after
+     * the unlock (GitHub #192).
+     */
+    fun isComposeIntent(intent: Intent?): Boolean {
+        val send = extractSendIntent(intent)
+        return send.explicitCompose ||
+            send.recipient != null ||
+            send.body != null ||
+            send.imageUri != null ||
+            send.rejectedAttachment
     }
 
     /**
