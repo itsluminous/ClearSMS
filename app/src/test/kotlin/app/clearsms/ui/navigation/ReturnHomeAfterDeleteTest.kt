@@ -14,7 +14,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.LooperMode
 
 /**
  * Where a conversation deleted from its own overflow menu leaves the user
@@ -23,7 +22,6 @@ import org.robolectric.annotation.LooperMode
  * restored tab stack held above it.
  */
 @RunWith(RobolectricTestRunner::class)
-@LooperMode(LooperMode.Mode.PAUSED)
 class ReturnHomeAfterDeleteTest {
     private fun controller(start: String): NavHostController =
         NavHostController(ApplicationProvider.getApplicationContext()).apply {
