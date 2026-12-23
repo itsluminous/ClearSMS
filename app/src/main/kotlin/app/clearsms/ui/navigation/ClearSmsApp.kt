@@ -720,11 +720,14 @@ private fun TabInset(
  * Leaves a conversation that was just deleted (issue #184) for the tab that
  * shows its Undo: the inbox, or the start tab when the Inbox tab is hidden.
  * Pops back to that tab when it is on the stack. Otherwise (the thread was
- * opened from another tab) the conversation is popped FIRST, so the tab
- * switch below never saves the deleted thread into that tab's back stack,
- * and the home tab is then selected exactly like a bottom-bar tap.
+ * opened from another tab, with Finance or Alerts set as the start tab) the
+ * conversation is popped FIRST, so the tab switch never saves the deleted
+ * thread into that tab's back stack. The home tab is then selected exactly
+ * like a bottom-bar tap, and anything its restored stack held above it (a
+ * conversation left open there) is popped in the same frame, so the user
+ * lands on the tab itself, where the Undo is.
  */
-private fun NavHostController.returnHomeAfterDelete(
+internal fun NavHostController.returnHomeAfterDelete(
     sections: EnabledSections,
     startDestination: StartDestination,
 ) {
@@ -736,6 +739,7 @@ private fun NavHostController.returnHomeAfterDelete(
         launchSingleTop = true
         restoreState = true
     }
+    popBackStack(home, inclusive = false)
 }
 
 /**

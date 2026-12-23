@@ -50,6 +50,18 @@ class UndoManager(
     private var pending: Pending? = null
     private var timer: Job? = null
 
+    /** When the pending action's window closes (its timer commits it then). */
+    private var deadlineMs = 0L
+
+    /** Counts staged actions; identifies [pending] for the token-checked calls. */
+    private var generation = 0L
+
+    /** A staged action as a cross-screen Undo knows it: its size and its identity. */
+    data class Staged(
+        val count: Int,
+        val token: Long,
+    )
+
     /**
      * Immediate bin-aware delete for callers with no undo surface
      * (notification action buttons): stages and commits in one step, so the
@@ -74,6 +86,20 @@ class UndoManager(
         return threadIds.size
     }
 
+    /**
+     * Stages whole threads for deletion like [stageDeleteThreads], and also
+     * returns the action's token, so an Undo shown on another screen can
+     * act on exactly this action ([undo] and [extendWindow] with the token)
+     * and never on a newer one staged in the meantime.
+     */
+    suspend fun stageDeleteThreadsTracked(threadIds: List<Long>): Staged {
+        var token = 0L
+        stage {
+            Pending.Delete(repository.stageDeleteThreads(threadIds)).also { token = generation + 1 }
+        }
+        return Staged(threadIds.size, token)
+    }
+
     /** Archives [threadIds] undoably; returns the number of threads. */
     suspend fun stageArchiveThreads(threadIds: List<Long>): Int {
         stage {
@@ -93,23 +119,52 @@ class UndoManager(
 
     /** Reverts the pending action, if its window is still open. */
     suspend fun undo() {
-        mutex.withLock {
-            timer?.cancel()
-            timer = null
-            when (val action = pending.also { pending = null }) {
-                is Pending.Delete -> {
-                    repository.undoStagedDelete(action.messageIds)
-                }
+        mutex.withLock { undoLocked() }
+    }
 
-                is Pending.Archive -> {
-                    if (action.threadIds.isNotEmpty()) repository.archiveThreads(action.threadIds, archived = false)
-                    action.messageIds.forEach { repository.archive(it, archived = false) }
-                }
+    /** Reverts the action [token] names, only if it is still the pending one. */
+    suspend fun undo(token: Long) {
+        mutex.withLock { if (pending != null && generation == token) undoLocked() }
+    }
 
-                null -> {
-                    Unit
-                }
+    private suspend fun undoLocked() {
+        timer?.cancel()
+        timer = null
+        when (val action = pending.also { pending = null }) {
+            is Pending.Delete -> {
+                repository.undoStagedDelete(action.messageIds)
             }
+
+            is Pending.Archive -> {
+                if (action.threadIds.isNotEmpty()) repository.archiveThreads(action.threadIds, archived = false)
+                action.messageIds.forEach { repository.archive(it, archived = false) }
+            }
+
+            null -> {
+                Unit
+            }
+        }
+    }
+
+    /**
+     * Keeps the pending action's undo window open until at least [untilMs],
+     * never shortening it. For an Undo that a screen shows longer than the
+     * standard window: Android's accessibility "time to take action"
+     * setting lengthens the snackbar, and its UNDO must still work for as
+     * long as it is on screen. A no-op unless [token] names the pending
+     * action.
+     */
+    suspend fun extendWindow(
+        token: Long,
+        untilMs: Long,
+    ) {
+        mutex.withLock {
+            val staged = pending ?: return
+            if (generation != token) return
+            if (untilMs <= deadlineMs) return
+            timer?.cancel()
+            deadlineMs = untilMs
+            timer = armTimer(staged, untilMs - clock())
         }
     }
 
@@ -136,14 +191,21 @@ class UndoManager(
             commitLocked()
             val staged = action()
             pending = staged
-            timer =
-                scope.launch {
-                    delay(undoWindowMs)
-                    // Identity-checked: a timer that lost the race against a
-                    // newer stage/undo must never commit the newer action.
-                    mutex.withLock { if (pending === staged) commitLocked() }
-                }
+            generation++
+            deadlineMs = clock() + undoWindowMs
+            timer = armTimer(staged, undoWindowMs)
             staged
+        }
+
+    private fun armTimer(
+        staged: Pending,
+        delayMs: Long,
+    ): Job =
+        scope.launch {
+            delay(delayMs)
+            // Identity-checked: a timer that lost the race against a
+            // newer stage/undo must never commit the newer action.
+            mutex.withLock { if (pending === staged) commitLocked() }
         }
 
     private suspend fun commitLocked() {

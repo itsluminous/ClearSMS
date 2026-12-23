@@ -206,7 +206,9 @@ class MutedIndicatorContractTest {
         assertThat(menu.indexOf("R.string.action_delete_conversation")).isGreaterThan(gateEnd)
         // Wired: the entry opens the confirmation (and only it does), and the
         // confirmation's Delete calls the whole-thread delete.
-        val deleteItem = menu.substring(menu.indexOf("R.string.action_delete_conversation"))
+        val deleteStart = menu.lastIndexOf("DropdownMenuItem(", menu.indexOf("R.string.action_delete_conversation"))
+        val deleteEnd = menu.indexOf("DropdownMenuItem(", deleteStart + 1).let { if (it < 0) menu.length else it }
+        val deleteItem = menu.substring(deleteStart, deleteEnd)
         assertThat(deleteItem).contains("confirmDeleteConversation = true")
         assertThat(conversation.split("confirmDeleteConversation = true").size - 1).isEqualTo(1)
         assertThat(conversation).contains("viewModel.deleteConversation()")

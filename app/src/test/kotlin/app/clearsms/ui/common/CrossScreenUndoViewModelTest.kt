@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -18,24 +18,31 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The tab-side half of the cross-screen Undo (issue #184): the tab the
- * deleted conversation returns to takes the notice, holds it until its
- * snackbar is done (so a rotation shows it again), and its UNDO reverts the
- * staged delete in the one shared [UndoManager].
+ * The tab side of the cross-screen Undo (issue #184): the window a snackbar
+ * gets (standard, or the longer accessibility timeout with the manager's
+ * commit pushed back to match), and an UNDO that reverts exactly the
+ * notice's own action.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CrossScreenUndoViewModelTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val undone = mutableListOf<List<Long>>()
+    private val commits = mutableListOf<List<Long>>()
     private val repository =
         object : FakeMessageRepository() {
-            override suspend fun stageDeleteThreads(threadIds: List<Long>): List<Long> = listOf(11L, 12L)
+            override suspend fun stageDeleteThreads(threadIds: List<Long>): List<Long> = threadIds.map { it * 10 }
 
             override suspend fun undoStagedDelete(ids: List<Long>) {
                 undone += ids
             }
+
+            override suspend fun commitStagedDelete(
+                ids: List<Long>,
+                toBin: Boolean,
+            ) {
+                commits += ids
+            }
         }
-    private val manager = UndoManager(repository, scope, { true })
     private val notices = UndoNotices()
 
     @Before
@@ -49,40 +56,68 @@ class CrossScreenUndoViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private suspend fun staged(
+        manager: UndoManager,
+        threadId: Long,
+    ): UndoNotice {
+        val staged = manager.stageDeleteThreadsTracked(listOf(threadId))
+        notices.post(UndoUiEvent.Deleted(staged.count), staged.token)
+        return checkNotNull(notices.pending.value)
+    }
+
     @Test
-    fun `a notice is held until its snackbar finishes, then undo reverts the staged delete`() =
+    fun `without an accessibility timeout the snackbar gets what is left of the window`() =
         runBlocking<Unit> {
+            val manager = UndoManager(repository, scope, { true })
             val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
-            val collector = scope.launch { vm.collectNotices() }
+            val notice = staged(manager, 7L)
 
-            manager.stageDeleteThreads(listOf(7L))
-            notices.post(UndoUiEvent.Deleted(1))
-            val notice = checkNotNull(vm.pending.value)
-            assertThat(notice.event).isEqualTo(UndoUiEvent.Deleted(1))
-            assertThat(vm.remainingMs(notice)).isGreaterThan(0L)
-
-            // A rotation re-collects the composition, not the ViewModel: the
-            // notice is still there to be shown again.
-            collector.cancel()
-            assertThat(vm.pending.value).isEqualTo(notice)
-
-            vm.undo()
-            vm.finished(notice)
-            assertThat(undone).containsExactly(listOf(11L, 12L))
-            assertThat(vm.pending.value).isNull()
+            val window = vm.openWindowMs(notice) { it }
+            assertThat(window).isAtMost(UndoManager.UNDO_WINDOW_MS)
+            assertThat(window).isGreaterThan(UndoManager.UNDO_WINDOW_MS - 1_000)
         }
 
     @Test
-    fun `finishing an older notice never clears a newer one`() =
+    fun `a longer accessibility timeout lengthens the snackbar and the commit together`() =
         runBlocking<Unit> {
+            val manager = UndoManager(repository, scope, { true }, undoWindowMs = 50)
             val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
-            val collector = scope.launch { vm.collectNotices() }
-            notices.post(UndoUiEvent.Deleted(1))
-            val first = checkNotNull(vm.pending.value)
-            notices.clock = { System.currentTimeMillis() + 1 }
-            notices.post(UndoUiEvent.Deleted(2))
-            vm.finished(first)
-            assertThat(vm.pending.value?.event).isEqualTo(UndoUiEvent.Deleted(2))
-            collector.cancel()
+            val notice = staged(manager, 7L)
+
+            // The user's "time to take action" asks for 3x.
+            val window = vm.openWindowMs(notice) { it * 3 }
+            assertThat(window).isGreaterThan(UndoManager.UNDO_WINDOW_MS)
+            delay(200)
+            // The manager's own 50 ms window passed, but the commit waits.
+            assertThat(commits).isEmpty()
+            vm.undo(notice)
+            delay(50)
+            assertThat(undone).containsExactly(listOf(70L))
+        }
+
+    @Test
+    fun `undo reverts the notice's own action only`() =
+        runBlocking<Unit> {
+            val manager = UndoManager(repository, scope, { true })
+            val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
+            val notice = staged(manager, 7L)
+            // The inbox stages its own delete while the notice is up.
+            manager.stageDeleteThreads(listOf(8L))
+
+            vm.undo(notice)
+            delay(50)
+            assertThat(undone).isEmpty()
+            vm.finished(notice)
+            assertThat(notices.pending.value).isNull()
+        }
+
+    @Test
+    fun `a notice whose window has closed gets no snackbar`() =
+        runBlocking<Unit> {
+            val manager = UndoManager(repository, scope, { true })
+            val vm = CrossScreenUndoViewModel(notices, manager, Dispatchers.Unconfined)
+            val notice = staged(manager, 7L)
+            notices.clock = { System.currentTimeMillis() + UndoManager.UNDO_WINDOW_MS + 1 }
+            assertThat(vm.openWindowMs(notice) { it }).isAtMost(0L)
         }
 }

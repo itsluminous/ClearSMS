@@ -295,7 +295,7 @@ class ConversationViewModelDeleteConversationTest {
 
             withTimeout(5_000) { vm.conversationDeleted.first() }
             assertThat(repository.stagedThreads).containsExactly(listOf(THREAD_ID))
-            assertThat(withTimeout(5_000) { notices.events.first() }.event).isEqualTo(UndoUiEvent.Deleted(1))
+            assertThat(notices.pending.value?.event).isEqualTo(UndoUiEvent.Deleted(1))
             // Staged, not committed: the undo window is still open.
             assertThat(repository.commits).isEmpty()
         }

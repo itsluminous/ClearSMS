@@ -65,7 +65,7 @@ class DeleteConfirmationContractTest {
         assertThat(source("ui/inbox/InboxViewModel.kt")).contains("undoManager.stageDeleteThreads(ids)")
         assertThat(source("ui/inbox/ArchivedViewModel.kt")).contains("undoManager.stageDeleteThreads(ids)")
         assertThat(source("ui/conversation/ConversationViewModel.kt")).contains("undoManager.stageDeleteMessages(ids)")
-        assertThat(source("ui/conversation/ConversationViewModel.kt")).contains("undoManager.stageDeleteThreads(listOf(threadId))")
+        assertThat(source("ui/conversation/ConversationViewModel.kt")).contains("undoManager.stageDeleteThreadsTracked(listOf(threadId))")
     }
 
     @Test
@@ -75,13 +75,18 @@ class DeleteConfirmationContractTest {
         // selection delete stages messages. Each dialog block is checked on
         // its own, so swapping the two targets fails.
         val src = source("ui/conversation/ConversationScreen.kt")
-        val threads = src.substring(src.indexOf("if (confirmDeleteConversation) {"), src.indexOf("if (confirmDelete) {"))
+        val threadsStart = src.indexOf("if (confirmDeleteConversation) {")
+        val messagesStart = src.indexOf("if (confirmDelete) {")
+        assertThat(threadsStart).isGreaterThan(-1)
+        assertThat(messagesStart).isGreaterThan(threadsStart)
+        val threads = src.substring(threadsStart, messagesStart)
         assertThat(threads).contains("R.string.selection_delete_threads_title")
         assertThat(threads).contains("DeleteConfirmationText.Target.CONVERSATIONS")
         assertThat(threads).doesNotContain("Target.MESSAGES")
         assertThat(threads).contains("viewModel.deleteConversation()")
-        val messagesStart = src.indexOf("if (confirmDelete) {")
-        val messages = src.substring(messagesStart, src.indexOf("\n}\n", messagesStart))
+        val messagesEnd = src.indexOf("\n}\n", messagesStart)
+        assertThat(messagesEnd).isGreaterThan(messagesStart)
+        val messages = src.substring(messagesStart, messagesEnd)
         assertThat(messages).contains("R.string.selection_delete_messages_title")
         assertThat(messages).contains("DeleteConfirmationText.Target.MESSAGES")
         assertThat(messages).doesNotContain("Target.CONVERSATIONS")

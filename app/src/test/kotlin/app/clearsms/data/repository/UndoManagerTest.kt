@@ -30,6 +30,7 @@ class UndoManagerTest {
             scope = backgroundScope,
             recycleBinEnabled = { binEnabled },
             undoWindowMs = windowMs,
+            clock = { testScheduler.currentTime },
         )
 
     @Test
@@ -120,6 +121,69 @@ class UndoManagerTest {
             runCurrent()
             assertThat(repository.undos).containsExactly(listOf(2L))
             assertThat(repository.commits).containsExactly(listOf(1L) to false)
+        }
+
+    @Test
+    fun `a tracked thread delete undoes by its token, never a newer action`() =
+        runTest {
+            val manager = manager()
+            val first = manager.stageDeleteThreadsTracked(listOf(7L))
+            assertThat(first.count).isEqualTo(1)
+            // A newer action replaces it (committing the first).
+            manager.stageDeleteMessages(listOf(2L))
+
+            manager.undo(first.token)
+            assertThat(repository.undos).isEmpty()
+
+            val second = manager.stageDeleteThreadsTracked(listOf(8L))
+            assertThat(second.token).isNotEqualTo(first.token)
+            manager.undo(second.token)
+            assertThat(repository.undos).containsExactly(listOf(8L))
+        }
+
+    @Test
+    fun `extendWindow keeps a tracked delete undoable past the standard window`() =
+        runTest {
+            val manager = manager()
+            val staged = manager.stageDeleteThreadsTracked(listOf(7L))
+            // The accessibility timeout asked for 15 s instead of 5 s.
+            manager.extendWindow(staged.token, testScheduler.currentTime + 15_000)
+
+            advanceTimeBy(10_000)
+            runCurrent()
+            assertThat(repository.commits).isEmpty()
+            manager.undo(staged.token)
+            assertThat(repository.undos).containsExactly(listOf(7L))
+        }
+
+    @Test
+    fun `an extended window still commits when it closes`() =
+        runTest {
+            val manager = manager()
+            val staged = manager.stageDeleteThreadsTracked(listOf(7L))
+            manager.extendWindow(staged.token, testScheduler.currentTime + 15_000)
+            // Never shortens: a later, smaller request is ignored.
+            manager.extendWindow(staged.token, testScheduler.currentTime + 1_000)
+
+            advanceTimeBy(14_000)
+            runCurrent()
+            assertThat(repository.commits).isEmpty()
+            advanceTimeBy(1_001)
+            runCurrent()
+            assertThat(repository.commits).containsExactly(listOf(7L) to false)
+        }
+
+    @Test
+    fun `extendWindow with a stale token leaves the newer action's window alone`() =
+        runTest {
+            val manager = manager()
+            val first = manager.stageDeleteThreadsTracked(listOf(7L))
+            manager.stageDeleteMessages(listOf(2L))
+            manager.extendWindow(first.token, testScheduler.currentTime + 60_000)
+
+            advanceTimeBy(5_001)
+            runCurrent()
+            assertThat(repository.commits).containsExactly(listOf(7L) to false, listOf(2L) to false).inOrder()
         }
 
     @Test

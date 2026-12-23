@@ -6,6 +6,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -17,18 +19,12 @@ import app.clearsms.data.repository.UndoManager
 import app.clearsms.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
-/**
- * Holds the [UndoNotice] a tab is showing, so a rotation (which restarts the
- * composition and cancels the snackbar) shows it again for whatever is left
- * of its window instead of losing the Undo.
- */
+/** The tab side of the cross-screen Undo: reads [UndoNotices], acts on the shared [UndoManager]. */
 @HiltViewModel
 class CrossScreenUndoViewModel
     @Inject
@@ -37,39 +33,47 @@ class CrossScreenUndoViewModel
         private val undoManager: UndoManager,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
-        private val held = MutableStateFlow<UndoNotice?>(null)
-        val pending: StateFlow<UndoNotice?> = held.asStateFlow()
+        val pending: StateFlow<UndoNotice?> = notices.pending
 
         /**
-         * Takes notices while the hosting screen is composed (never from
-         * here, in the ViewModel: a tab kept in the saved back stack would
-         * then take a notice meant for the tab the user is looking at).
+         * How long [notice]'s snackbar stays up and its UNDO keeps working:
+         * the standard window, lengthened to [recommendedMs] (Android's
+         * accessibility "time to take action") when that is longer - in
+         * which case the manager's commit is pushed back to match - minus
+         * the time already gone. Computed from the notice's own post time,
+         * so a rotation re-showing it never stretches the window again.
+         * Zero or less when the window has closed.
          */
-        suspend fun collectNotices() {
-            notices.events.collect { held.value = it }
+        suspend fun openWindowMs(
+            notice: UndoNotice,
+            recommendedMs: (Long) -> Long,
+        ): Long {
+            val standard = UndoManager.UNDO_WINDOW_MS
+            val extra = maxOf(0L, recommendedMs(standard) - standard)
+            if (notices.remainingMs(notice) + extra <= 0) return 0
+            if (extra > 0) undoManager.extendWindow(notice.token, notice.deadlineMs + extra)
+            return notices.remainingMs(notice) + extra
         }
 
-        fun remainingMs(notice: UndoNotice): Long = notices.remainingMs(notice)
+        /** [notice]'s snackbar is done (acted on, timed out or swiped away). */
+        fun finished(notice: UndoNotice) = notices.finished(notice)
 
-        /** The snackbar for [notice] is done (acted on, timed out or swiped away). */
-        fun finished(notice: UndoNotice) {
-            held.compareAndSet(notice, null)
-        }
-
-        fun undo() {
-            viewModelScope.launch(ioDispatcher) { undoManager.undo() }
+        /** Reverts [notice]'s own action, never a newer one staged meanwhile. */
+        fun undo(notice: UndoNotice) {
+            viewModelScope.launch(ioDispatcher) { undoManager.undo(notice.token) }
         }
     }
 
 /**
  * Shows, on [snackbarHostState], the Undo for an action another screen
  * staged and then left (issue #184: a conversation deleted from its own
- * overflow menu). Hosted by every tab the conversation can return to.
+ * overflow menu). Every tab the conversation can return to hosts it; see
+ * CrossScreenUndoHostContractTest.
  *
- * The snackbar lives only as long as the undo window the shared
- * [UndoManager] still has open: an UNDO still on screen after the delete
- * committed would do nothing, and the window started before this screen
- * appeared.
+ * The snackbar lasts exactly as long as its UNDO can still work: the rest
+ * of the undo window, lengthened (with the window) to the accessibility
+ * timeout. It takes the host from any snackbar already showing, because it
+ * is the only one with a deadline and a consequence.
  */
 @Composable
 fun CrossScreenUndoEffect(
@@ -79,11 +83,11 @@ fun CrossScreenUndoEffect(
     val pending by viewModel.pending.collectAsStateWithLifecycle()
     val undoLabel = stringResource(R.string.undo_action)
     val resources = LocalContext.current.resources
-    LaunchedEffect(viewModel) { viewModel.collectNotices() }
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(pending) {
         val notice = pending ?: return@LaunchedEffect
-        val remaining = viewModel.remainingMs(notice)
-        if (remaining <= 0) {
+        val windowMs = viewModel.openWindowMs(notice) { recommendedUndoTimeoutMs(accessibility, it) }
+        if (windowMs <= 0) {
             viewModel.finished(notice)
             return@LaunchedEffect
         }
@@ -92,17 +96,31 @@ fun CrossScreenUndoEffect(
                 is UndoUiEvent.Deleted -> resources.getQuantityString(R.plurals.undo_deleted, event.count, event.count)
                 is UndoUiEvent.Archived -> resources.getQuantityString(R.plurals.undo_archived, event.count, event.count)
             }
-        // Indefinite, bounded by the window: Short (4s) could outlive the
-        // remaining window, and accessibility timeouts lengthen it further.
+        snackbarHostState.currentSnackbarData?.dismiss()
         val result =
-            withTimeoutOrNull(remaining) {
+            withTimeoutOrNull(windowMs) {
                 snackbarHostState.showSnackbar(
                     message = message,
                     actionLabel = undoLabel,
                     duration = SnackbarDuration.Indefinite,
                 )
             }
-        if (result == SnackbarResult.ActionPerformed) viewModel.undo()
+        if (result == SnackbarResult.ActionPerformed) viewModel.undo(notice)
+        // Not reached when this host leaves composition first: the notice
+        // then stays for the host that takes over (or the same one after a
+        // rotation), for whatever is left of its window.
         viewModel.finished(notice)
     }
 }
+
+/** The timeout Material gives an action snackbar, for [baseMs]. */
+private fun recommendedUndoTimeoutMs(
+    accessibility: AccessibilityManager?,
+    baseMs: Long,
+): Long =
+    accessibility?.calculateRecommendedTimeoutMillis(
+        originalTimeoutMillis = baseMs,
+        containsIcons = false,
+        containsText = true,
+        containsControls = true,
+    ) ?: baseMs

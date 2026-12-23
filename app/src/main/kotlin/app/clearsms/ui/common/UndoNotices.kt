@@ -1,58 +1,68 @@
 package app.clearsms.ui.common
 
+import androidx.annotation.VisibleForTesting
 import app.clearsms.data.repository.UndoManager
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * An [UndoUiEvent] whose snackbar belongs to a different screen than the
- * one that staged the action, with the moment its undo window closes.
+ * one that staged the action, with the moment its standard undo window
+ * closes. [id] makes two otherwise equal notices distinct.
  */
 data class UndoNotice(
+    val id: Long,
     val event: UndoUiEvent,
-    /** Wall-clock time after which [UndoManager] has committed the action. */
+    /** The staged action's [UndoManager.Staged.token]: its Undo acts on that action only. */
+    val token: Long,
+    /** Wall-clock time the [UndoManager] timer commits the action, unless extended. */
     val deadlineMs: Long,
 )
 
 /**
- * In-process mailbox for an [UndoNotice] (issue #184): a conversation
- * deleted from its own overflow menu closes, and the tab it returns to
- * (the inbox, or the start tab when the inbox is hidden) offers the Undo
- * through [CrossScreenUndoEffect].
+ * App-wide holder of the [UndoNotice] waiting to be shown (issue #184): a
+ * conversation deleted from its own overflow menu closes, and the tab it
+ * returns to (the inbox, or the start tab when the inbox is hidden) shows
+ * the Undo through [CrossScreenUndoEffect].
  *
- * The staged action itself lives in the shared [UndoManager]; this only
- * carries the "show the snackbar" request across the navigation. It is
- * single-consumer (the first collector takes it), and a notice whose
- * window has already closed is dropped on delivery, because by then the
- * delete has committed and an Undo would do nothing.
+ * Observed, not consumed: every tab host sees the same notice, and only the
+ * host that actually showed its snackbar clears it ([finished]), so a host
+ * that leaves composition mid-way (a fading tab, a rotation) never takes the
+ * Undo with it. The staged action itself lives in the shared [UndoManager];
+ * only the newest notice is kept, because only the newest action is
+ * undoable.
  */
 @Singleton
 class UndoNotices
     @Inject
     constructor() {
-        /** Test seam; production reads the wall clock. */
+        @Volatile
+        @set:VisibleForTesting
         internal var clock: () -> Long = System::currentTimeMillis
 
-        // Conflated: only the newest staged action is undoable (UndoManager
-        // commits the previous one when a new one is staged), so only the
-        // newest notice is worth showing.
-        private val notices = Channel<UndoNotice>(Channel.CONFLATED)
+        private val ids = AtomicLong()
+        private val held = MutableStateFlow<UndoNotice?>(null)
 
-        /**
-         * Hands [event] to whichever screen next collects [events]. Call it
-         * right after staging, so the deadline matches the manager's timer.
-         */
-        fun post(event: UndoUiEvent) {
-            notices.trySend(UndoNotice(event, clock() + UndoManager.UNDO_WINDOW_MS))
+        /** The notice waiting for a tab to show it, if any. */
+        val pending: StateFlow<UndoNotice?> = held.asStateFlow()
+
+        /** Call right after staging, so the deadline matches the manager's timer. */
+        fun post(
+            event: UndoUiEvent,
+            token: Long,
+        ) {
+            held.value = UndoNotice(ids.incrementAndGet(), event, token, clock() + UndoManager.UNDO_WINDOW_MS)
         }
 
-        /** Milliseconds left in [notice]'s undo window (zero or less once it closed). */
+        /** Milliseconds left in [notice]'s standard window (zero or less once it closed). */
         fun remainingMs(notice: UndoNotice): Long = notice.deadlineMs - clock()
 
-        /** The posted notices, minus any whose window closed before delivery. */
-        val events: Flow<UndoNotice> = notices.receiveAsFlow().filter { remainingMs(it) > 0 }
+        /** [notice]'s snackbar is done; a newer notice is left alone. */
+        fun finished(notice: UndoNotice) {
+            held.compareAndSet(notice, null)
+        }
     }
