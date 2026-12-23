@@ -44,4 +44,24 @@ class MerchantNormalizationTest {
     fun `short digits inside a name survive`() {
         assertThat(parser.normalizeMerchantCandidate("Store 24")).isEqualTo("Store 24")
     }
+
+    @Test
+    fun `upi handles are kept verbatim even with digit runs`() {
+        // A UPI handle is an identifier, not narration: the digits ARE the
+        // name (phone-number VPAs, gpay-/rzp- merchant handles).
+        assertThat(parser.normalizeMerchantCandidate("9123456789@ybl")).isEqualTo("9123456789@ybl")
+        assertThat(parser.normalizeMerchantCandidate("gpay-11223344556@okbizaxis"))
+            .isEqualTo("gpay-11223344556@okbizaxis")
+        assertThat(parser.normalizeMerchantCandidate("shopdemo123456.rzp-AbCdEf123GhIjK@rxairtel"))
+            .isEqualTo("shopdemo123456.rzp-AbCdEf123GhIjK@rxairtel")
+        assertThat(parser.normalizeMerchantCandidate("paytmqrdemo12@ptys")).isEqualTo("paytmqrdemo12@ptys")
+    }
+
+    @Test
+    fun `text that only contains a handle is still normalized`() {
+        // Only a WHOLE capture shaped like a handle bypasses the cleanup.
+        assertThat(parser.normalizeMerchantCandidate("UPI-519876543210-9123456789@ybl")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("519876543210 9123456789@ybl")).isNull()
+        assertThat(parser.normalizeMerchantCandidate("@ybl")).isNull()
+    }
 }

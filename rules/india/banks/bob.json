@@ -31,7 +31,7 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)(?:BOBTXN|BOBSMS|BOB)",
-        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+credited\\s+to\\s+a/c\\s+\\.{0,3}[Xx*]*(\\d{3,4})",
+        "body_pattern": "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+credited\\s+to\\s+a/c\\s+\\.{0,3}[Xx*]*(\\d{3,4})(?:[\\s\\S]{0,120}?\\bAvlbl\\b\\s*[:=-]?\\s*(?:INR|Rs\\.?|\\u20b9)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
         "guards_none": [
           "otp_mention"
         ]
@@ -42,6 +42,7 @@
         "extract": {
           "amount": "$1",
           "account_last4": "$2",
+          "balance": "$3",
           "type": "credit",
           "bank": "Bank of Baroda"
         }

@@ -144,4 +144,62 @@ class BobUpiDrCrIngestionTest {
                     .lastKnownBalance,
             ).isEqualTo(1484.56)
         }
+
+    /**
+     * The same Dr./Cr. shape paying a UPI handle whose name carries a digit
+     * run or starts with a digit - a phone-number VPA, a "gpay-<digits>"
+     * merchant QR, a Razorpay "<shop><digits>.rzp-<id>" handle. These are
+     * the payees most BOB alerts name, and the payee must survive.
+     */
+    private val digitHandlePayees =
+        listOf(
+            "9123456789@ybl",
+            "gpay-11223344556@okbizaxis",
+            "shopdemo123456.rzp-AbCdEf123GhIjK@rxairtel",
+        )
+
+    @Test
+    fun `bob upi debit keeps a payee handle that carries digits`() =
+        runBlocking {
+            digitHandlePayees.forEachIndexed { index, payee ->
+                val body =
+                    "Rs.47.00 Dr. from A/C XXXXXX4421 and Cr. to $payee. Ref:51234567891$index. " +
+                        "AvlBal:Rs 41$index.23(2026:11:08 09:59:31). Not you? Call 18005700/5000-BOB"
+                val entity = repository.insertIncoming("VK-BOBSMS-S", body, 10_000_000L * (index + 1))
+                assertThat(details(entity.extractedDataJson)["merchant"]).isEqualTo(payee)
+            }
+            val payees =
+                db
+                    .transactionDao()
+                    .getAll()
+                    .sortedBy { it.timestamp }
+                    .map { it.merchantName }
+            assertThat(payees).containsExactlyElementsIn(digitHandlePayees).inOrder()
+        }
+
+    /**
+     * BOB's IMPS credit alert states the balance as "Avlbl:<figure>" with no
+     * currency marker, which no balance phrase recognised.
+     */
+    @Test
+    fun `bob imps credit records the avlbl balance`() =
+        runBlocking {
+            val body =
+                "Rs.1 credited to A/C xxxx4421 on 08-11-26 02:14:50 from A/C xxxx9030. " +
+                    "IMPS Ref 512345678903. Avlbl:4501.23.-BOB"
+            val entity = repository.insertIncoming("VK-BOBSMS-S", body, 3_000L)
+            val tx = db.transactionDao().getAll().single()
+            assertThat(tx.type).isEqualTo(TransactionType.CREDIT)
+            assertThat(tx.amount).isEqualTo(1.0)
+            assertThat(tx.accountNumber).isEqualTo("4421")
+            assertThat(tx.balance).isEqualTo(4501.23)
+            assertThat(details(entity.extractedDataJson)["balance"]).isEqualTo("4501.23")
+            assertThat(
+                db
+                    .accountDao()
+                    .getAll()
+                    .single()
+                    .lastKnownBalance,
+            ).isEqualTo(4501.23)
+        }
 }

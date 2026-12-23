@@ -543,7 +543,14 @@ class TransactionParser(
      * through unchanged.
      */
     fun normalizeMerchantCandidate(raw: String): String? {
-        var descriptor = LEADING_REFERENCE_REGEX.replace(raw.trim(), "").trim()
+        // A whole UPI handle ("9123456789@ybl", "gpay-11223344556@okbizaxis")
+        // is an identifier, not narration: its digits are the payee's name,
+        // so the reference-noise cleanup below must not reject it. A
+        // rail-led narration that merely ends in a handle
+        // ("UPI-519876543210-9123456789@ybl") is not one and is cleaned.
+        val trimmed = raw.trim()
+        if (UPI_HANDLE_REGEX.matches(trimmed) && !RAIL_NARRATION_PREFIX_REGEX.containsMatchIn(trimmed)) return trimmed
+        var descriptor = LEADING_REFERENCE_REGEX.replace(trimmed, "").trim()
         descriptor =
             TRAILING_MONTH_YEAR_REGEX
                 .replace(descriptor, "")
@@ -952,6 +959,17 @@ class TransactionParser(
 
         /** Digit runs long enough to be a reference, not a description. */
         val LONG_DIGIT_RUN_REGEX = Regex("\\d{5,}")
+
+        /**
+         * A complete UPI handle, "<name>@<psp>": a name of letters, digits,
+         * dots, hyphens or underscores, then a PSP handle that starts with a
+         * letter (an optional dotted suffix covers "@upi.example" forms).
+         */
+        val UPI_HANDLE_REGEX =
+            Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,59}@[A-Za-z][A-Za-z0-9-]{0,29}(?:\\.[A-Za-z0-9-]{1,30}){0,3}")
+
+        /** A transfer-rail code opening a narration ("UPI-<ref>-...", "IMPS/..."). */
+        val RAIL_NARRATION_PREFIX_REGEX = Regex("(?i)^(?:upi|imps|neft|rtgs|nach|ach|ecs|tpt|p2a|p2m)[-/_.]")
 
         /**
          * The body reads as a CREDIT CARD: "credit card", or a "card" token
