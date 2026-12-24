@@ -320,6 +320,36 @@ class ChinaRulesTest {
         assertThat(categorize("10086", "话费充值优惠！充100送20，退订回T").category).isEqualTo(Category.PROMOTIONAL)
     }
 
+    @Test
+    fun `the verb next to the amount decides the sign, whatever the descriptor says`() {
+        for (body in listOf(
+            "您尾号1234的储蓄卡12月3日10时5分支付机构提现收入人民币500.00元，活期余额1,500.00元。",
+            "您尾号1234卡12月3日扣款冲正人民币128.00元",
+            "您尾号1234卡12月3日快捷支付退款人民币128.00元",
+        )) {
+            assertThat(categorize("95588", body).extracted["type"]).isEqualTo("credit")
+        }
+        assertThat(categorize("95588", "您尾号1234卡12月3日扣款(微信支付-某商户)128.00元").extracted["type"]).isEqualTo("debit")
+        assertThat(categorize("95588", "您尾号1234卡12月3日支出金额：人民币128.00元").extracted["amount"]).isEqualTo("128.00")
+    }
+
+    @Test
+    fun `a money message from a bank number with an opt-out footer is never promotional`() {
+        for (body in listOf(
+            "【某银行】您尾号1234信用卡12月3日消费人民币500.00元，详情点击手机银行查看，回复TD退订",
+            "【某银行】您尾号1234卡消费人民币500.00元，本笔可领积分，回复TD退订",
+            "您尾号1234卡12月3日工资5,000.00元已入账，回复TD退订",
+            "您尾号1234账户12月20日自动扣款人民币3,000.00元失败，原因：余额不足。回复TD退订",
+        )) {
+            assertThat(categorize("95588", body).category).isEqualTo(Category.IMPORTANT)
+        }
+    }
+
+    @Test
+    fun `a code followed by a full stop is still a code`() {
+        assertThat(categorize("1069000018", "【某应用】验证码：482913. 请勿泄露").extracted["otp_code"]).isEqualTo("482913")
+    }
+
     // ---- Parcels, carriers, travel, civic ----
 
     @Test

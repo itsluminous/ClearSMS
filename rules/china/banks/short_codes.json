@@ -2,6 +2,24 @@
   "version": "1.0",
   "rules": [
     {
+      "id": "cn-bank-02",
+      "name": "CN bank money notice from a bank service number",
+      "priority": 330,
+      "match": {
+        "sender_pattern": "^(?:95555|95588|95533|95599|95566|95559|95568|95558|95561|95595|95508|95511|95528|95577|95580)$",
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^。\\n]{0,40}?(?:消费|支出|扣款|实扣|支付|转出|取现|付款|汇出|入账|收入|转入|存入|汇入|到账|退款|撤销|冲正|退货)",
+        "regions": [
+          "CN"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
       "id": "cn-bank-01",
       "name": "CN bank service numbers",
       "priority": 200,
