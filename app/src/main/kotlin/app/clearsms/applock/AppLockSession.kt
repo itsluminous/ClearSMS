@@ -33,7 +33,7 @@ import app.clearsms.domain.model.AppRelockDelay
  * changing the wall clock cannot stretch the time away.
  *
  * Every method is synchronized: lifecycle events arrive on the main thread,
- * notification checks on a background one.
+ * the screen-off broadcast and lock checks may come from elsewhere.
  */
 class AppLockSession(
     private val clock: () -> Long,

@@ -311,6 +311,7 @@ class AppLockTest {
         appLock.onScreenOff()
         assertThat(appLock.status.value).isEqualTo(AppLockStatus.LOCKED)
         assertThat(appLock.appearance.value).isEqualTo(before)
+        assertThat(appLock.claimAutoPrompt(appLock.appearance.value)).isFalse()
         // The return after the screen comes back opens it.
         screenOn = true
         appLock.onAppHidden()

@@ -411,7 +411,7 @@
     </plurals>
     <string name="settings_app_relock_screen_off">जब स्क्रीन बंद हो</string>
     <string name="settings_hide_notification_text">सूचनाओं में संदेश का टेक्स्ट छिपाएं</string>
-    <string name="settings_hide_notification_text_summary">सूचनाएं बताती हैं कि किसने लिखा, यह नहीं कि क्या लिखा। OTP कोड फिर भी दिखते हैं।</string>
+    <string name="settings_hide_notification_text_summary">"ऐप लॉक करें" चालू होने पर सूचनाएं बताती हैं कि किसने लिखा, यह नहीं कि क्या लिखा। OTP कोड फिर भी दिखते हैं।</string>
     <string name="app_lock_no_lock_text">ऐप लॉक करने के लिए डिवाइस स्क्रीन लॉक (PIN, पैटर्न या पासवर्ड) चाहिए। पहले सिस्टम सेटिंग में एक सेट करें।</string>
     <string name="app_lock_unavailable_text">डिवाइस प्रमाणीकरण अस्थायी रूप से उपलब्ध नहीं है। Clear SMS लॉक रहेगा - थोड़ी देर में पुनः प्रयास करें।</string>
     <string name="app_lock_title">Clear SMS लॉक है</string>

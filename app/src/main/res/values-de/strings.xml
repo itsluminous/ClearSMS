@@ -411,7 +411,7 @@
     </plurals>
     <string name="settings_app_relock_screen_off">Wenn sich der Bildschirm ausschaltet</string>
     <string name="settings_hide_notification_text">Nachrichtentext in Benachrichtigungen ausblenden</string>
-    <string name="settings_hide_notification_text_summary">Benachrichtigungen zeigen, wer geschrieben hat, aber nicht was. OTP-Codes werden weiter angezeigt.</string>
+    <string name="settings_hide_notification_text_summary">Mit „App sperren“ zeigen Benachrichtigungen, wer geschrieben hat, aber nicht was. OTP-Codes werden weiter angezeigt.</string>
     <string name="app_lock_no_lock_text">Zum Sperren der App ist eine Displaysperre nötig (PIN, Muster oder Passwort). Richten Sie zuerst eine in den Systemeinstellungen ein.</string>
     <string name="app_lock_unavailable_text">Die Geräteauthentifizierung ist vorübergehend nicht verfügbar. Clear SMS bleibt gesperrt - versuchen Sie es gleich noch einmal.</string>
     <string name="app_lock_title">Clear SMS ist gesperrt</string>

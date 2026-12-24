@@ -151,7 +151,10 @@ class OtpNotifier
                     .setAutoCancel(true)
             // With the message text hidden, Delete is left to the app: the
             // code shows, but not the message being deleted.
-            for (action in NotificationActionPlanner.forOtp(selected).filterNot { hideBody && it == NotificationAction.DELETE }) {
+            // Dropped before the planner's cap, so another chosen action
+            // takes the free slot.
+            val chosen = if (hideBody) selected - NotificationAction.DELETE else selected
+            for (action in NotificationActionPlanner.forOtp(chosen)) {
                 when (action) {
                     NotificationAction.COPY_OTP -> {
                         builder.addAction(

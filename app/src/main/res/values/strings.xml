@@ -466,7 +466,7 @@
     </plurals>
     <string name="settings_app_relock_screen_off">When the screen turns off</string>
     <string name="settings_hide_notification_text">Hide message text in notifications</string>
-    <string name="settings_hide_notification_text_summary">Notifications show who wrote, not what they wrote. OTP codes still show.</string>
+    <string name="settings_hide_notification_text_summary">With Lock app on, notifications show who wrote, not what they wrote. OTP codes still show.</string>
     <string name="app_lock_no_lock_text">Locking the app needs a device screen lock (PIN, pattern or password). Set one up in system settings first.</string>
     <string name="app_lock_unavailable_text">Device authentication is temporarily unavailable. Clear SMS stays locked - try again in a moment.</string>
     <string name="app_lock_title">Clear SMS is locked</string>

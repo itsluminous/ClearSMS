@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Settings > Privacy > Hide message text in notifications (GitHub #192):
- * while the app is locked a message notification names the sender and says
+ * with the app lock on, a message notification names the sender and says
  * "New message", nothing more. All message text here is synthetic.
  */
 @RunWith(RobolectricTestRunner::class)

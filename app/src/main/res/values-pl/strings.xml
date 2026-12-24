@@ -423,7 +423,7 @@
     </plurals>
     <string name="settings_app_relock_screen_off">Gdy ekran się wyłączy</string>
     <string name="settings_hide_notification_text">Ukrywaj treść wiadomości w powiadomieniach</string>
-    <string name="settings_hide_notification_text_summary">Powiadomienia pokazują, kto napisał, ale nie co. Kody OTP nadal są widoczne.</string>
+    <string name="settings_hide_notification_text_summary">Gdy opcja Blokuj aplikację jest włączona, powiadomienia pokazują, kto napisał, ale nie co. Kody OTP nadal są widoczne.</string>
     <string name="app_lock_no_lock_text">Blokowanie aplikacji wymaga blokady ekranu (PIN, wzór lub hasło). Najpierw ustaw ją w ustawieniach systemu.</string>
     <string name="app_lock_unavailable_text">Uwierzytelnianie urządzenia jest chwilowo niedostępne. Clear SMS pozostaje zablokowany - spróbuj ponownie za chwilę.</string>
     <string name="app_lock_title">Clear SMS jest zablokowany</string>

@@ -23,7 +23,6 @@ import app.clearsms.R
 import app.clearsms.ui.applock.LocalAppLockHandoff
 import app.clearsms.ui.common.rememberDisplayLocale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -180,9 +179,7 @@ fun rememberContactInsertLauncher(onInsert: (String) -> Unit): () -> Unit {
     val picker =
         rememberLauncherForActivityResult(PickPhoneNumber()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
-            // Not cancelled if the app lock takes the screen away right after
-            // the pick (#192): the text still reaches the composer's state.
-            scope.launch(NonCancellable) {
+            scope.launch {
                 val row = withContext(Dispatchers.IO) { ContactInsert.read(context.contentResolver, uri) }
                 val text =
                     ContactInsert.format(row) { name, number ->

@@ -127,7 +127,8 @@ class MessageNotifier
              * Leave the message text out (the app lock is on and the user
              * asked for this): the sender stays, the text reads "New
              * message", and Share - whose system sheet would preview the
-             * text - opens the conversation behind the lock instead.
+             * text - opens the conversation instead (behind the lock when
+             * the app is locked).
              */
             hideText: Boolean = false,
         ): android.app.Notification {
@@ -188,9 +189,9 @@ class MessageNotifier
                 .filterNot { hideText && it == NotificationAction.DELETE }
                 .flatMap { action ->
                     if (hideText && action == NotificationAction.SHARE) {
-                        // Share asks for the unlock first: it opens the
-                        // message behind the lock screen, where the user can
-                        // share it once unlocked. A chooser would preview the
+                        // Share opens the conversation (behind the lock
+                        // screen when the app is locked), where the user can
+                        // share the message. A chooser would preview the
                         // hidden text in the shade.
                         listOf(
                             NotificationCompat.Action

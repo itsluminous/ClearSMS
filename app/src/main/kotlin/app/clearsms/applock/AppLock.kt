@@ -234,7 +234,9 @@ class AppLock
          */
         @Synchronized
         fun claimAutoPrompt(token: Int): Boolean {
-            if (token <= claimedAppearance || session.isPromptActive()) return false
+            // Never as the screen goes dark: a lock that lands then waits
+            // for the next return (review round 3).
+            if (token <= claimedAppearance || session.isPromptActive() || !interactive()) return false
             claimedAppearance = token
             return true
         }
