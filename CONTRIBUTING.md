@@ -81,6 +81,7 @@ Each file is a document with a `version` and a list of `rules`:
 | `match.body_must_contain` | no | All strings must be present (case-sensitive) |
 | `match.body_must_not_contain` | no | None of these strings may be present |
 | `match.guards_none` | no | Named guards that must NOT match the body - the rule does not apply if any listed guard fires. Ids come from `rules/guards.json` or `rules/rule_guards.json` (e.g. `otp_mention`, `settled_payment`); a rule naming an unknown id is skipped with a logged warning |
+| `match.regions` | no | Upper-case ISO 3166-1 alpha-2 codes of the countries the rule is written for (e.g. `["PK"]`). Left out, the rule runs for everyone. Set, it is skipped when the sender shows another country - see *Regional rules* below. Required for rules under a country folder other than `india` |
 | `action.category` | yes | `important` \| `promotional` \| `personal` \| `otp` \| `unknown` \| `spam` |
 | `action.sub_category` | no | e.g. `transaction`, `otp`, `bill`, `bank_alert`, `delivery`, `offer`, `scam`, `recharge`, `government`, `investment` |
 
@@ -99,6 +100,41 @@ extracted transaction out of `spam` exactly as it does out of `promotional`.
 | `created_at` | no | ISO-8601 timestamp |
 
 Keys are **snake_case**, exactly as shown.
+
+### Regional rules
+
+Every bundled rule is evaluated against every message on every phone, so a
+rule written for one country can misfile another country's messages. A
+reviewed rule set once matched the bare number `618` and moved an Indian
+`Rs.618.00 Dr.` debit to Promotional. Two things keep a country's rules to
+that country:
+
+1. **`match.regions` (runtime).** Rules under `rules/<country>/` declare the
+   folder's country, e.g. `"regions": ["VN"]`. The app skips such a rule when
+   the **sender** shows a different country: an Indian DLT header
+   (`VM-HDFCBK-S`, any case) is India, and an international number
+   (`+92 300 ...`, `0084...`) is its calling code's country. A sender that
+   shows nothing - a bare header (`HDFCBK`, `TPBank`), a short code, a
+   national number - runs every rule. The phone's SIM, network and locale
+   are deliberately **not** used: a dual-SIM phone or a traveller would switch
+   a country's rules on for the wrong messages or off for their own. A rule
+   without `regions` runs for everyone; India's rules, every `generic-*` rule
+   and the scam rules carry none.
+2. **`RegionalRulesContractTest` (merge time).** Because many senders show no
+   country, the build also rejects the risky shapes outright. A rule under a
+   country folder other than `india` must:
+   - declare its folder's country in `regions` (Pakistan and Vietnam rules
+     are being tagged in a follow-up);
+   - not file `personal` (only the user's contacts grant it);
+   - sit below priority 600, where the generic scam rules live;
+   - not match any synthetic message from another country in the test's
+     cross-region corpus. Anchor on your sender (`^95588$`, not
+     `^95\\d{3}$`) and on your own language's words, never a bare number
+     or an English phrase.
+
+A new country needs its folder added to `FOLDER_COUNTRIES` in that test, and a
+few of its own synthetic messages added to the corpus so the next country's
+rules are checked against it.
 
 ### Typed extracts
 
