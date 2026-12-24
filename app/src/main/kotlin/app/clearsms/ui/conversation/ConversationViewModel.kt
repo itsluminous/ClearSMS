@@ -52,6 +52,7 @@ import app.clearsms.ui.common.ComposerAttachments
 import app.clearsms.ui.common.ComposerHandOffs
 import app.clearsms.ui.common.RelativeTime
 import app.clearsms.ui.common.ScheduleTipGate
+import app.clearsms.ui.common.UndoNotices
 import app.clearsms.ui.common.UndoUiEvent
 import app.clearsms.ui.common.displayLocaleChanges
 import app.clearsms.ui.components.BrandGlyph
@@ -63,6 +64,7 @@ import app.clearsms.ui.components.resolveSenderDisplay
 import app.clearsms.work.MessageScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,6 +91,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /** One bubble in the conversation, mapped 1:1 from its persisted row. */
@@ -281,6 +284,7 @@ class ConversationViewModel
         savedStateHandle: SavedStateHandle,
         private val messageRepository: MessageRepository,
         private val undoManager: UndoManager,
+        private val undoNotices: UndoNotices,
         private val senderIdLookup: SenderIdLookup,
         private val contactsSource: ContactsSource,
         private val smsSender: SmsSender,
@@ -539,6 +543,17 @@ class ConversationViewModel
         /** One-shot undo snackbar requests (a delete was just staged). */
         private val undoEvents = Channel<UndoUiEvent>(Channel.BUFFERED)
         val undoEventFlow: Flow<UndoUiEvent> = undoEvents.receiveAsFlow()
+
+        /**
+         * Fires once after the whole conversation was staged for deletion
+         * from the overflow menu: the screen closes, and the inbox shows the
+         * Undo (see [deleteConversation]).
+         */
+        private val conversationDeletedSignal = Channel<Unit>(Channel.CONFLATED)
+        val conversationDeleted: Flow<Unit> = conversationDeletedSignal.receiveAsFlow()
+
+        /** Guards [deleteConversation] against a double tap staging twice. */
+        private val deletingConversation = AtomicBoolean(false)
 
         /** Fires after a reply is persisted so the screen pins back to the bottom. */
         private val scrollToBottomSignal = Channel<Unit>(Channel.CONFLATED)
@@ -903,6 +918,37 @@ class ConversationViewModel
         /** Reverts the last staged delete while its snackbar is showing. */
         fun undo() {
             viewModelScope.launch(ioDispatcher) { undoManager.undo() }
+        }
+
+        /**
+         * Deletes this whole conversation from its overflow menu (issue
+         * #184), exactly as the inbox does: staged through the shared
+         * [UndoManager], so the recycle-bin setting decides bin or delete
+         * forever at commit, and the Undo snackbar is handed to the screen
+         * the user returns to via [UndoNotices].
+         *
+         * Staged on the APPLICATION scope: the screen closes on
+         * [conversationDeleted], which clears this ViewModel, and a stage
+         * cut off half way would leave rows hidden with no undo on offer.
+         */
+        fun deleteConversation() {
+            if (!deletingConversation.compareAndSet(false, true)) return
+            applicationScope.launch(ioDispatcher) {
+                val staged =
+                    try {
+                        undoManager.stageDeleteThreadsTracked(listOf(threadId))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Nothing staged: stay on the conversation, and let
+                        // the menu item work again.
+                        Diag.e(TAG, "delete conversation failed", e)
+                        deletingConversation.set(false)
+                        return@launch
+                    }
+                if (staged.count > 0) undoNotices.post(UndoUiEvent.Deleted(staged.count), staged.token)
+                conversationDeletedSignal.trySend(Unit)
+            }
         }
 
         // region selection

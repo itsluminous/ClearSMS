@@ -22,6 +22,7 @@
     <string name="mute_applied">Wyciszono. Wiadomości nadal tu trafiają, ale nic nie będzie powiadamiać - także OTP. Ostrzeżenia o oszustwach nadal się pokazują.</string>
     <string name="mute_removed">Wyciszenie wyłączone. Powiadomienia od tego nadawcy są znów włączone.</string>
     <string name="action_change_category">Zmień kategorię</string>
+    <string name="action_delete_conversation">Usuń rozmowę</string>
     <string name="action_always_sort_as">Zawsze sortuj jako…</string>
     <string name="action_copy_message">Kopiuj wiadomość</string>
     <string name="action_copy_selected_text">Kopiuj zaznaczony tekst</string>

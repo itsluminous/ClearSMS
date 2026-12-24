@@ -525,6 +525,11 @@ private fun MainScaffold(
                     // Forward: the compose screen with the text prefilled,
                     // recipient empty (and focused - see ComposeMessageScreen).
                     onForward = { text -> navController.navigate(Routes.compose(body = text)) },
+                    // Deleted from its overflow (issue #184): back to the
+                    // inbox, which shows the Undo, wherever the thread was
+                    // opened from - or to the start tab when the Inbox tab is
+                    // hidden. Both host CrossScreenUndoEffect.
+                    onConversationDeleted = { navController.returnHomeAfterDelete(sections, startDestination) },
                 )
             }
             composable(
@@ -709,6 +714,32 @@ private fun TabInset(
     ) {
         content()
     }
+}
+
+/**
+ * Leaves a conversation that was just deleted (issue #184) for the tab that
+ * shows its Undo: the inbox, or the start tab when the Inbox tab is hidden.
+ * Pops back to that tab when it is on the stack. Otherwise (the thread was
+ * opened from another tab, with Finance or Alerts set as the start tab) the
+ * conversation is popped FIRST, so the tab switch never saves the deleted
+ * thread into that tab's back stack. The home tab is then selected exactly
+ * like a bottom-bar tap, and anything its restored stack held above it (a
+ * conversation left open there) is popped in the same frame, so the user
+ * lands on the tab itself, where the Undo is.
+ */
+internal fun NavHostController.returnHomeAfterDelete(
+    sections: EnabledSections,
+    startDestination: StartDestination,
+) {
+    val home = if (sections.isEnabled(StartDestination.INBOX)) Routes.INBOX else startDestination.toRoute()
+    if (popBackStack(home, inclusive = false)) return
+    popBackStack()
+    navigate(home) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    popBackStack(home, inclusive = false)
 }
 
 /**

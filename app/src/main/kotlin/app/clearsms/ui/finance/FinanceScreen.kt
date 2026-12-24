@@ -75,6 +75,7 @@ import app.clearsms.data.db.AccountEntity
 import app.clearsms.data.db.TransactionEntity
 import app.clearsms.domain.model.FinanceTab
 import app.clearsms.domain.model.MoneyFormat
+import app.clearsms.ui.common.CrossScreenUndoEffect
 import app.clearsms.ui.common.RelativeTime
 import app.clearsms.ui.common.rememberRelativeTimeStrings
 import app.clearsms.ui.components.AmountKind
@@ -117,6 +118,10 @@ fun FinanceScreen(
     // pills) shows its inline details at a time.
     var expandedTxId by rememberSaveable { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    // With the Inbox tab hidden this start tab is where a conversation
+    // deleted from its own overflow menu returns, so it shows that Undo
+    // (issue #184).
+    CrossScreenUndoEffect(snackbarHostState)
     val scope = rememberCoroutineScope()
     val sourceDeletedMessage = stringResource(R.string.source_message_deleted)
 

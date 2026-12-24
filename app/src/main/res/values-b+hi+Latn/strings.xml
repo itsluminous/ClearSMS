@@ -32,6 +32,7 @@
     <string name="mute_applied">Mute ho gaya. Messages yahan aate rahenge, lekin koi notification nahi aayegi - OTP bhi nahi. Scam warnings phir bhi dikhengi.</string>
     <string name="mute_removed">Unmute ho gaya. Is sender ke liye notifications wapas on hain.</string>
     <string name="action_change_category">Category badlein</string>
+    <string name="action_delete_conversation">Conversation delete karein</string>
     <string name="action_always_sort_as">Hamesha is category me sort karein…</string>
     <string name="action_copy_message">Message copy karein</string>
     <string name="action_copy_selected_text">Select kiya text copy karein</string>

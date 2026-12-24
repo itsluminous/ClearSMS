@@ -59,6 +59,7 @@ import app.clearsms.data.db.ReminderEntity
 import app.clearsms.domain.model.CurrencyCatalog
 import app.clearsms.domain.model.MoneyFormat
 import app.clearsms.domain.model.ReminderType
+import app.clearsms.ui.common.CrossScreenUndoEffect
 import app.clearsms.ui.common.rememberDisplayLocale
 import app.clearsms.ui.components.AvatarDefaults
 import app.clearsms.ui.components.EmptyState
@@ -91,6 +92,10 @@ fun AlertsScreen(
     // Hoisted so the title's tap-to-top (ScrollToTopTitle) can drive the list.
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
+    // With the Inbox tab hidden this start tab is where a conversation
+    // deleted from its own overflow menu returns, so it shows that Undo
+    // (issue #184).
+    CrossScreenUndoEffect(snackbarHostState)
     val scope = rememberCoroutineScope()
     val sourceDeletedMessage = stringResource(R.string.source_message_deleted)
 
