@@ -103,6 +103,10 @@ class RuleRegionGateTest {
                 RuleDocument.serializer(),
                 """{"version":"1.0","rules":[{"id":"x","match":{"body_pattern":"a"},"action":{"category":"spam"}}]}""",
             )
-        assertThat(doc.rules.single().match.regions).isEmpty()
+        assertThat(
+            doc.rules
+                .single()
+                .match.regions,
+        ).isEmpty()
     }
 }

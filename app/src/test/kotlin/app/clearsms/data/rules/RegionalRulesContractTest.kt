@@ -195,16 +195,28 @@ class RegionalRulesContractTest {
          */
         val CROSS_REGION_CORPUS =
             listOf(
-                Sample("IN", "HDFCBK", "Rs.618.00 debited from HDFC Bank A/c **1234 on 03-12-26 to VPA shop@okaxis (UPI Ref No 512345678901)."),
+                Sample(
+                    "IN",
+                    "HDFCBK",
+                    "Rs.618.00 debited from HDFC Bank A/c **1234 on 03-12-26 to VPA shop@okaxis (UPI Ref No 512345678901).",
+                ),
                 Sample("IN", "UNKBNK", "Rs.618.00 Dr. from A/c XX7788 on 11-11-26 to UPI demo@okbank. Avl Bal Rs 1,000.00"),
                 Sample("IN", "SBIUPI", "Dear UPI user A/C X1234 debited by 618.0 on date 03Dec26 trf to SHOP Refno 512345678901. -SBI"),
                 Sample("IN", "UNKBNK", "INR 12,306.00 is Cr. to your account no. XX7788 by NEFT. Bal INR 312306.00"),
                 Sample("IN", "SBIINB", "Your A/c XX1234 credited with Rs.500.00 by NEFT UTR 409559812345 on 03-12-26. -SBI"),
-                Sample("IN", "ICICIT", "INR 2,499.00 spent using ICICI Bank Card XX1234 on 03-Dec-26 on Apple Pay. Avl Limit: INR 50,000.00."),
+                Sample(
+                    "IN",
+                    "ICICIT",
+                    "INR 2,499.00 spent using ICICI Bank Card XX1234 on 03-Dec-26 on Apple Pay. Avl Limit: INR 50,000.00.",
+                ),
                 Sample("IN", "ICICIB", "412306 is your OTP to login. Do not share."),
                 Sample("IN", "ANSHBL", "Your OTP is 955981. Do not share it."),
                 Sample("IN", "HDFCBK", "482913 is your OTP to add your card ending 1234 to Apple Pay"),
-                Sample("IN", "RANDOM", "Your verification code is 482913. Your bank account is blocked due to KYC, click http://bit.ly/kyc to verify"),
+                Sample(
+                    "IN",
+                    "RANDOM",
+                    "Your verification code is 482913. Your bank account is blocked due to KYC, click http://bit.ly/kyc to verify",
+                ),
                 Sample("IN", "XCOURR", "Your shipment 4061877 is out for delivery today"),
                 Sample("IN", "XXBANK", "Txn of Rs 618.00 on card XX1234 at ABC STORE was declined due to insufficient balance"),
                 Sample("IN", "+919800000000", "Flat 618, come by 7"),
