@@ -276,7 +276,8 @@ def open_private_output(path, force=False):
 
     The file is created with mode 0600 (owner only; on Windows the folder's
     permissions apply instead). An existing file is never overwritten unless
-    ``force`` is set, a symlink is never followed, and a path inside
+    ``force`` is set, a symlink is never followed (Windows has no
+    ``O_NOFOLLOW``, so there ``force`` can follow one), and a path inside
     this repository is refused unless ``force`` is set, so a raw corpus or
     report cannot end up one ``git add`` away from a public fork.
     """
@@ -295,9 +296,13 @@ def open_private_output(path, force=False):
     except OSError as e:
         print(f"error: cannot write {path}: {e.strerror}", file=sys.stderr)
         sys.exit(2)
-    if hasattr(os, "fchmod"):
+    if force and hasattr(os, "fchmod"):
         # O_TRUNC on an existing file keeps its old mode; tighten it.
-        os.fchmod(fd, 0o600)
+        try:
+            os.fchmod(fd, 0o600)
+        except OSError as e:
+            print(f"warning: could not make {path} private: {e.strerror}",
+                  file=sys.stderr)
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
@@ -493,13 +498,32 @@ def redact(text, limit=110):
     return masked[:limit] + ("…" if len(masked) > limit else "")
 
 
-def normalized_sender(sender):
-    raw = sender.strip().upper()
-    stripped = normalize_candidates(raw)[0]
-    digits = sum(c.isdigit() for c in stripped)
-    if digits >= 7 and digits >= len(stripped) - 3:
+PHONE_SEPARATORS_LOOSE = re.compile(r"[\s().-]")
+
+
+def personal_sender(sender):
+    """``<phone-number>`` or ``<email>`` when the sender is a person, else None.
+
+    Separators are stripped first, so ``+1 (555) 123-4567`` counts as a phone
+    number. Numeric business senders (long codes, aggregators) look the same
+    and are treated as people too: redaction errs on the side of hiding.
+    """
+    raw = sender.strip()
+    if "@" in raw:
+        return "<email>"
+    compact = PHONE_SEPARATORS_LOOSE.sub("", raw)
+    digits = sum(c.isdigit() for c in compact)
+    if digits >= 7 and digits >= len(compact) - 3:
         return "<phone-number>"
-    return stripped
+    return None
+
+
+def normalized_sender(sender):
+    personal = personal_sender(sender)
+    if personal:
+        return personal
+    raw = sender.strip().upper()
+    return normalize_candidates(raw)[0]
 
 
 def body_shape(body):

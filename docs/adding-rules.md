@@ -32,7 +32,7 @@ keep every file in a private folder **outside this repository**, and delete it
 when you are done:
 
 ```bash
-mkdir -p -m 700 ~/sms-scratch
+mkdir -p ~/sms-scratch && chmod 700 ~/sms-scratch
 # either: through adb, no root needed
 python3 scripts/audit_rule_coverage.py --from-device --write-corpus ~/sms-scratch/corpus.jsonl
 # or: from a pulled database (rooted device)
@@ -43,7 +43,9 @@ python3 scripts/analyze_corpus.py ~/sms-scratch/corpus.jsonl --out ~/sms-scratch
 rm -r ~/sms-scratch   # when you are done
 ```
 
-Both ways read received messages only, never your sent messages or drafts.
+Both scripts read received messages only, never your sent messages or drafts.
+The pulled `mmssms.db` itself still holds everything, sent messages included,
+which is one more reason to delete the folder when you are done.
 `--write-corpus` saves the same JSONL both scripts accept, so the phone is needed
 once. That file is your raw messages, unredacted: the scripts create it readable
 by you only (on Windows, the folder's permissions decide who can read it) and
@@ -262,7 +264,7 @@ Pull the `-wal` file too, because recent changes (such as a fresh *Sort messages
 again*) can still be in it:
 
 ```bash
-mkdir -p -m 700 ~/sms-scratch
+mkdir -p ~/sms-scratch && chmod 700 ~/sms-scratch
 for f in clearsms.db clearsms.db-wal; do
   adb exec-out su -c "cat /data/data/app.clearsms/databases/$f" > ~/sms-scratch/$f
 done

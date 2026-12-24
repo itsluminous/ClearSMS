@@ -10,7 +10,7 @@ bundled rules over it exactly like the audit does, and prints:
      messages no specific rule catches.
   2. Digit-masked templates of recurring messages that no specific rule
      catches (unmatched, or caught only by a ``generic-*`` safety-net rule),
-     so one template is one row instead of one row per transaction.
+     so one template is one entry instead of one per transaction.
   3. A candidate ``body_pattern`` per template that repeats at least
      ``--min-hits`` times, with the number of messages it really matches:
      its own template, and everything else in the corpus.
@@ -18,7 +18,7 @@ bundled rules over it exactly like the audit does, and prints:
 
 Everything is a draft. A candidate pattern is a literal template with digit
 runs widened to the lengths seen, so it says nothing about near-misses. Read
-the "other matches" column, then check the pattern by hand before copying it
+its "other" count, then check the pattern by hand before copying it
 into a rule (see ``docs/adding-rules.md`` sections 5 and 6).
 
 Privacy: output is redacted by default. Senders that are phone numbers or
@@ -68,7 +68,6 @@ WHITESPACE = re.compile(r"\s+")
 # Stands in for a number inside a template. A NUL never occurs in SMS text,
 # so a literal "{d}" in a message cannot be mistaken for it.
 DIGIT_TOKEN = "\x00"
-PHONE_SEPARATORS = re.compile(r"[\s().-]")
 
 # Lengths a one-time code realistically has; shorter or longer runs near an
 # OTP keyword are times, amounts or phone numbers.
@@ -90,27 +89,11 @@ ALPHANUMERIC_ID = re.compile(r"^[A-Za-z0-9 ._&-]{2,11}$", re.ASCII)
 MAX_PATTERN_LENGTH = 512
 
 
-def personal_sender(sender):
-    """``<phone-number>`` or ``<email>`` when the sender is a person, else None.
-
-    Separators are stripped first, so ``+1 (555) 123-4567`` counts as a phone
-    number. Numeric business senders (long codes, aggregators) look the same
-    and are treated as people too: redaction errs on the side of hiding.
-    """
-    raw = sender.strip()
-    if "@" in raw:
-        return "<email>"
-    compact = PHONE_SEPARATORS.sub("", raw)
-    digits = sum(c.isdigit() for c in compact)
-    if digits >= 7 and digits >= len(compact) - 3:
-        return "<phone-number>"
-    return None
+personal_sender = audit.personal_sender
 
 
 def shown_sender(sender, redact):
-    if not redact:
-        return sender.strip()
-    return personal_sender(sender) or audit.normalized_sender(sender)
+    return audit.normalized_sender(sender) if redact else sender.strip()
 
 
 def sender_kind(sender):
@@ -133,7 +116,7 @@ def template(body):
     Only the first ``MAX_EVAL_BODY_LENGTH`` characters are kept, because the
     app never evaluates a pattern beyond them.
     """
-    text = body[: audit.MAX_EVAL_BODY_LENGTH]
+    text = body[: audit.MAX_EVAL_BODY_LENGTH].replace(DIGIT_TOKEN, "")
     text = NUMBER.sub(DIGIT_TOKEN, text)
     return WHITESPACE.sub(" ", text).strip()
 
@@ -223,7 +206,8 @@ def md_cell(text):
     Only for senders and examples, never for a pattern: a pattern is printed
     in a fenced block, byte for byte, so what you copy is what was tested.
     """
-    return text.replace("|", "\\|").replace("`", "'").replace("\n", " ")
+    return (text.replace("|", "\\|").replace("`", "'").replace("\n", " ")
+            .replace("<", "&lt;").replace(">", "&gt;"))
 
 
 def fenced(text):
@@ -290,7 +274,9 @@ def build_report(messages, matcher, top, min_hits, redact):
     for (sender, tmpl), bodies in ranked:
         if drafted >= top:
             break
-        if len(bodies) < min_hits or len(tmpl) < 12:
+        # Count each masked number as "{d}" so short templates are judged
+        # by how they read, not by the one-character placeholder.
+        if len(bodies) < min_hits or len(tmpl.replace(DIGIT_TOKEN, "{d}")) < 12:
             continue
         drafted += 1
         lines.append(f"\n### {drafted}. {md_cell(sender)}: {len(bodies)} messages\n")
