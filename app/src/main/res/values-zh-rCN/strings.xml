@@ -22,6 +22,7 @@
     <string name="mute_applied">已静音。消息仍会到达这里，但不会发出任何通知，验证码也不例外。诈骗警告仍会显示。</string>
     <string name="mute_removed">已取消静音。此发送方的通知已恢复。</string>
     <string name="action_change_category">更改分类</string>
+    <string name="action_delete_conversation">删除会话</string>
     <string name="action_always_sort_as">始终归类为…</string>
     <string name="action_copy_message">复制消息</string>
     <string name="action_copy_selected_text">复制所选文本</string>
@@ -32,6 +33,7 @@
     <string name="inbox_empty_title">还没有消息</string>
     <string name="inbox_empty_subtitle">收到的短信会显示在这里，并自动归类。</string>
     <string name="inbox_empty_filtered">此筛选条件下没有内容。</string>
+    <string name="inbox_empty_all_archived">所有会话都已归档。下拉即可显示已归档的会话。</string>
     <string name="inbox_row_actions">消息操作</string>
     <string name="inbox_draft_preview">草稿：%1$s</string>
     <string name="inbox_pinned">已置顶</string>
@@ -202,7 +204,17 @@
     <string name="archived_title">已归档</string>
     <string name="settings_section_messages">消息</string>
     <string name="settings_archived">已归档消息</string>
-    <string name="settings_archived_summary">查看、取消归档或删除已归档的会话</string>
+    <string name="settings_archived_summary_on">在收件箱顶部下拉，即可显示已归档的会话。点按打开。</string>
+    <string name="settings_archived_summary_off">关闭：已归档的会话只在这里显示。点按打开。</string>
+    <string name="action_show_archived">显示已归档的会话</string>
+    <string name="inbox_archived_pull_hint">继续下拉以显示“已归档”</string>
+    <string name="inbox_archived_release_hint">松开以显示“已归档”</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="other">%1$s 及另外 %2$d 个会话</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="other">已归档，%d 个会话</item>
+    </plurals>
     <string name="archived_empty_title">没有已归档内容</string>
     <string name="archived_empty_subtitle">你归档的会话会显示在这里。</string>
     <string name="action_unarchive">取消归档</string>
@@ -398,6 +410,26 @@
     <string name="balance_no_lock_open_settings">打开安全设置</string>
     <string name="balance_unavailable_title">目前无法验证</string>
     <string name="balance_unavailable_text">设备身份验证暂时不可用。余额将保持隐藏 - 请稍后再试。</string>
+    <string name="settings_section_privacy">隐私</string>
+    <string name="settings_app_lock">锁定应用</string>
+    <string name="settings_app_lock_summary">打开 Clear SMS 时需用你的锁屏方式解锁。在“最近使用的应用”中也会隐藏其预览。</string>
+    <string name="settings_app_relock">再次锁定</string>
+    <string name="settings_app_relock_immediately">每次离开应用时</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="other">离开 %1$d 分钟后</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">屏幕关闭时</string>
+    <string name="settings_hide_notification_text">在通知中隐藏消息内容</string>
+    <string name="settings_hide_notification_text_summary">开启“锁定应用”后，通知只显示是谁发来的，不显示内容。验证码仍会显示。</string>
+    <string name="app_lock_no_lock_text">锁定应用需要设备锁屏（PIN、图案或密码）。请先在系统设置中设置。</string>
+    <string name="app_lock_unavailable_text">设备身份验证暂时不可用。Clear SMS 将保持锁定 - 请稍后再试。</string>
+    <string name="app_lock_title">Clear SMS 已锁定</string>
+    <string name="app_lock_body">使用你的锁屏方式解锁，即可阅读消息。</string>
+    <string name="app_lock_share_pending">解锁以完成分享</string>
+    <string name="app_lock_unlock">解锁</string>
+    <string name="app_lock_prompt_title">解锁 Clear SMS</string>
+    <string name="app_lock_paused_banner">“锁定应用”已暂停，因为这部手机未设置锁屏。</string>
+    <string name="notification_text_hidden">新消息</string>
     <string name="action_ok">确定</string>
     <string name="rule_saved_needs_resort_title">规则已保存</string>
     <string name="rule_saved_show_me">前往查看</string>
