@@ -66,6 +66,65 @@
       },
       "contributed_by": "clearsms",
       "created_at": "2026-08-12T00:00:00Z"
+    },
+    {
+      "id": "cred-cc-payment-02",
+      "name": "CRED Credit Card Payment Received (card number form)",
+      "priority": 315,
+      "match": {
+        "sender_pattern": "(?i)CRED",
+        "body_pattern": "(?i)\\bpayment\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+was\\s+received\\s+for\\s+card\\s+number\\s+[\\dXx*-]{0,16}?(\\d{4})\\s+on\\s+[0-9A-Za-z-]{6,12}[^\\n]{0,40}?CRED\\s+coins",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "type": "credit"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cred-cashback-won-01",
+      "name": "CRED Cashback Won",
+      "priority": 313,
+      "match": {
+        "sender_pattern": "(?i)CRED",
+        "body_pattern": "(?i)\\b(?:You\\s+won|You'?ve\\s+Won)\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+cashback\\b[^\\n]{0,60}?\\bwe\\s+will\\s+deposit\\b[^\\n]{0,30}?\\binto\\s+your\\s+credit\\s+card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cred-payment-failed-01",
+      "name": "CRED Card Payment Attempt Failed",
+      "priority": 317,
+      "match": {
+        "sender_pattern": "(?i)CRED",
+        "body_pattern": "(?i)\\bPayment\\s+attempt\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+for\\s+[^\\n]{0,40}?card\\b[^\\n]{0,80}?\\bfailed\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
     }
   ]
 }
