@@ -169,14 +169,17 @@ class MainActivity : FragmentActivity() {
         // another app). A rotation is not "leaving", so configuration
         // changes keep the reveal.
         if (!isChangingConfigurations) balanceVisibility.conceal()
-        // The app lock's away clock starts here, under the same rule.
-        if (!isChangingConfigurations) appLock.onAppHidden()
+        // The app lock's away clock starts here. A rotation is reported
+        // too, so the lock can tell it from leaving.
+        appLock.onAppHidden(changingConfigurations = isChangingConfigurations)
     }
 
     /** Pickers and the unlock sheet the app opens itself never count as leaving it. */
     private val handoff =
         object : AppLockHandoff {
             override fun beforePicker() = appLock.beforeHandoff()
+
+            override fun pickerFailed() = appLock.handoffFailed()
 
             override fun promptStarted() = appLock.onPromptStarted()
 

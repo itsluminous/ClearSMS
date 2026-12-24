@@ -182,6 +182,10 @@ class MessageNotifier
                 builder.setShortcutId(shortcutId).setLocusId(LocusIdCompat(shortcutId))
             }
             planned
+                // Delete acts on a message nobody can read from the shade:
+                // with the text hidden it is left to the app, behind the
+                // lock. Reply and Mark as read stay.
+                .filterNot { hideText && it == NotificationAction.DELETE }
                 .flatMap { action ->
                     if (hideText && action == NotificationAction.SHARE) {
                         // Share asks for the unlock first: it opens the

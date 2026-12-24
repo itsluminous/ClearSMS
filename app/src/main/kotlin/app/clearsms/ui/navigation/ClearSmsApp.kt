@@ -249,13 +249,23 @@ private fun MainScaffold(
     // stages it immediately (the share grant dies with the activity).
     // initialOpenCompose covers a bare `sms:` URI with nothing to prefill:
     // the link asked for the composer, so it opens empty (#32).
+    //
+    // Consumed once per route, the same way as the deep link below: the
+    // app lock (#192) takes these screens out of the composition while it
+    // is locked and puts them back after the unlock, and the saved stack
+    // already holds the composer then. A new share has a new route.
+    var consumedInitialCompose by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(initialRecipient, initialBody, initialImageUri, initialShareThreadId) {
         if (initialOpenCompose ||
             !initialRecipient.isNullOrBlank() ||
             !initialBody.isNullOrBlank() ||
             !initialImageUri.isNullOrBlank()
         ) {
-            navController.navigate(Routes.compose(initialRecipient, initialBody, initialImageUri, initialShareThreadId))
+            val route = Routes.compose(initialRecipient, initialBody, initialImageUri, initialShareThreadId)
+            if (route != consumedInitialCompose) {
+                consumedInitialCompose = route
+                navController.navigate(route)
+            }
         }
     }
 

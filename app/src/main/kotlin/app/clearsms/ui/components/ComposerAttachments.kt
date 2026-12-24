@@ -97,6 +97,7 @@ fun rememberAttachmentLaunchers(
                 lockHandoff.beforePicker()
                 camera.launch(target)
             } catch (_: ActivityNotFoundException) {
+                lockHandoff.pickerFailed()
                 onCameraDone(false)
                 Toast.makeText(context, cameraMissing, Toast.LENGTH_SHORT).show()
             }

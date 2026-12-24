@@ -67,7 +67,14 @@ data class AppLockConfig(
  *
  * Also answers [NotificationTextPrivacy] for the notifiers: with "Hide
  * message text in notifications" on, a notification posted while the app
- * is locked shows the sender only. Decided when the notification is posted.
+ * is not on the screen unlocked shows the sender only. That starts the
+ * moment the app leaves the screen, not when the relock delay runs out: a
+ * notification keeps the text it was posted with, so one posted during
+ * the delay would otherwise still show its text once the app has locked.
+ *
+ * The app can have more than one MainActivity (a share from another app
+ * opens one in that app's task), so the away clock starts only when the
+ * last visible one leaves the screen.
  *
  * Independent of the balance lock ([app.clearsms.ui.finance.BalanceVisibility]):
  * nothing here reveals balances.
@@ -114,8 +121,13 @@ class AppLock
         @Volatile private var deviceSecure = true
 
         private var claimedAppearance = -1
-        private var promptInFlight = false
         private var screenOffReceiver: BroadcastReceiver? = null
+
+        /** How many of the app's activities are on the screen (started, not stopped). */
+        @Volatile private var visibleCount = 0
+
+        /** The last activity to stop did so for a configuration change (rotation). */
+        private var restartingForConfig = false
 
         init {
             scope.launch {
@@ -136,20 +148,42 @@ class AppLock
             refresh()
         }
 
-        /** The activity came on the screen (onStart). */
+        /**
+         * An activity came on the screen (onStart). Only the first one to
+         * do so counts as the app coming back; an activity restarting after
+         * a rotation is not a return either, so the unlock sheet a user
+         * cancelled does not open again because they turned the phone.
+         */
         @Synchronized
         fun onAppVisible() {
             deviceSecure = deviceLock() != UnlockDecision.NO_DEVICE_LOCK
-            session.onReturned(configFlow.value?.relockDelay ?: AppRelockDelay.DEFAULT)
-            refresh()
-            if (statusFlow.value == AppLockStatus.LOCKED || statusFlow.value == AppLockStatus.LOADING) {
-                appearanceFlow.value += 1
+            visibleCount += 1
+            val configRestart = restartingForConfig
+            restartingForConfig = false
+            if (visibleCount == 1 && !configRestart) {
+                session.onReturned(configFlow.value?.relockDelay ?: AppRelockDelay.DEFAULT)
+                refresh()
+                if (statusFlow.value == AppLockStatus.LOCKED || statusFlow.value == AppLockStatus.LOADING) {
+                    appearanceFlow.value += 1
+                }
+            } else {
+                refresh()
             }
         }
 
-        /** The activity left the screen (onStop, not a configuration change). */
-        fun onAppHidden() {
-            session.onLeft()
+        /**
+         * An activity left the screen (onStop). The away clock starts when
+         * the last one leaves, unless it left for a configuration change.
+         */
+        @Synchronized
+        fun onAppHidden(changingConfigurations: Boolean = false) {
+            visibleCount = (visibleCount - 1).coerceAtLeast(0)
+            if (visibleCount > 0) return
+            if (changingConfigurations) {
+                restartingForConfig = true
+            } else {
+                session.onLeft()
+            }
         }
 
         /** A successful device-lock check on the lock screen. */
@@ -174,15 +208,18 @@ class AppLock
             session.requestHandoff()
         }
 
+        /** The picker announced by [beforeHandoff] failed to open. */
+        fun handoffFailed() {
+            session.cancelHandoff()
+        }
+
         @Synchronized
         fun onPromptStarted() {
-            promptInFlight = true
             session.onPromptStarted()
         }
 
         @Synchronized
         fun onPromptFinished() {
-            promptInFlight = false
             session.onPromptFinished()
         }
 
@@ -194,7 +231,7 @@ class AppLock
          */
         @Synchronized
         fun claimAutoPrompt(token: Int): Boolean {
-            if (token <= claimedAppearance || promptInFlight) return false
+            if (token <= claimedAppearance || session.isPromptActive()) return false
             claimedAppearance = token
             return true
         }
@@ -217,11 +254,22 @@ class AppLock
             if (!settings.hideNotificationText.first()) return false
             if (!settings.appLockEnabled.first()) return false
             if (deviceLock() == UnlockDecision.NO_DEVICE_LOCK) return false
-            return session.isLocked(settings.appRelockDelay.first())
+            return visibleCount == 0 || session.isLocked(settings.appRelockDelay.first())
         }
 
-        private fun onScreenOff() {
+        /**
+         * The screen turned off. Applied at once: the broadcast can arrive
+         * after the activity is already back on the screen, and "When the
+         * screen turns off" must lock then too.
+         */
+        @Synchronized
+        internal fun onScreenOff() {
+            val wasOpen = statusFlow.value.open
             session.onScreenOff()
+            refresh()
+            if (wasOpen && statusFlow.value == AppLockStatus.LOCKED && visibleCount > 0) {
+                appearanceFlow.value += 1
+            }
         }
 
         private fun refresh() {

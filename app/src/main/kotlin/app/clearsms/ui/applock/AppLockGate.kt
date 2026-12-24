@@ -37,15 +37,14 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -82,15 +81,17 @@ class AppLockGateModel(
 /**
  * Draws [content] only while the app lock lets it be seen.
  *
- * - The app's screens are not composed at all until the first unlock of
- *   this activity: a notification tap, share, shortcut or link that opened
- *   the app waits, unread and unnavigated, until the user has unlocked (a
- *   conversation opened behind the lock would mark its messages read).
- * - Once composed, a lock that comes back keeps the screens composed (so
- *   a picker result or an unsent draft survives) but draws nothing of them,
- *   hides them from accessibility services and drops keyboard focus, with
- *   the lock screen on top taking every touch.
- * - While the settings are still being read nothing is shown at all.
+ * - The app's screens are composed only while the lock is open
+ *   ([composesContent]). While it is locked, or the settings are still
+ *   being read, they are not in the composition at all, so a notification
+ *   tap, share, shortcut or link waits unread and unnavigated, and nothing
+ *   of the app can show or act. Hiding the screens in place would not be
+ *   enough: dialogs, menus and sheets draw in windows of their own, above
+ *   the lock screen, and hidden controls stay reachable from a keyboard.
+ * - Their saveable state is kept across a lock in a [SaveableStateHolder]
+ *   (the navigation stack, scroll positions, saved fields), and their
+ *   ViewModels stay alive, so the user comes back to where they were. A
+ *   dialog that was open is closed by the lock.
  *
  * [model] null means no lock is wired in (previews, tests): [content] is
  * shown as is.
@@ -105,31 +106,18 @@ fun AppLockGate(
         return
     }
     val status by model.status
-    // Not snapshot state: it only ever flips to true during a composition
-    // that the status change itself caused.
-    val everOpen = remember { booleanArrayOf(false) }
-    if (status.open) everOpen[0] = true
-    val hidden = !status.open
-    val focusManager = LocalFocusManager.current
+    val saved = rememberSaveableStateHolder()
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(hidden) {
-        if (hidden) {
-            focusManager.clearFocus(force = true)
-            keyboard?.hide()
-        }
+    LaunchedEffect(status.open) {
+        if (!status.open) keyboard?.hide()
     }
     CompositionLocalProvider(
         LocalAppLockHandoff provides model.handoff,
         LocalAppLockPaused provides (status == AppLockStatus.PAUSED),
     ) {
         Box(Modifier.fillMaxSize()) {
-            if (everOpen[0]) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .then(if (hidden) Modifier.hiddenBehindLock() else Modifier),
-                ) { content() }
+            if (composesContent(status)) {
+                saved.SaveableStateProvider(CONTENT_STATE_KEY) { content() }
             }
             when (status) {
                 AppLockStatus.LOCKED -> {
@@ -148,8 +136,10 @@ fun AppLockGate(
     }
 }
 
-/** Nothing of the app is drawn or announced while the lock screen is up. */
-private fun Modifier.hiddenBehindLock(): Modifier = graphicsLayer { alpha = 0f }.clearAndSetSemantics { }
+/** Whether the app's own screens may be in the composition for [status]. */
+internal fun composesContent(status: AppLockStatus): Boolean = status.open
+
+private const val CONTENT_STATE_KEY = "app-content"
 
 /**
  * The lock screen: what is locked, how to unlock it, and an Unlock button

@@ -200,6 +200,7 @@ fun rememberContactInsertLauncher(onInsert: (String) -> Unit): () -> Unit {
             lockHandoff.beforePicker()
             picker.launch(Unit)
         } catch (_: ActivityNotFoundException) {
+            lockHandoff.pickerFailed()
             Toast.makeText(context, pickerMissing, Toast.LENGTH_SHORT).show()
         }
     }

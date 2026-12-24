@@ -659,9 +659,12 @@ class SettingsCatalogTest {
         // sub-screen stays listed and reachable, showing just that toggle.
         assertThat(visible.filter { it.section == SettingsSection.FINANCE })
             .containsExactly(SettingsItem.SHOW_FINANCE_TAB)
-        // ...and nothing outside Finance is affected.
+        // ...and nothing outside Finance is affected, except Show balance:
+        // it moved to Privacy (#192) but still goes with the Finance tab.
         assertThat(visible.filter { it.section != SettingsSection.FINANCE })
-            .isEqualTo(SettingsItem.entries.filter { it.section != SettingsSection.FINANCE })
+            .isEqualTo(
+                SettingsItem.entries.filter { it.section != SettingsSection.FINANCE && it != SettingsItem.SHOW_BALANCE },
+            )
         // The section's top-level entry never disappears: the way back must stay a tap away.
         assertThat(settingsTopLevelEntries().map { it.section }).contains(SettingsSection.FINANCE)
     }

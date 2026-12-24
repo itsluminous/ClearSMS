@@ -15,6 +15,9 @@ interface AppLockHandoff {
     /** A picker is about to open. */
     fun beforePicker()
 
+    /** The picker announced by [beforePicker] could not open. */
+    fun pickerFailed()
+
     /** The system unlock sheet is about to open (it may cover the app with a PIN screen). */
     fun promptStarted()
 
@@ -25,6 +28,8 @@ interface AppLockHandoff {
         val None: AppLockHandoff =
             object : AppLockHandoff {
                 override fun beforePicker() = Unit
+
+                override fun pickerFailed() = Unit
 
                 override fun promptStarted() = Unit
 

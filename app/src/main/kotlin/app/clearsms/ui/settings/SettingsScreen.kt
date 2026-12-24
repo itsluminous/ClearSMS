@@ -97,6 +97,7 @@ import app.clearsms.domain.model.SwipeDeadZone
 import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.displayName
+import app.clearsms.ui.applock.LocalAppLockPaused
 import app.clearsms.ui.common.BackupFrequency
 import app.clearsms.ui.common.HighlightTiming
 import app.clearsms.ui.components.DeleteConfirmationDialog
@@ -1749,13 +1750,19 @@ private fun settingsRowEntries(
 
                 // Privacy (GitHub #192): Lock app. ON goes through the screen
                 // lock check in SettingsRowsHost; the summary says what the
-                // lock covers, recents included.
+                // lock covers, recents included - or, while the phone has no
+                // screen lock, that the lock is paused (the inbox banner is
+                // not seen by someone who hides the Inbox tab).
                 SettingsItem.APP_LOCK -> {
                     val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+                    val paused = privacy.appLockEnabled && LocalAppLockPaused.current
                     toggle(
                         section = section,
                         title = title,
-                        summary = stringResource(R.string.settings_app_lock_summary),
+                        summary =
+                            stringResource(
+                                if (paused) R.string.app_lock_paused_banner else R.string.settings_app_lock_summary,
+                            ),
                         checked = privacy.appLockEnabled,
                         onToggle = onAppLock,
                     )

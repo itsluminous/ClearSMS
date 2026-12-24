@@ -22,9 +22,9 @@ class AppLockConventionTest {
         assertWithMessage("onStart must tell the lock the app is visible")
             .that(text.substringAfter("override fun onStart()").substringBefore("override fun"))
             .contains("appLock.onAppVisible()")
-        assertWithMessage("onStop must start the away clock, except for configuration changes")
-            .that(text)
-            .contains("if (!isChangingConfigurations) appLock.onAppHidden()")
+        assertWithMessage("onStop must report leaving, and say whether it is a configuration change")
+            .that(text.substringAfter("override fun onStop()").substringBefore("override fun"))
+            .contains("appLock.onAppHidden(changingConfigurations = isChangingConfigurations)")
     }
 
     @Test

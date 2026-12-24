@@ -215,6 +215,94 @@ class AppLockTest {
         }
 
     @Test
+    fun `notification text is hidden as soon as the app leaves the screen`() =
+        runBlocking {
+            // Review round 1, F4: a notification keeps the text it was posted
+            // with, so text posted during the relock delay would still show
+            // after the app locked.
+            settings.hideNotificationText.value = true
+            val appLock = enabledLock(AppRelockDelay.FIFTEEN_MINUTES)
+            appLock.onAppVisible()
+            appLock.unlock()
+            assertThat(appLock.hideMessageText()).isFalse()
+            appLock.onAppHidden()
+            now += 1_000L
+            assertThat(appLock.isLockedNow()).isFalse()
+            assertThat(appLock.hideMessageText()).isTrue()
+        }
+
+    @Test
+    fun `switching between two of the app's screens is not leaving`() {
+        // Review round 1, F5: a share opens a second MainActivity in the
+        // sharing app's task. The new one starts before the old one stops.
+        val appLock = enabledLock(AppRelockDelay.IMMEDIATELY)
+        appLock.onAppVisible()
+        appLock.unlock()
+        appLock.onAppVisible()
+        appLock.onAppHidden()
+        now += 120_000L
+        assertThat(appLock.isLockedNow()).isFalse()
+        assertThat(appLock.status.value).isEqualTo(AppLockStatus.UNLOCKED)
+        // The last one leaving is leaving.
+        appLock.onAppHidden()
+        assertThat(appLock.isLockedNow()).isTrue()
+    }
+
+    @Test
+    fun `a rotation on the lock screen does not open the sheet again`() {
+        // Review round 1, F11.
+        val appLock = enabledLock()
+        appLock.onAppVisible()
+        val first = appLock.appearance.value
+        assertThat(appLock.claimAutoPrompt(first)).isTrue()
+        // Cancel, then rotate.
+        appLock.onAppHidden(changingConfigurations = true)
+        appLock.onAppVisible()
+        assertThat(appLock.appearance.value).isEqualTo(first)
+        assertThat(appLock.claimAutoPrompt(appLock.appearance.value)).isFalse()
+        assertThat(appLock.status.value).isEqualTo(AppLockStatus.LOCKED)
+        // A real return opens it again.
+        appLock.onAppHidden()
+        appLock.onAppVisible()
+        assertThat(appLock.claimAutoPrompt(appLock.appearance.value)).isTrue()
+    }
+
+    @Test
+    fun `a rotation is not time away`() {
+        val appLock = enabledLock(AppRelockDelay.IMMEDIATELY)
+        appLock.onAppVisible()
+        appLock.unlock()
+        appLock.onAppHidden(changingConfigurations = true)
+        now += 10_000L
+        appLock.onAppVisible()
+        assertThat(appLock.status.value).isEqualTo(AppLockStatus.UNLOCKED)
+    }
+
+    @Test
+    fun `a screen-off that arrives while the app is on the screen locks it at once`() {
+        // Review round 1, F6: the broadcast can be delivered after onStart.
+        val appLock = enabledLock(AppRelockDelay.SCREEN_OFF)
+        appLock.onAppVisible()
+        appLock.unlock()
+        val before = appLock.appearance.value
+        appLock.onScreenOff()
+        assertThat(appLock.status.value).isEqualTo(AppLockStatus.LOCKED)
+        assertThat(appLock.appearance.value).isGreaterThan(before)
+    }
+
+    @Test
+    fun `a picker that failed to open does not excuse the next departure`() {
+        // Review round 1, F7.
+        val appLock = enabledLock(AppRelockDelay.IMMEDIATELY)
+        appLock.onAppVisible()
+        appLock.unlock()
+        appLock.beforeHandoff()
+        appLock.handoffFailed()
+        appLock.onAppHidden()
+        assertThat(appLock.isLockedNow()).isTrue()
+    }
+
+    @Test
     fun `the app lock and the balance lock stay separate`() {
         val balance = BalanceVisibility()
         val appLock = enabledLock()

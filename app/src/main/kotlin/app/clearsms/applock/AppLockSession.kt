@@ -42,12 +42,13 @@ class AppLockSession(
     private var awaySince: Long? = null
     private var handoffRequestedAt: Long? = null
     private var handoffSince: Long? = null
-    private var promptActive = false
+    private var promptStartedAt: Long? = null
     private var screenOffSinceUnlock = false
 
     @Synchronized
     fun onUnlocked() {
         unlocked = true
+        promptStartedAt = null
         awaySince = null
         handoffSince = null
         handoffRequestedAt = null
@@ -60,10 +61,29 @@ class AppLockSession(
         handoffRequestedAt = clock()
     }
 
+    /** The picker asked for by [requestHandoff] did not open: forget the request. */
+    @Synchronized
+    fun cancelHandoff() {
+        handoffRequestedAt = null
+    }
+
     /** The system unlock sheet is about to show (it may open a PIN screen over the app). */
     @Synchronized
     fun onPromptStarted() {
-        promptActive = true
+        promptStartedAt = clock()
+    }
+
+    /**
+     * Whether an unlock sheet is up. A sheet whose result never came back
+     * (the system dropped it) stops counting after [HANDOFF_MAX_MS], so a
+     * lost callback cannot turn every later departure into a hand-off.
+     */
+    @Synchronized
+    fun isPromptActive(): Boolean = promptActive(clock())
+
+    private fun promptActive(now: Long): Boolean {
+        val started = promptStartedAt ?: return false
+        return now - started in 0..HANDOFF_MAX_MS
     }
 
     /**
@@ -73,7 +93,7 @@ class AppLockSession(
      */
     @Synchronized
     fun onPromptFinished() {
-        promptActive = false
+        promptStartedAt = null
         val since = handoffSince ?: return
         handoffSince = null
         if (awaySince == null) awaySince = since
@@ -86,7 +106,7 @@ class AppLockSession(
         val requested = handoffRequestedAt
         handoffRequestedAt = null
         val pickerHandoff = requested != null && now - requested in 0..HANDOFF_WINDOW_MS
-        if (promptActive || pickerHandoff) {
+        if (promptActive(now) || pickerHandoff) {
             if (handoffSince == null) handoffSince = now
             return
         }
@@ -132,7 +152,12 @@ class AppLockSession(
         /** A picker request must be followed by leaving the app within this long to count. */
         const val HANDOFF_WINDOW_MS = 5_000L
 
-        /** A hand-off longer than this counts as time away from its start. */
-        const val HANDOFF_MAX_MS = 5 * 60_000L
+        /**
+         * A hand-off longer than this counts as time away from its start.
+         * Two minutes covers taking a photo or picking a contact, and keeps
+         * a picker left open (or Home pressed from inside it) from holding
+         * the app open for long.
+         */
+        const val HANDOFF_MAX_MS = 2 * 60_000L
     }
 }

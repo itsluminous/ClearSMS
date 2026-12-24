@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.LayoutRes
 import androidx.core.app.NotificationCompat
@@ -60,6 +61,7 @@ class OtpNotifier
         private val iconFactory: SenderIconFactory,
         private val sectionGate: NotificationSectionGate,
         private val mutedSenderGate: MutedSenderGate,
+        private val textPrivacy: NotificationTextPrivacy = NotificationTextPrivacy { false },
     ) {
         suspend fun notify(
             message: MessageEntity,
@@ -79,18 +81,28 @@ class OtpNotifier
             try {
                 NotificationManagerCompat
                     .from(context)
-                    .notify(notificationId(message.id), build(message, otp, displaySize, selected))
+                    .notify(
+                        notificationId(message.id),
+                        build(message, otp, displaySize, selected, hideBody = textPrivacy.hideMessageText()),
+                    )
             } catch (_: SecurityException) {
                 // POST_NOTIFICATIONS not granted; onboarding asks for it.
             }
         }
 
-        /** Builds the notification; internal so tests can inspect it without posting. */
+        /**
+         * Builds the notification; internal so tests can inspect it without
+         * posting. [hideBody] (Hide message text in notifications, GitHub
+         * #192) leaves the message text out of the expanded view: the code
+         * and the sender still show, the rest of the message (an amount, a
+         * merchant) does not.
+         */
         internal fun build(
             message: MessageEntity,
             otp: String,
             displaySize: OtpDisplaySize,
             selected: Set<NotificationAction>,
+            hideBody: Boolean = false,
         ): Notification {
             val title = buildTitle(otp)
             // Same resolution chain as the UI (contact → directory → brand → raw).
@@ -120,7 +132,13 @@ class OtpNotifier
                     .setCustomContentView(codeView(R.layout.notification_otp, title, senderName, displaySize))
                     .setCustomBigContentView(
                         codeView(R.layout.notification_otp_big, title, senderName, displaySize)
-                            .apply { setTextViewText(R.id.otp_body, message.body) },
+                            .apply {
+                                if (hideBody) {
+                                    setViewVisibility(R.id.otp_body, View.GONE)
+                                } else {
+                                    setTextViewText(R.id.otp_body, message.body)
+                                }
+                            },
                     ).setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

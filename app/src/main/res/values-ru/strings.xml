@@ -428,7 +428,7 @@
     <string name="app_lock_unavailable_text">Аутентификация на устройстве временно недоступна. Clear SMS остаётся заблокированным - попробуйте чуть позже.</string>
     <string name="app_lock_title">Clear SMS заблокирован</string>
     <string name="app_lock_body">Разблокируйте блокировкой экрана, чтобы читать сообщения.</string>
-    <string name="app_lock_share_pending">Разблокируйте, чтобы завершить отправку</string>
+    <string name="app_lock_share_pending">Разблокируйте, чтобы поделиться</string>
     <string name="app_lock_unlock">Разблокировать</string>
     <string name="app_lock_prompt_title">Разблокировать Clear SMS</string>
     <string name="app_lock_paused_banner">Блокировка приложения приостановлена: на этом телефоне нет блокировки экрана.</string>

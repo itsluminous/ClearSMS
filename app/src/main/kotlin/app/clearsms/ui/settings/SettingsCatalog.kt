@@ -298,9 +298,17 @@ fun visibleSettingsItems(
     SettingsItem.entries.filter { item ->
         when (item.section) {
             SettingsSection.INBOX -> visibility.sections.inbox || item == SettingsItem.SHOW_INBOX_TAB
+
             SettingsSection.FINANCE -> visibility.sections.finance || item == SettingsItem.SHOW_FINANCE_TAB
+
             SettingsSection.ALERTS -> visibility.sections.alerts || item == SettingsItem.SHOW_ALERTS_TAB
+
             SettingsSection.DONATE -> item != SettingsItem.PAYPAL || paypalEnabled
+
+            // Show balance is about the Finance tab's balances: it moved to
+            // Privacy (#192) but still goes with that tab.
+            SettingsSection.PRIVACY -> item != SettingsItem.SHOW_BALANCE || visibility.sections.finance
+
             else -> item != SettingsItem.DELAYED_SEND_DELAY || visibility.delayedSendEnabled
         }
     }

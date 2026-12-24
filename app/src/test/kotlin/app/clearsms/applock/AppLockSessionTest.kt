@@ -145,10 +145,36 @@ class AppLockSessionTest {
         session.onUnlocked()
         session.requestHandoff()
         session.onLeft()
+        // Past the cap the hand-off is time away from its start, so a
+        // picker left open for five minutes locks with "After 5 minutes".
         advance(AppLockSession.HANDOFF_MAX_MS + 1)
+        assertThat(session.isLocked(AppRelockDelay.ONE_MINUTE)).isTrue()
+        advance(5 * 60_000L - AppLockSession.HANDOFF_MAX_MS)
         assertThat(session.isLocked(AppRelockDelay.FIVE_MINUTES)).isTrue()
         assertThat(session.isLocked(AppRelockDelay.FIFTEEN_MINUTES)).isFalse()
         assertThat(session.onReturned(AppRelockDelay.FIVE_MINUTES)).isTrue()
+    }
+
+    @Test
+    fun `an unlock sheet whose result never came back stops excusing departures`() {
+        // Review round 1, F7: a lost prompt callback must not turn every
+        // later departure into a hand-off.
+        session.onUnlocked()
+        session.onPromptStarted()
+        assertThat(session.isPromptActive()).isTrue()
+        advance(AppLockSession.HANDOFF_MAX_MS + 1)
+        assertThat(session.isPromptActive()).isFalse()
+        session.onLeft()
+        assertThat(session.isLocked(AppRelockDelay.IMMEDIATELY)).isTrue()
+    }
+
+    @Test
+    fun `a cancelled picker request is forgotten`() {
+        session.onUnlocked()
+        session.requestHandoff()
+        session.cancelHandoff()
+        session.onLeft()
+        assertThat(session.isLocked(AppRelockDelay.IMMEDIATELY)).isTrue()
     }
 
     @Test
