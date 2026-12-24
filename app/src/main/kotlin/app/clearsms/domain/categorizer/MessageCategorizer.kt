@@ -300,19 +300,21 @@ class MessageCategorizer(
             rule.action.notification == null
 
     /**
-     * The user's category with the message's own details from the bundled
-     * rule that matches the body. Without this, "Always sort as" on a bank
-     * sender switched off every bundled transaction rule for it, so its
-     * debits never reached Finance.
+     * The user's category with the message's own details. Without this,
+     * "Always sort as" on a bank sender switched off every bundled
+     * transaction rule for it, so its debits never reached Finance.
      *
-     * The user's choice stays in charge: only details of a bundled rule
-     * that itself files the message IMPORTANT are borrowed, never an OTP,
-     * scam, offer or general tag, and for a phone-number sender only from a
-     * rule that names a sender. Nothing is
-     * borrowed for a user category of OTP, and no TRANSACTION when the body
-     * carries an anchored OTP (so the category can never turn into OTP). Under PROMOTIONAL or SPAM only money details are
-     * borrowed, and they lift the message to IMPORTANT: a financial message
-     * never stays in a junk category.
+     * The bundled rule consulted is the one that would win with no user
+     * rule. Its details are borrowed only when it files the message
+     * IMPORTANT with a borrowable sub-category, so a higher scam, offer or
+     * OTP winner means nothing is borrowed. Nothing is borrowed for a user
+     * category of OTP, and no TRANSACTION when the body carries an anchored
+     * OTP, so the category never turns into OTP. For a phone-number sender
+     * outside Promotional and Spam the winner must name a sender.
+     *
+     * Under PROMOTIONAL or SPAM only money details are borrowed, and they
+     * lift the message to IMPORTANT: a financial message never stays in a
+     * junk category.
      */
     private fun withContentDetails(
         userResult: CategorizationResult,
@@ -327,13 +329,14 @@ class MessageCategorizer(
         val detail = ruleEngine.evaluate(builtinRules, sender, evalBody, anchor) ?: return userResult
         val sub = detail.subCategory ?: return userResult
         if (detail.category != Category.IMPORTANT || sub !in BORROWABLE_SUBCATEGORIES) return userResult
-        // A person's number: a generic rule that names no sender (a debit or
-        // recharge shape) must not act on what they text the user.
-        if (SenderNormalizer.isPhoneNumber(sender) && !winnerNamesSender(detail, builtinRules)) return userResult
+        val junk = userResult.category == Category.PROMOTIONAL || userResult.category == Category.SPAM
+        // A person's number the user trusts: a generic rule that names no
+        // sender (a debit or recharge shape) must not act on what they text.
+        // A number filed as junk still gets the money lift below.
+        if (!junk && SenderNormalizer.isPhoneNumber(sender) && !winnerNamesSender(detail, builtinRules)) return userResult
         // A borrowed TRANSACTION beside an anchored OTP would let the OTP
         // invariant turn the user's category into OTP.
         if (sub == SubCategory.TRANSACTION && otpParser.parseAnchored(evalBody) != null) return userResult
-        val junk = userResult.category == Category.PROMOTIONAL || userResult.category == Category.SPAM
         if (junk && sub !in MONEY_SUBCATEGORIES) return userResult
         return userResult.copy(
             category = if (junk) Category.IMPORTANT else userResult.category,

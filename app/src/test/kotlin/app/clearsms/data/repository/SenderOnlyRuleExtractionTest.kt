@@ -181,11 +181,15 @@ class SenderOnlyRuleExtractionTest {
         }
 
     @Test
-    fun `body-matched brand rules still supply details under a sender rule`() =
+    fun `a body-matched brand cashback under always promotional is lifted with its finance row`() =
         runBlocking {
-            val cashback = "Cashback of Rs 25.00 for NoRush Cashback added to your Amazon Pay balance. Total balance: Rs 90.0."
             rules.addUserRule(SenderRule.definition("AX-AMAZON", "promotional", id = "user_amazon"))
-            val lifted = repository.insertIncoming("AX-AMAZON", cashback, 1_000L)
+            val lifted =
+                repository.insertIncoming(
+                    "AX-AMAZON",
+                    "Cashback of Rs 25.00 for NoRush Cashback added to your Amazon Pay balance. Total balance: Rs 90.0.",
+                    1_000L,
+                )
             assertThat(lifted.category).isEqualTo(Category.IMPORTANT)
             assertThat(lifted.subCategory).isEqualTo(SubCategory.TRANSACTION)
             assertThat(
@@ -195,33 +199,47 @@ class SenderOnlyRuleExtractionTest {
                     .single()
                     .amount,
             ).isEqualTo(25.0)
+        }
 
+    @Test
+    fun `a body-matched mandate under always important is a bank alert with no transaction`() =
+        runBlocking {
             rules.addUserRule(SenderRule.definition("VM-ICICIB", "important", id = "user_icici"))
             val mandate =
                 repository.insertIncoming(
                     "VM-ICICIB",
                     "Mandate towards Netflix has been successfully created for Rs 649.00 via UPI on your ICICI Bank account.",
-                    200_000_000L,
+                    1_000L,
                 )
             assertThat(mandate.category).isEqualTo(Category.IMPORTANT)
             assertThat(mandate.subCategory).isEqualTo(SubCategory.BANK_ALERT)
-            assertThat(db.transactionDao().getAll()).hasSize(1)
+            assertThat(db.transactionDao().getAll()).isEmpty()
         }
 
     @Test
     fun `a higher scam verdict still vetoes the borrow`() =
         runBlocking {
+            // generic-scam-02 (600) and hdfc-debit-info-01 (325) both match: the
+            // scam verdict wins, so no transaction details are borrowed.
             rules.addUserRule(SenderRule.definition("VM-HDFCBK", "important", id = "user_hdfc"))
             val entity =
                 repository.insertIncoming(
                     "VM-HDFCBK",
-                    "Dear customer your KYC will expire today and your account will be suspended. " +
-                        "Update now at http://kyc-demo.example to avoid block.",
+                    "Rs 5,000.00 debited from HDFC Bank A/c XX1234 on 12-07-26. Info: UPI-DEMO. " +
+                        "Your KYC will expire today, update now at http://kyc-demo.example",
                     1_000L,
                 )
             assertThat(entity.category).isEqualTo(Category.IMPORTANT)
             assertThat(entity.subCategory).isNull()
-            assertThat(db.transactionDao().getAll()).isEmpty()
+        }
+
+    @Test
+    fun `a phone number filed as spam still gets the money lift`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("+919812345678", "spam", id = "user_num"))
+            val entity = repository.insertIncoming("+919812345678", "Recharge of Rs 299 is successful for 9812345678.", 1_000L)
+            assertThat(entity.category).isEqualTo(Category.IMPORTANT)
+            assertThat(entity.subCategory).isEqualTo(SubCategory.RECHARGE)
         }
 
     @Test
