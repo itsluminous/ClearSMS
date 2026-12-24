@@ -30,7 +30,10 @@
       "priority": 305,
       "match": {
         "sender_pattern": "(?i)CSHKRO",
-        "body_pattern": "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Referral\\s+Cashback\\s+is\\s+added|Earnings\\s+have\\s+been\\s+added|Cashback\\s*/\\s*Rewards\\s+for\\b)|\\bWe\\s+added\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Earnings|Cashback\\s*/\\s*Rewards)\\s+for\\s+your\\b"
+        "body_pattern": "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Referral\\s+Cashback\\s+is\\s+added|Earnings\\s+have\\s+been\\s+added)|\\bWe\\s+added\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Earnings|Cashback\\s*/\\s*Rewards)\\s+for\\s+your\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",

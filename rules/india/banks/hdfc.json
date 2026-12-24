@@ -937,6 +937,11 @@
         "body_pattern": "(?i)\\bTxn\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+On\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+At\\s+(\\S{1,60}?)\\s+by\\s+UPI\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -962,6 +967,11 @@
         "body_pattern": "(?i)\\bSpent\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+On\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+At\\s+(\\S[^\\n]{0,39}?)\\s+On\\s+\\d{4}-\\d{2}-\\d{2}",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -1008,7 +1018,10 @@
       "priority": 309,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bHDFC\\s+Bank\\s+Credit\\s+Card\\s+[Xx*]*\\d{0,2}(\\d{4})\\s+Statement:\\s*Total\\s+due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Min\\.?\\s*due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Pay\\s+by\\s+(\\d{1,2}-\\d{1,2}-\\d{2,4})"
+        "body_pattern": "(?i)\\bHDFC\\s+Bank\\s+Credit\\s+Card\\s+[Xx*]*\\d{0,2}(\\d{4})\\s+Statement:\\s*Total\\s+due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Min\\.?\\s*due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Pay\\s+by\\s+(\\d{1,2}-\\d{1,2}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1030,7 +1043,10 @@
       "priority": 292,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bReward\\s+Points\\s+(?:credited\\s+to\\s+your|Credited:\\s*\\d{1,7}\\s+To)\\s+HDFC\\s+Bank\\s+Credit\\s+Card\\b"
+        "body_pattern": "(?i)\\bReward\\s+Points\\s+(?:credited\\s+to\\s+your|Credited:\\s*\\d{1,7}\\s+To)\\s+HDFC\\s+Bank\\s+Credit\\s+Card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1045,7 +1061,10 @@
       "priority": 297,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+cancelled\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+towards\\b"
+        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+cancelled\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+towards\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1060,7 +1079,10 @@
       "priority": 297,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+Created\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+To\\b"
+        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+Created\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+To\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1075,7 +1097,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bbill\\b[^\\n]{0,40}?\\bof\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:for\\s+\\S{6,24}\\s+)?(?:is\\s+)?scheduled\\s+for\\s+(?:payment|AutoPay)\\s+via\\s+HDFC\\s+Bank\\s+SmartPay"
+        "body_pattern": "(?i)\\bbill\\b[^\\n]{0,40}?\\bof\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:for\\s+\\S{6,24}\\s+)?(?:is\\s+)?scheduled\\s+for\\s+(?:payment|AutoPay)\\s+via\\s+HDFC\\s+Bank\\s+SmartPay",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1094,7 +1119,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bSmartPay\\s+reminder:[^\\n]{0,120}?\\bbill\\s+payment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+for\\s+\\S{6,24}\\s+from\\s+Account\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})"
+        "body_pattern": "(?i)\\bSmartPay\\s+reminder:[^\\n]{0,120}?\\bbill\\s+payment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+for\\s+\\S{6,24}\\s+from\\s+Account\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1114,7 +1142,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\b(?:INR|Rs)\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+will\\s+be\\s+debited\\s+on\\s+(\\d{2}/\\d{2}/\\d{4})\\s+from\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+for\\s+(\\S[^\\n]{0,30}?)(?:\\.\\.|\\s+ID:)"
+        "body_pattern": "(?i)\\b(?:INR|Rs)\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+will\\s+be\\s+debited\\s+on\\s+(\\d{2}/\\d{2}/\\d{4})\\s+from\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+for\\s+(\\S[^\\n]{0,30}?)(?:\\.\\.|\\s+ID:)",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1136,7 +1167,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bHDFC\\s+Ltd\\.?\\s+installment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+twds\\b[^\\n]{0,80}?\\bis\\s+being\\s+processed\\s+for\\s+ACH\\s+debit\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})"
+        "body_pattern": "(?i)\\bHDFC\\s+Ltd\\.?\\s+installment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+twds\\b[^\\n]{0,80}?\\bis\\s+being\\s+processed\\s+for\\s+ACH\\s+debit\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",

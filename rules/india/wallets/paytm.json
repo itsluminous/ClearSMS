@@ -64,6 +64,11 @@
         "body_pattern": "(?i)\\bPaid\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:FASTag\\s+toll\\s+fare\\s+for\\s+vehicle\\s+reg\\.?\\s*no\\.?|toll\\s+for|for\\s+parking\\s+of|for\\s+vehicle\\s+reg\\.?\\s*no\\.?)\\s*'?[A-Z0-9]{4,20}'?\\s+at\\s+(\\S[^\\n]{0,49}?)(?:\\s+on\\b|\\.\\s)",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -88,6 +93,11 @@
         "body_pattern": "(?i)\\bRs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+paid\\s+to\\s+(\\S[^\\n]{0,39}?)\\s+by\\s+[\\dXx*]{6,12}\\s[^\\n]{0,30}?Paytm\\s+Transaction\\s+id",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -131,8 +141,11 @@
       "name": "Paytm New-Device Login Alert",
       "priority": 318,
       "match": {
-        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM)",
-        "body_pattern": "(?i)\\bPaytm\\s+(?:detected\\s+a\\s+login\\s+to\\s+your\\s+account|login\\s+detected)\\s+from\\s+a\\s+new\\s+device\\b"
+        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM(?!M))",
+        "body_pattern": "(?i)\\bPaytm\\s+(?:detected\\s+a\\s+login\\s+to\\s+your\\s+account|login\\s+detected)\\s+from\\s+a\\s+new\\s+device\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",

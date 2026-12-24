@@ -55,7 +55,14 @@
       "priority": 318,
       "match": {
         "sender_pattern": "(?i)CHEQ",
-        "body_pattern": "(?i)\\b(?:payment|transaction)\\s+attempt\\b[^\\n]{0,100}?\\b(?:has\\s+)?failed\\b"
+        "body_pattern": "(?i)\\b(?:payment|transaction)\\s+attempt\\b[^\\n]{0,100}?\\b(?:has\\s+)?failed\\b",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "credited back",
+          "reversed"
+        ]
       },
       "action": {
         "category": "important",
@@ -70,7 +77,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)CHEQ",
-        "body_pattern": "(?i)\\bCheq\\s+bill\\s+amount\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+becomes\\s+due\\s+on\\s+(\\d{4}-\\d{2}-\\d{2})"
+        "body_pattern": "(?i)\\bCheq\\s+bill\\s+amount\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+becomes\\s+due\\s+on\\s+(\\d{4}-\\d{2}-\\d{2})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",

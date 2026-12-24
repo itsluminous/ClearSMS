@@ -96,7 +96,10 @@
       "priority": 313,
       "match": {
         "sender_pattern": "(?i)CRED",
-        "body_pattern": "(?i)\\b(?:You\\s+won|You'?ve\\s+Won)\\b[^\\n]{0,80}?\\bwe\\s+will\\s+deposit\\b[^\\n]{0,30}?\\binto\\s+your\\s+credit\\s+card\\b"
+        "body_pattern": "(?i)\\b(?:You\\s+won|You'?ve\\s+Won)\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+cashback\\b[^\\n]{0,60}?\\bwe\\s+will\\s+deposit\\b[^\\n]{0,30}?\\binto\\s+your\\s+credit\\s+card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -111,7 +114,10 @@
       "priority": 317,
       "match": {
         "sender_pattern": "(?i)CRED",
-        "body_pattern": "(?i)\\bPayment\\s+attempt\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+for\\s+[^\\n]{0,40}?card\\b[^\\n]{0,80}?\\bfailed\\b"
+        "body_pattern": "(?i)\\bPayment\\s+attempt\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+for\\s+[^\\n]{0,40}?card\\b[^\\n]{0,80}?\\bfailed\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",

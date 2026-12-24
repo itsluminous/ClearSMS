@@ -1100,6 +1100,11 @@
         "body_pattern": "(?i)\\byou'?ve\\s+spent\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+on\\s+your\\s+AMEX\\s+card\\s+[*Xx\\s]*\\d?(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+\\d{1,2}\\s+[A-Za-z]{3,9}",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -1125,6 +1130,11 @@
         "body_pattern": "(?i)\\bA\\s+charge\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+initiated\\s+on\\s+your\\s+American\\s+Express\\s+Card\\s+No\\.?\\s*[*Xx]*\\d?(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+\\d",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -1147,7 +1157,10 @@
       "priority": 321,
       "match": {
         "sender_pattern": "(?i)AMEX",
-        "body_pattern": "(?i)statement\\s+for\\s+AMEX\\s+Card\\s+[*Xx]*\\d?(\\d{4})\\s+has\\s+been\\s+generated\\.?\\s*Min\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*/\\s*total\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+due\\s+by\\s+([\\d/]{6,10})"
+        "body_pattern": "(?i)statement\\s+for\\s+AMEX\\s+Card\\s+[*Xx]*\\d?(\\d{4})\\s+has\\s+been\\s+generated\\.?\\s*Min\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*/\\s*total\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+due\\s+by\\s+([\\d/]{6,10})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1169,7 +1182,10 @@
       "priority": 285,
       "match": {
         "sender_pattern": "(?i)AMEX",
-        "body_pattern": "(?i)\\bbalance\\s+on\\s+American\\s+Express\\s+card\\s+ending\\s+in\\s+\\d?(\\d{4})\\s+is\\s+(?:INR\\s*|Rs\\.?\\s*)?[\\d,]+(?:\\.\\d{1,2})?\\s+as\\s+of\\b"
+        "body_pattern": "(?i)\\bbalance\\s+on\\s+American\\s+Express\\s+card\\s+ending\\s+in\\s+\\d?(\\d{4})\\s+is\\s+(?:INR\\s*|Rs\\.?\\s*)?[\\d,]+(?:\\.\\d{1,2})?\\s+as\\s+of\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -1211,7 +1227,10 @@
       "priority": 280,
       "match": {
         "sender_pattern": "(?i)AMEX",
-        "body_pattern": "(?i)\\b(?:AMEX|American\\s+Express)\\b[^\\n]{0,60}?\\bnever\\s+(?:asks|contact)|\\bSecure\\s+your\\s+Card\\s+account\\b|\\blimit\\s+settings\\s+have\\s+been\\s+updated\\s+on\\s+your\\s+Amex\\s+Card\\b"
+        "body_pattern": "(?i)\\bSecure\\s+your\\s+Card\\s+account\\b|\\blimit\\s+settings\\s+have\\s+been\\s+updated\\s+on\\s+your\\s+Amex\\s+Card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -7785,7 +7804,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)UHBVN",
-        "body_pattern": "(?i)\\bBILL\\s+PAID\\s+AGAINST\\s+ACCOUNT\\s*NUMBER:\\s*\\d{6,14}\\s+WITH\\s+AMOUNT:\\s*([\\d,]+(?:\\.\\d{1,2})?)"
+        "body_pattern": "(?i)\\bBILL\\s+PAID\\s+AGAINST\\s+ACCOUNT\\s*NUMBER:\\s*\\d{6,14}\\s+WITH\\s+AMOUNT:\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -7805,7 +7827,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)UHBVN",
-        "body_pattern": "A/c\\s+No\\s+\\d{6,14}\\s+के\\s+बिल\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+की\\s+देय\\s+तिथि\\s+है\\s+(\\d{2}-\\d{2}-\\d{4})"
+        "body_pattern": "A/c\\s+No\\s+\\d{6,14}\\s+के\\s+बिल\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+की\\s+देय\\s+तिथि\\s+है\\s+(\\d{2}-\\d{2}-\\d{4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -7825,7 +7850,10 @@
       "priority": 295,
       "match": {
         "sender_pattern": "(?i)UHBVN",
-        "body_pattern": "(?i)\\bPower\\s+Supply\\s+is\\s+currently\\s+affected\\b|\\bdue\\s+to\\s+Planned\\s+Mtc\\b[^\\n]{0,60}?\\brestoration\\b"
+        "body_pattern": "(?i)\\bPower\\s+Supply\\s+is\\s+currently\\s+affected\\b|\\bdue\\s+to\\s+Planned\\s+Mtc\\b[^\\n]{0,60}?\\brestoration\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8201,6 +8229,11 @@
         "body_pattern": "(?i)\\bTxn\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+On\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+At\\s+(\\S{1,60}?)\\s+by\\s+UPI\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -8226,6 +8259,11 @@
         "body_pattern": "(?i)\\bSpent\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+On\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+At\\s+(\\S[^\\n]{0,39}?)\\s+On\\s+\\d{4}-\\d{2}-\\d{2}",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -8272,7 +8310,10 @@
       "priority": 309,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bHDFC\\s+Bank\\s+Credit\\s+Card\\s+[Xx*]*\\d{0,2}(\\d{4})\\s+Statement:\\s*Total\\s+due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Min\\.?\\s*due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Pay\\s+by\\s+(\\d{1,2}-\\d{1,2}-\\d{2,4})"
+        "body_pattern": "(?i)\\bHDFC\\s+Bank\\s+Credit\\s+Card\\s+[Xx*]*\\d{0,2}(\\d{4})\\s+Statement:\\s*Total\\s+due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Min\\.?\\s*due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Pay\\s+by\\s+(\\d{1,2}-\\d{1,2}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8294,7 +8335,10 @@
       "priority": 292,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bReward\\s+Points\\s+(?:credited\\s+to\\s+your|Credited:\\s*\\d{1,7}\\s+To)\\s+HDFC\\s+Bank\\s+Credit\\s+Card\\b"
+        "body_pattern": "(?i)\\bReward\\s+Points\\s+(?:credited\\s+to\\s+your|Credited:\\s*\\d{1,7}\\s+To)\\s+HDFC\\s+Bank\\s+Credit\\s+Card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8309,7 +8353,10 @@
       "priority": 297,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+cancelled\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+towards\\b"
+        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+cancelled\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+towards\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8324,7 +8371,10 @@
       "priority": 297,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+Created\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+To\\b"
+        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+Created\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+To\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8339,7 +8389,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bbill\\b[^\\n]{0,40}?\\bof\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:for\\s+\\S{6,24}\\s+)?(?:is\\s+)?scheduled\\s+for\\s+(?:payment|AutoPay)\\s+via\\s+HDFC\\s+Bank\\s+SmartPay"
+        "body_pattern": "(?i)\\bbill\\b[^\\n]{0,40}?\\bof\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:for\\s+\\S{6,24}\\s+)?(?:is\\s+)?scheduled\\s+for\\s+(?:payment|AutoPay)\\s+via\\s+HDFC\\s+Bank\\s+SmartPay",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8358,7 +8411,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bSmartPay\\s+reminder:[^\\n]{0,120}?\\bbill\\s+payment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+for\\s+\\S{6,24}\\s+from\\s+Account\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})"
+        "body_pattern": "(?i)\\bSmartPay\\s+reminder:[^\\n]{0,120}?\\bbill\\s+payment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+for\\s+\\S{6,24}\\s+from\\s+Account\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8378,7 +8434,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\b(?:INR|Rs)\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+will\\s+be\\s+debited\\s+on\\s+(\\d{2}/\\d{2}/\\d{4})\\s+from\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+for\\s+(\\S[^\\n]{0,30}?)(?:\\.\\.|\\s+ID:)"
+        "body_pattern": "(?i)\\b(?:INR|Rs)\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+will\\s+be\\s+debited\\s+on\\s+(\\d{2}/\\d{2}/\\d{4})\\s+from\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+for\\s+(\\S[^\\n]{0,30}?)(?:\\.\\.|\\s+ID:)",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -8400,7 +8459,10 @@
       "priority": 301,
       "match": {
         "sender_pattern": "(?i)HDFC",
-        "body_pattern": "(?i)\\bHDFC\\s+Ltd\\.?\\s+installment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+twds\\b[^\\n]{0,80}?\\bis\\s+being\\s+processed\\s+for\\s+ACH\\s+debit\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})"
+        "body_pattern": "(?i)\\bHDFC\\s+Ltd\\.?\\s+installment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+twds\\b[^\\n]{0,80}?\\bis\\s+being\\s+processed\\s+for\\s+ACH\\s+debit\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -9332,7 +9394,10 @@
       "priority": 313,
       "match": {
         "sender_pattern": "(?i)CRED",
-        "body_pattern": "(?i)\\b(?:You\\s+won|You'?ve\\s+Won)\\b[^\\n]{0,80}?\\bwe\\s+will\\s+deposit\\b[^\\n]{0,30}?\\binto\\s+your\\s+credit\\s+card\\b"
+        "body_pattern": "(?i)\\b(?:You\\s+won|You'?ve\\s+Won)\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+cashback\\b[^\\n]{0,60}?\\bwe\\s+will\\s+deposit\\b[^\\n]{0,30}?\\binto\\s+your\\s+credit\\s+card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -9347,7 +9412,10 @@
       "priority": 317,
       "match": {
         "sender_pattern": "(?i)CRED",
-        "body_pattern": "(?i)\\bPayment\\s+attempt\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+for\\s+[^\\n]{0,40}?card\\b[^\\n]{0,80}?\\bfailed\\b"
+        "body_pattern": "(?i)\\bPayment\\s+attempt\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+for\\s+[^\\n]{0,40}?card\\b[^\\n]{0,80}?\\bfailed\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -9395,6 +9463,11 @@
         "body_pattern": "(?i)\\bPaid\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:FASTag\\s+toll\\s+fare\\s+for\\s+vehicle\\s+reg\\.?\\s*no\\.?|toll\\s+for|for\\s+parking\\s+of|for\\s+vehicle\\s+reg\\.?\\s*no\\.?)\\s*'?[A-Z0-9]{4,20}'?\\s+at\\s+(\\S[^\\n]{0,49}?)(?:\\s+on\\b|\\.\\s)",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -9419,6 +9492,11 @@
         "body_pattern": "(?i)\\bRs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+paid\\s+to\\s+(\\S[^\\n]{0,39}?)\\s+by\\s+[\\dXx*]{6,12}\\s[^\\n]{0,30}?Paytm\\s+Transaction\\s+id",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -9462,8 +9540,11 @@
       "name": "Paytm New-Device Login Alert",
       "priority": 318,
       "match": {
-        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM)",
-        "body_pattern": "(?i)\\bPaytm\\s+(?:detected\\s+a\\s+login\\s+to\\s+your\\s+account|login\\s+detected)\\s+from\\s+a\\s+new\\s+device\\b"
+        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM(?!M))",
+        "body_pattern": "(?i)\\bPaytm\\s+(?:detected\\s+a\\s+login\\s+to\\s+your\\s+account|login\\s+detected)\\s+from\\s+a\\s+new\\s+device\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -9499,6 +9580,11 @@
         "body_pattern": "(?i)(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+spent\\s+on\\s+your\\s+SBI\\s+Card\\s+ending\\s+with\\s+[Xx*]*(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+[\\d/]{6,10}",
         "guards_none": [
           "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
         ]
       },
       "action": {
@@ -9520,7 +9606,7 @@
       "name": "SBI Card Payment Received",
       "priority": 315,
       "match": {
-        "sender_pattern": "(?i)SBI",
+        "sender_pattern": "(?i)(?:SBICRD|MYSBIC)",
         "body_pattern": "(?i)\\bwe\\s+have\\s+received\\s+(?:the\\s+)?payment\\s+(?:via\\s+[A-Za-z]{2,12}\\s+)?of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\b[^\\n]{0,60}?\\b(?:available\\s+(?:Credit\\s+)?Limit|credited\\s+to\\s+your\\s+SBI\\s+Credit\\s+Card)",
         "guards_none": [
           "otp_mention"
@@ -9544,7 +9630,10 @@
       "priority": 290,
       "match": {
         "sender_pattern": "(?i)SBI",
-        "body_pattern": "(?i)\\bsuccessfully\\s+logged\\s+in\\s+to\\s+your\\s+SBI\\s+Credit\\s+Card\\s+online\\s+account\\b"
+        "body_pattern": "(?i)\\bsuccessfully\\s+logged\\s+in\\s+to\\s+your\\s+SBI\\s+Credit\\s+Card\\s+online\\s+account\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -10568,7 +10657,14 @@
       "priority": 318,
       "match": {
         "sender_pattern": "(?i)CHEQ",
-        "body_pattern": "(?i)\\b(?:payment|transaction)\\s+attempt\\b[^\\n]{0,100}?\\b(?:has\\s+)?failed\\b"
+        "body_pattern": "(?i)\\b(?:payment|transaction)\\s+attempt\\b[^\\n]{0,100}?\\b(?:has\\s+)?failed\\b",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "credited back",
+          "reversed"
+        ]
       },
       "action": {
         "category": "important",
@@ -10583,7 +10679,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)CHEQ",
-        "body_pattern": "(?i)\\bCheq\\s+bill\\s+amount\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+becomes\\s+due\\s+on\\s+(\\d{4}-\\d{2}-\\d{2})"
+        "body_pattern": "(?i)\\bCheq\\s+bill\\s+amount\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+becomes\\s+due\\s+on\\s+(\\d{4}-\\d{2}-\\d{2})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -10626,7 +10725,10 @@
       "priority": 305,
       "match": {
         "sender_pattern": "(?i)CSHKRO",
-        "body_pattern": "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Referral\\s+Cashback\\s+is\\s+added|Earnings\\s+have\\s+been\\s+added|Cashback\\s*/\\s*Rewards\\s+for\\b)|\\bWe\\s+added\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Earnings|Cashback\\s*/\\s*Rewards)\\s+for\\s+your\\b"
+        "body_pattern": "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Referral\\s+Cashback\\s+is\\s+added|Earnings\\s+have\\s+been\\s+added)|\\bWe\\s+added\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Earnings|Cashback\\s*/\\s*Rewards)\\s+for\\s+your\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -10641,7 +10743,10 @@
       "priority": 305,
       "match": {
         "sender_pattern": "(?i)OTIPY",
-        "body_pattern": "(?i)\\bYour\\s+order\\s+#\\s*\\d{4,10}\\s+from\\b[^\\n]{0,80}?\\(powered\\s+by\\s+OTIPY\\)\\s+of\\s+total\\s+value\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+confirmed"
+        "body_pattern": "(?i)\\bYour\\s+order\\s+#\\s*\\d{4,10}\\s+from\\b[^\\n]{0,80}?\\(powered\\s+by\\s+OTIPY\\)\\s+of\\s+total\\s+value\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+confirmed",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -10660,7 +10765,17 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)OTIPY",
-        "body_pattern": "(?i)\\b(?:Added\\s+Rs\\.?\\s*\\d{1,4}\\s+(?:in|to)\\s+your\\s+(?:Otipy\\s+)?wallet|Rs\\.?\\s*\\d{1,4}\\s+added\\s+in\\s+your\\s+Otipy\\s+wallet)\\b[^\\n]{0,20}?\\b(?:expiring|valid\\s+till)\\b|\\bin\\s+your\\s+OTIPY\\s+cart\\s+are\\s+selling\\s+out\\b"
+        "body_pattern": "(?i)\\b(?:Added\\s+Rs\\.?\\s*\\d{1,4}\\s+(?:in|to)\\s+your\\s+(?:Otipy\\s+)?wallet|Rs\\.?\\s*\\d{1,4}\\s+added\\s+in\\s+your\\s+Otipy\\s+wallet)\\b[^\\n]{0,20}?\\b(?:expiring|valid\\s+till)\\b|\\bin\\s+your\\s+OTIPY\\s+cart\\s+are\\s+selling\\s+out\\b",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "refund",
+          "cancel",
+          "credited back",
+          "returned",
+          "order #"
+        ]
       },
       "action": {
         "category": "promotional",

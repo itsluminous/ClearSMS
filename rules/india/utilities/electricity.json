@@ -60,7 +60,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)UHBVN",
-        "body_pattern": "(?i)\\bBILL\\s+PAID\\s+AGAINST\\s+ACCOUNT\\s*NUMBER:\\s*\\d{6,14}\\s+WITH\\s+AMOUNT:\\s*([\\d,]+(?:\\.\\d{1,2})?)"
+        "body_pattern": "(?i)\\bBILL\\s+PAID\\s+AGAINST\\s+ACCOUNT\\s*NUMBER:\\s*\\d{6,14}\\s+WITH\\s+AMOUNT:\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -80,7 +83,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)UHBVN",
-        "body_pattern": "A/c\\s+No\\s+\\d{6,14}\\s+के\\s+बिल\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+की\\s+देय\\s+तिथि\\s+है\\s+(\\d{2}-\\d{2}-\\d{4})"
+        "body_pattern": "A/c\\s+No\\s+\\d{6,14}\\s+के\\s+बिल\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+की\\s+देय\\s+तिथि\\s+है\\s+(\\d{2}-\\d{2}-\\d{4})",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",
@@ -100,7 +106,10 @@
       "priority": 295,
       "match": {
         "sender_pattern": "(?i)UHBVN",
-        "body_pattern": "(?i)\\bPower\\s+Supply\\s+is\\s+currently\\s+affected\\b|\\bdue\\s+to\\s+Planned\\s+Mtc\\b[^\\n]{0,60}?\\brestoration\\b"
+        "body_pattern": "(?i)\\bPower\\s+Supply\\s+is\\s+currently\\s+affected\\b|\\bdue\\s+to\\s+Planned\\s+Mtc\\b[^\\n]{0,60}?\\brestoration\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
       },
       "action": {
         "category": "important",

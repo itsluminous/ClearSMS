@@ -49,7 +49,7 @@ class CoverageGapRulesTest {
             Case(
                 "AD-AMEXIN-S",
                 "Alert: You've spent INR 1,234.50 on your AMEX card ** 71005 at DEMO STORE on 3 August 2026 at 09:15 PM IST. " +
-                    "Call 18004190691 if this was not made by you.",
+                    "Call the number on your card if this was not made by you.",
                 "amex-spend-alert-01",
                 Category.IMPORTANT,
                 SubCategory.TRANSACTION,
@@ -93,8 +93,8 @@ class CoverageGapRulesTest {
             ),
             Case(
                 "VM-IPAYTM",
-                "Paid Rs.160.0 toll for MEXBPCPB1PG000000 at Demo Village. TxnId: 000000E000000000000000. " +
-                    "Bal: Paytm Wallet- Rs 900. Query? http://m.p-y.tm/care",
+                "Paid Rs.160.0 toll for DEMO000000000000 at Demo Village. TxnId: 000000E000000000000000. " +
+                    "Bal: Paytm Wallet- Rs 900. Query? https://example.invalid/care",
                 "paytm-fastag-toll-01",
                 Category.IMPORTANT,
                 SubCategory.TRANSACTION,
@@ -103,7 +103,7 @@ class CoverageGapRulesTest {
             Case(
                 "VM-IPAYTM",
                 "Rs.120 paid to Demo Bakery by 98XXXX0000  on 7:05 PM. Paytm Transaction id: 00000000000. " +
-                    "Queries? visit http://m.p-y.tm/care",
+                    "Queries? visit https://example.invalid/care",
                 "paytm-paid-to-01",
                 Category.IMPORTANT,
                 SubCategory.TRANSACTION,
@@ -136,7 +136,7 @@ class CoverageGapRulesTest {
             Case(
                 "AX-CHEQIT",
                 "You just paid DEMO MERCHANT of Rs 250.00 from your Cheq (Transcorp) account (UPI Ref no 000000000000 ). " +
-                    "If this wasn't you, please call us on +91-0000000000 to report the transaction immediately - Team Terrafin",
+                    "If this wasn't you, please call us to report the transaction immediately - Team Demo",
                 "cheq-upi-debit-01",
                 Category.IMPORTANT,
                 SubCategory.TRANSACTION,
@@ -144,7 +144,7 @@ class CoverageGapRulesTest {
             ),
             Case(
                 "AX-CHEQIT",
-                "Your Cheq(Transcorp) account has just been credit with Rs 500.00 by Demo Sender (UPI Ref no 000000000000 ) - Team Terrafin",
+                "Your Cheq(Transcorp) account has just been credit with Rs 500.00 by Demo Sender (UPI Ref no 000000000000 ) - Team Demo",
                 "cheq-upi-credit-01",
                 Category.IMPORTANT,
                 SubCategory.TRANSACTION,
@@ -153,7 +153,7 @@ class CoverageGapRulesTest {
             Case(
                 "AX-CHEQIT",
                 "Your payment attempt from your Cheq(Transcorp) account to DEMO SHOP for Rs 80.00 has failed due to " +
-                    "TECHNICAL ISSUE (UPI Ref 000000000000 ) - Team Terrafin",
+                    "TECHNICAL ISSUE (UPI Ref 000000000000 ) - Team Demo",
                 "cheq-payment-failed-01",
                 Category.IMPORTANT,
                 SubCategory.BANK_ALERT,
@@ -170,7 +170,7 @@ class CoverageGapRulesTest {
             Case(
                 "VM-HDFCBK-S",
                 "Txn Rs.349.00 On HDFC Bank Card 4321 At demo.shop@okhdfc by UPI 600000000000 On 05-12 " +
-                    "Not You? Call 18002586161/SMS BLOCK CC 4321 to 7308080808",
+                    "Not You? Call the number on your card",
                 "hdfc-card-upi-01",
                 Category.IMPORTANT,
                 SubCategory.TRANSACTION,
@@ -179,7 +179,7 @@ class CoverageGapRulesTest {
             Case(
                 "VM-HDFCBK-S",
                 "Spent Rs.799.00 On HDFC Bank Card 4321 At DEMO PAY INDIA On 2026-11-02:10:11:12.Not You? " +
-                    "To Block+Reissue Call 18002586161/SMS BLOCK CC 4321 to 7308080808",
+                    "To Block+Reissue Call the number on your card",
                 "hdfc-card-spend-02",
                 Category.IMPORTANT,
                 SubCategory.TRANSACTION,
@@ -206,7 +206,7 @@ class CoverageGapRulesTest {
             ),
             Case(
                 "VM-HDFCBK",
-                "UPDATE: Your BSE Limited bill of Rs. 5000.00 for BSE0000000000 is scheduled for payment via HDFC Bank SmartPay." +
+                "UPDATE: Your DEMO Limited bill of Rs. 5000.00 for DEMO000000000 is scheduled for payment via HDFC Bank SmartPay." +
                     "Please maintain sufficient balance.",
                 "hdfc-smartpay-scheduled-01",
                 Category.IMPORTANT,
