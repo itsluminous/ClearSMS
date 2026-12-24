@@ -151,7 +151,10 @@ from its text, so a reviewer refuses another country's rules under `india/`.
 Wording that fits every country's messages (an English `OTP for login: 4821`)
 belongs in a generic rule, not a country one: `generic-otp-06` took that
 wording over from the Vietnamese OTP rule when the Vietnamese rules were
-tagged, so Indian OTPs kept their codes. The gate looks at the sender, not
+tagged, so Indian OTPs kept their codes. It reads "OTP", then up to 35
+characters inside one sentence, then a colon and the code; a period counts
+as the sentence's end unless it sits in a number or follows `Rs`, `No` or
+`Ref` before a number. The gate looks at the sender, not
 the language: a Vietnamese-worded OTP from a `+65` number no longer reaches
 the Vietnamese rules.
 A new country needs its folder added to `FOLDER_COUNTRIES` in that test, and a

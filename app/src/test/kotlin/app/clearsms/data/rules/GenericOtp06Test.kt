@@ -120,6 +120,7 @@ class GenericOtp06Test {
                 "Your OTP for txn of Rs. 618.00 at SHOPCO: 4821",
                 "OTP for a/c no. 1234: 4821",
                 "OTP for A/c No.XX1234: 4821",
+                "OTP for Ref. 12345: 4821",
                 "Dear customer, OTP for e-mandate registration: 482913",
                 "Your one-time OTP for net banking: 48291378. Do not share.",
                 "OTP: 4821",
@@ -149,6 +150,12 @@ class GenericOtp06Test {
                 "Bhai OTP aaya kya? Call me at: 1830",
                 "Your OTP for login: 482913456",
                 "Rs.500 debited from a/c XX1234 OTP not needed. Avl Bal: 12000",
+                // An abbreviation's period lets the gap through only before a number or a masked account.
+                "Bhai OTP aaya ya no. Call me at: 1830",
+                "Your Debit Card XX1234 is blocked as requested, never share your OTP, Helpline No.: 18002586",
+                "Never share OTP, Txn Ref. No: 48291345",
+                // A word that merely ends in "no" is no abbreviation.
+                "OTP at techno. Call: 1830",
             )
         val otp06 = listOf(rule("generic-otp-06"))
         for (body in bodies) {
@@ -171,10 +178,25 @@ class GenericOtp06Test {
 
     @Test
     fun `an Indian OTP with an abbreviation before the colon keeps its code`() {
-        for (body in listOf("Your OTP for txn of Rs. 618.00 at SHOPCO: 4821", "OTP for a/c no. 1234: 4821")) {
+        for (body in listOf("Your OTP for txn of Rs. 618.00 at SHOPCO: 4821", "OTP for a/c no. 1234: 4821", "OTP for Ref. 12345: 4821")) {
             val result = categorize("AX-UNKBNK-S", body)
             assertThat(result.matchedRuleId).isEqualTo("generic-otp-06")
             assertThat(result.extracted["otp_code"]).isEqualTo("4821")
+        }
+    }
+
+    /**
+     * Accepted trade: any other period between "OTP" and the colon ends the
+     * sentence, so a short code behind a domain name or an unlisted
+     * abbreviation is not read for an Indian sender any more (the Vietnamese
+     * rule read it before it was scoped). Pinned so the trade is visible.
+     */
+    @Test
+    fun `an unlisted period before the colon stops the rule`() {
+        for (body in listOf("Your OTP for shopco.com login: 4821", "OTP for ShopCo Pvt. Ltd. login: 4821")) {
+            val result = categorize("AX-UNKBNK-S", body)
+            assertThat(result.matchedRuleId).isNull()
+            assertThat(result.extracted["otp_code"]).isNull()
         }
     }
 

@@ -138,7 +138,6 @@ class RegionalRuleTaggingTest {
                     "meezan-card-purchase-01",
                 ),
                 Triple("HBL", "482913 is your OTP for HBL Mobile login. Do not share.", "hbl-otp-01"),
-                Triple("+923001234567", "Your OTP for login: 4821. Do not share.", "generic-otp-06"),
                 Triple("BIDV", "Quy khach vui long nhap OTP 482913 de xac thuc giao dich.", "bidv-otp-01"),
                 Triple("TPBank", "TK: xxxx1234 luc 03/12/26 10:11 PS:-150,000 VND SD: 1,000,000 VND ND: Thanh toan", "tpbank-debit-01"),
                 Triple("+84901234567", "Ma xac thuc cua ban la: 482913", "vn-generic-otp-01"),
@@ -147,6 +146,14 @@ class RegionalRuleTaggingTest {
         for ((sender, body, ruleId) in cases) {
             assertThat(categorizer.categorize(sender, body, emptyList(), rules).matchedRuleId).isEqualTo(ruleId)
         }
+    }
+
+    /** A Pakistani number shows PK, so the Vietnamese rule is skipped and the generic rule reads the same code as before. */
+    @Test
+    fun `a Pakistani number's English OTP is read by the generic rule`() {
+        val result = categorizer.categorize("+923001234567", "Your OTP for login: 4821. Do not share.", emptyList(), bundledRules())
+        assertThat(result.matchedRuleId).isEqualTo("generic-otp-06")
+        assertThat(result.extracted["otp_code"]).isEqualTo("4821")
     }
 
     /**

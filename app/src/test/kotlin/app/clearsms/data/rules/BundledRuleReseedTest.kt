@@ -169,10 +169,12 @@ class BundledRuleReseedTest {
             loader.reseed(RuleDocument("1.0", listOf(bundled("vn-generic-otp-01"), bundled("fine"))))
             db.ruleDao().setEnabled("vn-generic-otp-01", false)
 
+            val logStart = System.currentTimeMillis()
             loader.reseed(RuleDocument("1.1", listOf(bundled("vn-generic-otp-01"), bundled("generic-otp-06"), bundled("fine"))))
 
             val rows = db.ruleDao().getAll().associateBy { it.id }
             assertThat(rows.getValue("generic-otp-06").enabled).isFalse()
+            assertThat(seededDisabledLines(logStart)).hasSize(1)
             assertThat(rows.getValue("vn-generic-otp-01").enabled).isFalse()
             assertThat(rows.getValue("fine").enabled).isTrue()
         }
@@ -181,8 +183,10 @@ class BundledRuleReseedTest {
     fun `a split rule arrives enabled when its parent is on, and keeps the user's own choice afterwards`() =
         runBlocking {
             // Fresh install: nothing to inherit.
+            val logStart = System.currentTimeMillis()
             loader.reseed(RuleDocument("1.1", listOf(bundled("vn-generic-otp-01"), bundled("generic-otp-06"))))
             assertThat(db.ruleDao().getAll().all { it.enabled }).isTrue()
+            assertThat(seededDisabledLines(logStart)).isEmpty()
 
             // Once the split rule has a row, its own flag wins over its parent's.
             db.ruleDao().setEnabled("vn-generic-otp-01", false)
@@ -204,6 +208,11 @@ class BundledRuleReseedTest {
                     .enabled,
             ).isTrue()
         }
+
+    private fun seededDisabledLines(sinceMs: Long) =
+        app.clearsms.diagnostics.Diag.buffer
+            .snapshot(sinceMs = sinceMs)
+            .filter { "seeded disabled" in it.text }
 
     /** A renamed rule would end the inheritance silently. */
     @Test
