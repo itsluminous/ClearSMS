@@ -295,6 +295,7 @@ fun InboxScreen(
             defaultSms = defaultSmsBanner.visible,
             contactsPermission = !contactsPermission.status.isGranted,
             sorting = state.sortingBanner != null,
+            appLockPaused = appLockPaused,
         )
     val archivedRowIndex = InboxBanners.archivedRowIndex(shownBanners, pillRowShown = state.pills.showsRow)
     val currentRowIndex by rememberUpdatedState(archivedRowIndex)
@@ -592,17 +593,15 @@ fun InboxScreen(
                             }
 
                             InboxBannerSlot.APP_LOCK_PAUSED -> {
-                                if (appLockPaused) {
-                                    item(key = "app_lock_paused") {
-                                        AppLockPausedBanner(
-                                            onOpenSecuritySettings = {
-                                                // A restricted profile may hide this screen; the
-                                                // banner still says what is missing.
-                                                runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
-                                            },
-                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                        )
-                                    }
+                                item(key = "app_lock_paused") {
+                                    AppLockPausedBanner(
+                                        onOpenSecuritySettings = {
+                                            // A restricted profile may hide this screen; the
+                                            // banner still says what is missing.
+                                            runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                                        },
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    )
                                 }
                             }
 
