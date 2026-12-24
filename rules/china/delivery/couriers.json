@@ -6,7 +6,10 @@
       "name": "CN courier short code",
       "priority": 410,
       "match": {
-        "sender_pattern": "^(?:95338|95353|95311|95543|11183)$"
+        "sender_pattern": "^(?:95338|95353|95311|95543|11183)$",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",

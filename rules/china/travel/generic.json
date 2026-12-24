@@ -6,7 +6,10 @@
       "name": "CN 12306 train ticket notice",
       "priority": 390,
       "match": {
-        "body_pattern": "(?:12306|车票|列车|高铁|动车|候补|改签|退票)"
+        "body_pattern": "(?:铁路12306|车票|列车|高铁|动车|候补购票|改签|退票)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -20,7 +23,10 @@
       "name": "CN flight notice",
       "priority": 388,
       "match": {
-        "body_pattern": "(?:航班|机票|值机|登机口|登机牌|行李转盘|航班延误|航班取消)"
+        "body_pattern": "(?:航班|机票|值机|登机口|登机牌|行李转盘|航班延误|航班取消)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -34,7 +40,10 @@
       "name": "CN hotel booking",
       "priority": 386,
       "match": {
-        "body_pattern": "(?:酒店|民宿|入住|退房)[^。\\n]{0,30}(?:预订|订单|确认|成功)"
+        "body_pattern": "(?:酒店|民宿|入住|退房)[^。\\n]{0,30}(?:预订|订单|确认|成功)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -48,7 +57,10 @@
       "name": "CN ETC / toll notice",
       "priority": 384,
       "match": {
-        "body_pattern": "(?:ETC|通行费|高速)[^。\\n]{0,20}(?:扣费|扣款|通行|账单)"
+        "body_pattern": "(?:ETC|通行费|高速)[^。\\n]{0,20}(?:扣费|扣款|通行|账单)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -62,7 +74,10 @@
       "name": "CN attraction reservation",
       "priority": 382,
       "match": {
-        "body_pattern": "(?:景区|景点|门票)[^。\\n]{0,20}(?:预约|预订|入园|成功)"
+        "body_pattern": "(?:景区|景点|门票)[^。\\n]{0,20}(?:预约|预订|入园|成功)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -76,7 +91,10 @@
       "name": "CN ride-hailing trip",
       "priority": 380,
       "match": {
-        "body_pattern": "(?:滴滴|高德打车|曹操出行|T3出行|花小猪)[^。\\n]{0,30}(?:行程|司机|上车|接驾|订单)"
+        "body_pattern": "(?:滴滴|高德打车|曹操出行|T3出行|花小猪)[^。\\n]{0,30}(?:行程|司机|上车|接驾|订单)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -90,7 +108,10 @@
       "name": "CN hospital appointment / health",
       "priority": 360,
       "match": {
-        "body_pattern": "(?:预约|挂号|就诊|门诊|体检|疫苗|复诊)[^。\\n]{0,30}(?:成功|提醒|时间|地点|请)"
+        "body_pattern": "(?:预约|挂号|就诊|门诊|体检|疫苗|复诊)[^。\\n]{0,30}(?:成功|提醒|时间|地点|请)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -104,7 +125,10 @@
       "name": "CN school / exam notice",
       "priority": 356,
       "match": {
-        "body_pattern": "(?:考试|报名|准考证|成绩|录取|开学|家长会|学校)[^。\\n]{0,30}(?:通知|提醒|查询|缴费|时间)"
+        "body_pattern": "(?:考试|报名|准考证|成绩|录取|开学|家长会|学校)[^。\\n]{0,30}(?:通知|提醒|查询|缴费|时间)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
@@ -118,7 +142,10 @@
       "name": "CN recruitment / interview",
       "priority": 354,
       "match": {
-        "body_pattern": "(?:面试|招聘|简历|入职)[^。\\n]{0,30}(?:通知|邀请|时间|地点|安排)"
+        "body_pattern": "(?:面试|招聘|简历|入职)[^。\\n]{0,30}(?:通知|邀请|时间|地点|安排)",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",

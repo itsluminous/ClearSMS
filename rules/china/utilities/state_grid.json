@@ -6,7 +6,10 @@
       "name": "CN state grid short code",
       "priority": 413,
       "match": {
-        "sender_pattern": "^95598$"
+        "sender_pattern": "^95598$",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",

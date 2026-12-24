@@ -3,10 +3,13 @@
   "rules": [
     {
       "id": "cn-bank-01",
-      "name": "CN bank / payment short code",
-      "priority": 400,
+      "name": "CN bank service numbers",
+      "priority": 200,
       "match": {
-        "sender_pattern": "^95\\d{3}$"
+        "sender_pattern": "^(?:95555|95588|95533|95599|95566|95559|95568|95558|95561|95595|95508|95511|95528|95577|95580)$",
+        "regions": [
+          "CN"
+        ]
       },
       "action": {
         "category": "important",
