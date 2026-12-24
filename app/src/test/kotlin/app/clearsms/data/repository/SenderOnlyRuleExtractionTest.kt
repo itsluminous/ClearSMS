@@ -18,7 +18,6 @@ import app.clearsms.domain.categorizer.ContactLookup
 import app.clearsms.domain.categorizer.MessageCategorizer
 import app.clearsms.domain.categorizer.SenderIdLookup
 import app.clearsms.domain.model.Category
-import app.clearsms.domain.model.SenderInfo
 import app.clearsms.domain.model.SubCategory
 import app.clearsms.domain.model.TransactionType
 import app.clearsms.domain.rules.SenderRule
@@ -71,10 +70,7 @@ class SenderOnlyRuleExtractionTest {
                 categorizer =
                     MessageCategorizer(
                         ruleEngine = RuleEngine(),
-                        senderIdLookup =
-                            SenderIdLookup { sender ->
-                                if (sender.uppercase().contains("BOBSMS")) SenderInfo("BOBSMS", Category.IMPORTANT, null) else null
-                            },
+                        senderIdLookup = SenderIdLookup { null },
                         contactLookup = ContactLookup { false },
                     ),
                 bundledRuleLoader = loader,
@@ -100,6 +96,7 @@ class SenderOnlyRuleExtractionTest {
             val entity = repository.insertIncoming("TM-BOBSMS-S", bobUpiDebit, 1_000L)
             assertThat(entity.category).isEqualTo(Category.IMPORTANT)
             assertThat(entity.subCategory).isEqualTo(SubCategory.TRANSACTION)
+            assertThat(entity.extractedDataJson).contains("\"bank\":\"Bank of Baroda\"")
             val tx = db.transactionDao().getAll().single()
             assertThat(tx.type).isEqualTo(TransactionType.DEBIT)
             assertThat(tx.amount).isEqualTo(78.0)
@@ -107,6 +104,31 @@ class SenderOnlyRuleExtractionTest {
             assertThat(tx.bankName).isEqualTo("Bank of Baroda")
             assertThat(tx.merchantName).isEqualTo("shopkeeper.demo@ptys")
             assertThat(tx.balance).isEqualTo(1234.56)
+        }
+
+    @Test
+    fun `adding the rule re-sorts existing debits without losing their finance rows`() =
+        runBlocking {
+            val before = repository.insertIncoming("TM-BOBSMS-S", bobUpiDebit, 1_000L)
+            assertThat(
+                db
+                    .transactionDao()
+                    .getAll()
+                    .single()
+                    .rawSmsId,
+            ).isEqualTo(before.id)
+            rules.addUserRule(SenderRule.definition("TM-BOBSMS-S", "important", id = "user_bob"))
+            assertThat(repository.recategorizeSenderCore(SenderRule.senderCore("TM-BOBSMS-S"))).isAtLeast(0)
+            val after = db.messageDao().getById(before.id)!!
+            assertThat(after.category).isEqualTo(Category.IMPORTANT)
+            assertThat(after.subCategory).isEqualTo(SubCategory.TRANSACTION)
+            assertThat(
+                db
+                    .transactionDao()
+                    .getAll()
+                    .single()
+                    .amount,
+            ).isEqualTo(78.0)
         }
 
     @Test
@@ -138,18 +160,93 @@ class SenderOnlyRuleExtractionTest {
         }
 
     @Test
-    fun `a sender rule with no matching bundled rule falls back to the content sub-category`() =
+    fun `a sender with no bundled rule keeps its category and the parser still records the debit`() =
         runBlocking {
-            rules.addUserRule(SenderRule.definition("VM-DEMOCO", "important", id = "user_demo"))
+            rules.addUserRule(SenderRule.definition("VM-DEMOBK", "important", id = "user_demo"))
             val entity =
                 repository.insertIncoming(
-                    "VM-DEMOCO",
-                    "Your exclusive weekend offer is live. Visit the store today.",
+                    "VM-DEMOBK",
+                    "Rs.2,500.00 debited from A/c XX1234 on 12-07-26 to VPA shop@upi. Avl Bal Rs.10,000.00",
                     1_000L,
                 )
             assertThat(entity.category).isEqualTo(Category.IMPORTANT)
-            assertThat(entity.subCategory).isNull()
+            assertThat(
+                db
+                    .transactionDao()
+                    .getAll()
+                    .single()
+                    .amount,
+            ).isEqualTo(2500.0)
+        }
+
+    @Test
+    fun `an otp from a ruled bank sender stays in the user's category`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("VM-HDFCBK-S", "important", id = "user_hdfc"))
+            val entity =
+                repository.insertIncoming(
+                    "VM-HDFCBK-S",
+                    "OTP is 482910 for txn of INR 500.00 at DEMOSHOP on HDFC Bank card ending 1234. Do not share.",
+                    1_000L,
+                )
+            assertThat(entity.category).isEqualTo(Category.IMPORTANT)
             assertThat(db.transactionDao().getAll()).isEmpty()
+        }
+
+    @Test
+    fun `always personal keeps a pin message personal`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("+919812345678", "personal", id = "user_friend"))
+            val entity = repository.insertIncoming("+919812345678", "the gate pin is 1234, see you at 7", 1_000L)
+            assertThat(entity.category).isEqualTo(Category.PERSONAL)
+        }
+
+    @Test
+    fun `always promotional still lifts a recharge and a balance alert to important`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("VM-VICARE", "promotional", id = "user_vi"))
+            val recharge = repository.insertIncoming("VM-VICARE", "Recharge of Rs 299 is successful for 9812345678.", 1_000L)
+            assertThat(recharge.category).isEqualTo(Category.IMPORTANT)
+            assertThat(recharge.subCategory).isEqualTo(SubCategory.RECHARGE)
+            assertThat(
+                db
+                    .transactionDao()
+                    .getAll()
+                    .single()
+                    .amount,
+            ).isEqualTo(299.0)
+
+            rules.addUserRule(SenderRule.definition("VM-HDFCBK", "promotional", id = "user_hdfc"))
+            val balance =
+                repository.insertIncoming("VM-HDFCBK", "Avl bal in A/c XX1234 is INR 5,000.00 as on 12-07-26.", 2_000L)
+            assertThat(balance.category).isEqualTo(Category.IMPORTANT)
+            assertThat(balance.subCategory).isEqualTo(SubCategory.BANK_ALERT)
+            assertThat(
+                db
+                    .accountDao()
+                    .getAll()
+                    .single { it.accountNumber == "1234" }
+                    .lastKnownBalance,
+            ).isEqualTo(5000.0)
+        }
+
+    @Test
+    fun `offer and scam tags are never borrowed onto the user's category`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("VM-SBICRD", "important", id = "user_sbic"))
+            val offer = repository.insertIncoming("VM-SBICRD", "Convert your big spends with Flexipay. Apply now.", 1_000L)
+            assertThat(offer.category).isEqualTo(Category.IMPORTANT)
+            assertThat(offer.subCategory).isNull()
+
+            rules.addUserRule(SenderRule.definition("VM-JUNKCO", "spam", id = "user_junk"))
+            val scam =
+                repository.insertIncoming(
+                    "VM-JUNKCO",
+                    "Congratulations, you are the lucky draw winner! Claim your prize at bit.ly/demo-prize",
+                    2_000L,
+                )
+            assertThat(scam.category).isEqualTo(Category.SPAM)
+            assertThat(scam.subCategory).isNotEqualTo(SubCategory.SCAM)
         }
 
     @Test

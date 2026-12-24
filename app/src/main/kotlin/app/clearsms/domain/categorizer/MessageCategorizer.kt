@@ -18,7 +18,7 @@ import java.time.LocalDate
  * Assigns a category to an incoming message using the priority chain:
  *
  * 1. user-defined rules (a sender-only user rule picks the category, and the
- *    bundled rules still supply the sub-category and extracts),
+ *    matching bundled rule can still supply its details, see [withContentDetails]),
  * 2. bundled (builtin) rules,
  * 3. sender ID directory,
  * 4. content-based regex fallback (OTP / transaction / reminder / scam),
@@ -287,8 +287,6 @@ class MessageCategorizer(
         return null
     }
 
-    /** Sub-category refinement for directory-matched senders. */
-
     /**
      * A user rule that only names a sender and a category - the shape
      * "Always sort as..." creates - says WHERE the sender's messages go,
@@ -297,11 +295,18 @@ class MessageCategorizer(
     private fun isCategoryOnly(rule: RuleDefinition): Boolean = SenderRule.isSenderOnly(rule) && rule.action.subCategory == null
 
     /**
-     * The user's category with the message's own details: the sub-category
-     * and extracts of the bundled rule that matches the body, or, when none
-     * does, the content sub-category the sender directory path also uses.
-     * Without this, "Always sort as" on a bank sender switched off every
-     * bundled transaction rule for it, so its debits never reached Finance.
+     * The user's category with the message's own details from the bundled
+     * rule that matches the body. Without this, "Always sort as" on a bank
+     * sender switched off every bundled transaction rule for it, so its
+     * debits never reached Finance.
+     *
+     * The user's choice stays in charge: only details of a bundled rule
+     * that itself files the message IMPORTANT are borrowed, never an OTP,
+     * scam, offer or general tag. Nothing is borrowed for a user category of
+     * OTP, or when the body carries an anchored OTP (so the category can
+     * never turn into OTP). Under PROMOTIONAL or SPAM only money details are
+     * borrowed, and they lift the message to IMPORTANT: a financial message
+     * never stays in a junk category.
      */
     private fun withContentDetails(
         userResult: CategorizationResult,
@@ -310,14 +315,23 @@ class MessageCategorizer(
         builtinRules: List<RuleDefinition>,
         anchor: LocalDate,
     ): CategorizationResult {
-        val detail = ruleEngine.evaluate(builtinRules, sender, evalBody, anchor)
+        if (userResult.category == Category.OTP) return userResult
+        if (otpParser.parseAnchored(evalBody) != null) return userResult
+        val detail = ruleEngine.evaluate(builtinRules, sender, evalBody, anchor) ?: return userResult
+        val sub = detail.subCategory ?: return userResult
+        if (detail.category != Category.IMPORTANT || sub !in BORROWABLE_SUBCATEGORIES) return userResult
+        val junk = userResult.category == Category.PROMOTIONAL || userResult.category == Category.SPAM
+        if (junk && sub !in MONEY_SUBCATEGORIES) return userResult
         return userResult.copy(
-            subCategory = detail?.subCategory ?: contentSubCategory(sender, evalBody, anchor),
-            extracted = detail?.extracted.orEmpty(),
-            typed = detail?.typed.orEmpty(),
+            category = if (junk) Category.IMPORTANT else userResult.category,
+            subCategory = sub,
+            extracted = detail.extracted,
+            typed = detail.typed,
+            detailRuleId = detail.matchedRuleId,
         )
     }
 
+    /** Sub-category refinement for directory-matched senders. */
     private fun contentSubCategory(
         sender: String,
         body: String,
@@ -340,6 +354,34 @@ class MessageCategorizer(
         }
 
     companion object {
+        /** Bundled details a sender-only user rule may borrow (see [withContentDetails]). */
+        private val BORROWABLE_SUBCATEGORIES =
+            setOf(
+                SubCategory.TRANSACTION,
+                SubCategory.BILL,
+                SubCategory.BANK_ALERT,
+                SubCategory.RECHARGE,
+                SubCategory.INVESTMENT,
+                SubCategory.MUTUAL_FUND,
+                SubCategory.FIXED_DEPOSIT,
+                SubCategory.DELIVERY,
+                SubCategory.TRAVEL,
+                SubCategory.APPOINTMENT,
+                SubCategory.GOVERNMENT,
+            )
+
+        /** Money details: the ones that lift a junk-category message to IMPORTANT. */
+        private val MONEY_SUBCATEGORIES =
+            setOf(
+                SubCategory.TRANSACTION,
+                SubCategory.BILL,
+                SubCategory.BANK_ALERT,
+                SubCategory.RECHARGE,
+                SubCategory.INVESTMENT,
+                SubCategory.MUTUAL_FUND,
+                SubCategory.FIXED_DEPOSIT,
+            )
+
         /** Key used for OTP codes in [CategorizationResult.extracted]. */
         const val EXTRACT_OTP_CODE = "otp_code"
 

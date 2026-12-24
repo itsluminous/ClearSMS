@@ -12,4 +12,9 @@ data class CategorizationResult(
      */
     val typed: Map<String, ExtractedValue> = emptyMap(),
     val matchedRuleId: String? = null,
+    /**
+     * The bundled rule that supplied the sub-category and extracts when a
+     * sender-only user rule ([matchedRuleId]) only chose the category.
+     */
+    val detailRuleId: String? = null,
 )
