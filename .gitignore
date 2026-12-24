@@ -36,3 +36,8 @@ __pycache__/
 adb_findings.txt
 device_corpus.jsonl
 
+
+# Pulled SMS databases and corpus reports hold personal messages
+mmssms.db*
+clearsms.db*
+*corpus_report*.md

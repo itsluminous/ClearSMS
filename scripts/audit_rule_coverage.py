@@ -37,13 +37,23 @@ sender-specific rules that displace them. Disable it with
 ``--no-generic-breakdown``; tune the number of senders shown per rule with
 ``--generic-top``.
 
-Input is either a JSONL file (one ``{"sender": ..., "body": ...}`` object
-per line) or ``--from-device``, which pulls the corpus from a connected
-Android device via ``adb shell content query --uri content://sms``.
+Input is a JSONL file (one ``{"sender": ..., "body": ...}`` object per line),
+``--from-device`` (pulls the corpus from a connected Android device via
+``adb shell content query --uri content://sms/inbox``), or ``--db-dump``
+(reads a pulled ``mmssms.db``, useful when the provider refuses
+``content query`` or when the device is rooted). Both read received messages
+only: your sent messages, drafts and outbox are never loaded, because rules
+only classify incoming text. ``--write-corpus`` saves
+whatever was loaded as JSONL so it can be replayed without the device;
+``analyze_corpus.py`` drafts rules from the same file.
 
-PRIVACY: output is redacted by default - digits in printed examples are
-masked as ``X`` and bodies are truncated. Nothing is ever written back to
-the repository; keep raw corpora outside the repo (e.g. under /tmp).
+PRIVACY: printed output is redacted by default - digits in printed examples
+are masked as ``X`` and bodies are truncated. Nothing is written unless you
+pass ``--write-corpus``, and that file is the RAW, unredacted corpus: it is
+created readable by you only (mode 0600 on macOS and Linux), never overwrites
+an existing file,
+and is refused inside this repository. Keep it in a private scratch folder
+and delete it when you are done.
 
 Exit status is non-zero when coverage falls below ``--min-coverage`` so the
 tool can gate CI or pre-release checks.
@@ -58,6 +68,7 @@ import argparse
 import collections
 import json
 import os
+import pathlib
 import re
 import shutil
 import sqlite3
@@ -180,9 +191,126 @@ def load_corpus_jsonl(path):
             try:
                 obj = json.loads(line)
                 messages.append({"sender": str(obj["sender"]), "body": str(obj["body"])})
-            except (json.JSONDecodeError, KeyError) as e:
-                print(f"warning: skipping line {lineno}: {e}", file=sys.stderr)
+            except (json.JSONDecodeError, KeyError, TypeError) as e:
+                print(f"warning: skipping line {lineno}: {type(e).__name__}",
+                      file=sys.stderr)
     return messages
+
+
+def readonly_uri(path):
+    """An SQLite URI that opens ``path`` read-only and never writes beside it.
+
+    The path is percent-encoded, so a ``#``, ``?`` or ``%`` in it cannot cut
+    off ``mode=ro`` and make SQLite open some other file read-write.
+    ``immutable=1`` tells SQLite the file cannot change under it, so no
+    ``-shm``/``-wal`` files are created next to a pulled copy.
+    It also ignores any ``-wal`` file beside the copy; AOSP keeps
+    ``mmssms.db`` out of WAL mode, so a single pulled file is complete.
+    """
+    return pathlib.Path(path).resolve().as_uri() + "?mode=ro&immutable=1"
+
+
+# Telephony.Sms.MESSAGE_TYPE_INBOX: the only rows whose address is the sender.
+SMS_TYPE_INBOX = 1
+
+
+def load_corpus_from_db(path):
+    """Read received messages (``address``/``body``) from a pulled ``mmssms.db``.
+
+    The telephony provider stores SMS in the ``sms`` table. Only inbox rows
+    are read: sent, draft, outbox, failed and queued rows hold the user's own
+    text and a recipient's number, and rules never classify them. Rows without
+    a body (or with a ``NULL`` address) carry nothing a rule can match, so
+    they are skipped too - that is why the count here can be lower than the
+    provider's.
+    """
+    if not os.path.isfile(path):
+        print(f"error: {path} is not a file", file=sys.stderr)
+        return []
+    try:
+        conn = sqlite3.connect(readonly_uri(path), uri=True)
+    except sqlite3.Error as e:
+        print(f"error: cannot open {path}: {e}", file=sys.stderr)
+        return []
+    # A body that is not valid UTF-8 must not abort the whole load, and the
+    # decode error would quote the body itself.
+    conn.text_factory = lambda b: b.decode("utf-8", "replace")
+    try:
+        rows = conn.execute(
+            "SELECT address, body FROM sms "
+            "WHERE type = ? AND body IS NOT NULL AND body != ''",
+            (SMS_TYPE_INBOX,),
+        ).fetchall()
+    except sqlite3.Error as e:
+        print(f"error: could not read the sms table in {path} "
+              f"({type(e).__name__}) - is it a pulled mmssms.db?",
+              file=sys.stderr)
+        return []
+    finally:
+        conn.close()
+    messages = []
+    for address, body in rows:
+        if address in (None, "NULL", ""):
+            continue
+        messages.append({"sender": str(address), "body": str(body)})
+    return messages
+
+
+def inside_repo(path):
+    """True when ``path`` resolves into this repository checkout.
+
+    ``os.path.realpath(os.path.abspath(...))`` rather than ``Path.resolve()``,
+    which leaves a missing relative path relative on Windows before Python
+    3.10 - exactly the case of a new file named from the repo root.
+    """
+    target = os.path.normcase(os.path.realpath(os.path.abspath(path)))
+    repo = os.path.normcase(os.path.realpath(REPO))
+    try:
+        return os.path.commonpath([target, repo]) == repo
+    except ValueError:  # different drives on Windows
+        return False
+
+
+def open_private_output(path, force=False):
+    """Open ``path`` for writing personal data, or exit with a message.
+
+    The file is created with mode 0600 (owner only; on Windows the folder's
+    permissions apply instead). An existing file is never overwritten unless
+    ``force`` is set, a symlink is never followed (Windows has no
+    ``O_NOFOLLOW``, so there ``force`` can follow one), and a path inside
+    this repository is refused unless ``force`` is set, so a raw corpus or
+    report cannot end up one ``git add`` away from a public fork.
+    """
+    if inside_repo(path) and not force:
+        print(f"error: {path} is inside the repository; write personal data "
+              "outside it (or pass --force)", file=sys.stderr)
+        sys.exit(2)
+    flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    flags |= os.O_TRUNC if force else os.O_EXCL
+    try:
+        fd = os.open(path, flags, 0o600)
+    except FileExistsError:
+        print(f"error: {path} already exists; pick a new name (or pass "
+              "--force to overwrite it)", file=sys.stderr)
+        sys.exit(2)
+    except OSError as e:
+        print(f"error: cannot write {path}: {e.strerror}", file=sys.stderr)
+        sys.exit(2)
+    if force and hasattr(os, "fchmod"):
+        # O_TRUNC on an existing file keeps its old mode; tighten it.
+        try:
+            os.fchmod(fd, 0o600)
+        except OSError as e:
+            print(f"warning: could not make {path} private: {e.strerror}",
+                  file=sys.stderr)
+    return os.fdopen(fd, "w", encoding="utf-8")
+
+
+def write_corpus_jsonl(messages, path, force=False):
+    with open_private_output(path, force) as f:
+        for msg in messages:
+            f.write(json.dumps({"sender": msg["sender"], "body": msg["body"]},
+                               ensure_ascii=False) + "\n")
 
 
 def find_adb(adb="adb"):
@@ -205,7 +333,9 @@ def find_adb(adb="adb"):
 
 def load_corpus_from_device(adb="adb"):
     adb = find_adb(adb)
-    cmd = [adb, "shell", "content", "query", "--uri", "content://sms",
+    # The inbox only: sent messages, drafts and the outbox hold the user's own
+    # text and a recipient's number, and rules never classify them.
+    cmd = [adb, "shell", "content", "query", "--uri", "content://sms/inbox",
            "--projection", "address:body:date"]
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
@@ -330,7 +460,7 @@ class RuleMatcher:
 
 class SenderDirectory:
     def __init__(self, db_path):
-        self.conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        self.conn = sqlite3.connect(readonly_uri(db_path), uri=True)
         self._cache = {}
 
     def lookup(self, sender):
@@ -368,13 +498,32 @@ def redact(text, limit=110):
     return masked[:limit] + ("…" if len(masked) > limit else "")
 
 
-def normalized_sender(sender):
-    raw = sender.strip().upper()
-    stripped = normalize_candidates(raw)[0]
-    digits = sum(c.isdigit() for c in stripped)
-    if digits >= 7 and digits >= len(stripped) - 3:
+PHONE_SEPARATORS_LOOSE = re.compile(r"[\s().-]")
+
+
+def personal_sender(sender):
+    """``<phone-number>`` or ``<email>`` when the sender is a person, else None.
+
+    Separators are stripped first, so ``+1 (555) 123-4567`` counts as a phone
+    number. Numeric business senders (long codes, aggregators) look the same
+    and are treated as people too: redaction errs on the side of hiding.
+    """
+    raw = sender.strip()
+    if "@" in raw:
+        return "<email>"
+    compact = PHONE_SEPARATORS_LOOSE.sub("", raw)
+    digits = sum(c.isdigit() for c in compact)
+    if digits >= 7 and digits >= len(compact) - 3:
         return "<phone-number>"
-    return stripped
+    return None
+
+
+def normalized_sender(sender):
+    personal = personal_sender(sender)
+    if personal:
+        return personal
+    raw = sender.strip().upper()
+    return normalize_candidates(raw)[0]
 
 
 def body_shape(body):
@@ -396,8 +545,20 @@ def main():
     )
     ap.add_argument("corpus", nargs="?", help="JSONL corpus file: one "
                     '{"sender":..., "body":...} object per line')
-    ap.add_argument("--from-device", action="store_true",
-                    help="pull the corpus from a connected device via adb")
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument("--from-device", action="store_true",
+                        help="pull the corpus from a connected device via adb")
+    source.add_argument("--db-dump", metavar="FILE",
+                        help="read received messages from a pulled mmssms.db "
+                             "instead (rooted devices, or when content query "
+                             "is refused)")
+    ap.add_argument("--write-corpus", metavar="FILE",
+                    help="save the loaded corpus as RAW, unredacted JSONL for "
+                         "offline replay (mode 0600; refuses to overwrite a "
+                         "file or to write inside the repository)")
+    ap.add_argument("--force", action="store_true",
+                    help="let --write-corpus overwrite an existing file or "
+                         "write inside the repository")
     ap.add_argument("--adb", default="adb", help="adb binary (default: adb on PATH)")
     ap.add_argument("--rules", default=DEFAULT_RULES,
                     help="path to default_rules.json")
@@ -416,17 +577,28 @@ def main():
                     help="print examples without masking digits (NEVER use on "
                          "output that leaves your machine)")
     args = ap.parse_args()
+    if args.corpus and (args.from_device or args.db_dump):
+        ap.error("give either a corpus file, --from-device or --db-dump, "
+                 "not more than one")
 
     if args.from_device:
         messages = load_corpus_from_device(args.adb)
+    elif args.db_dump:
+        messages = load_corpus_from_db(args.db_dump)
     elif args.corpus:
         messages = load_corpus_jsonl(args.corpus)
     else:
-        ap.error("provide a corpus file or --from-device")
+        ap.error("provide a corpus file, --from-device or --db-dump")
 
     if not messages:
         print("no messages parsed from the corpus", file=sys.stderr)
         return 2
+
+    if args.write_corpus:
+        write_corpus_jsonl(messages, args.write_corpus, args.force)
+        print(f"wrote {args.write_corpus} ({len(messages)} messages, raw and "
+              "unredacted - keep it private and delete it when done)",
+              file=sys.stderr)
 
     matcher = RuleMatcher(args.rules)
     directory = SenderDirectory(args.sender_db)
