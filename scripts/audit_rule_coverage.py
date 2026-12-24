@@ -39,18 +39,19 @@ sender-specific rules that displace them. Disable it with
 
 Input is a JSONL file (one ``{"sender": ..., "body": ...}`` object per line),
 ``--from-device`` (pulls the corpus from a connected Android device via
-``adb shell content query --uri content://sms``), or ``--db-dump`` (reads a
-pulled ``mmssms.db``, useful when the provider refuses ``content query`` or
-when the device is rooted). ``--db-dump`` reads received messages only (the
-``sms`` table's inbox rows): your sent messages, drafts and outbox are never
-loaded, because rules only classify incoming text. ``--write-corpus`` saves
+``adb shell content query --uri content://sms/inbox``), or ``--db-dump``
+(reads a pulled ``mmssms.db``, useful when the provider refuses
+``content query`` or when the device is rooted). Both read received messages
+only: your sent messages, drafts and outbox are never loaded, because rules
+only classify incoming text. ``--write-corpus`` saves
 whatever was loaded as JSONL so it can be replayed without the device;
 ``analyze_corpus.py`` drafts rules from the same file.
 
 PRIVACY: printed output is redacted by default - digits in printed examples
 are masked as ``X`` and bodies are truncated. Nothing is written unless you
 pass ``--write-corpus``, and that file is the RAW, unredacted corpus: it is
-created readable by you only (mode 0600), never overwrites an existing file,
+created readable by you only (mode 0600 on macOS and Linux), never overwrites
+an existing file,
 and is refused inside this repository. Keep it in a private scratch folder
 and delete it when you are done.
 
@@ -203,6 +204,8 @@ def readonly_uri(path):
     off ``mode=ro`` and make SQLite open some other file read-write.
     ``immutable=1`` tells SQLite the file cannot change under it, so no
     ``-shm``/``-wal`` files are created next to a pulled copy.
+    It also ignores any ``-wal`` file beside the copy; AOSP keeps
+    ``mmssms.db`` out of WAL mode, so a single pulled file is complete.
     """
     return pathlib.Path(path).resolve().as_uri() + "?mode=ro&immutable=1"
 
@@ -254,20 +257,26 @@ def load_corpus_from_db(path):
 
 
 def inside_repo(path):
-    """True when ``path`` resolves into this repository checkout."""
+    """True when ``path`` resolves into this repository checkout.
+
+    ``os.path.realpath(os.path.abspath(...))`` rather than ``Path.resolve()``,
+    which leaves a missing relative path relative on Windows before Python
+    3.10 - exactly the case of a new file named from the repo root.
+    """
+    target = os.path.normcase(os.path.realpath(os.path.abspath(path)))
+    repo = os.path.normcase(os.path.realpath(REPO))
     try:
-        resolved = pathlib.Path(path).resolve()
-        resolved.relative_to(pathlib.Path(REPO).resolve())
-        return True
-    except ValueError:
+        return os.path.commonpath([target, repo]) == repo
+    except ValueError:  # different drives on Windows
         return False
 
 
 def open_private_output(path, force=False):
     """Open ``path`` for writing personal data, or exit with a message.
 
-    The file is created with mode 0600 (owner only). An existing file or a
-    symlink is never overwritten unless ``force`` is set, and a path inside
+    The file is created with mode 0600 (owner only; on Windows the folder's
+    permissions apply instead). An existing file is never overwritten unless
+    ``force`` is set, a symlink is never followed, and a path inside
     this repository is refused unless ``force`` is set, so a raw corpus or
     report cannot end up one ``git add`` away from a public fork.
     """
@@ -286,6 +295,9 @@ def open_private_output(path, force=False):
     except OSError as e:
         print(f"error: cannot write {path}: {e.strerror}", file=sys.stderr)
         sys.exit(2)
+    if hasattr(os, "fchmod"):
+        # O_TRUNC on an existing file keeps its old mode; tighten it.
+        os.fchmod(fd, 0o600)
     return os.fdopen(fd, "w", encoding="utf-8")
 
 
@@ -316,7 +328,9 @@ def find_adb(adb="adb"):
 
 def load_corpus_from_device(adb="adb"):
     adb = find_adb(adb)
-    cmd = [adb, "shell", "content", "query", "--uri", "content://sms",
+    # The inbox only: sent messages, drafts and the outbox hold the user's own
+    # text and a recipient's number, and rules never classify them.
+    cmd = [adb, "shell", "content", "query", "--uri", "content://sms/inbox",
            "--projection", "address:body:date"]
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",

@@ -32,7 +32,7 @@ keep every file in a private folder **outside this repository**, and delete it
 when you are done:
 
 ```bash
-umask 077 && mkdir -p ~/sms-scratch
+mkdir -p -m 700 ~/sms-scratch
 # either: through adb, no root needed
 python3 scripts/audit_rule_coverage.py --from-device --write-corpus ~/sms-scratch/corpus.jsonl
 # or: from a pulled database (rooted device)
@@ -43,18 +43,20 @@ python3 scripts/analyze_corpus.py ~/sms-scratch/corpus.jsonl --out ~/sms-scratch
 rm -r ~/sms-scratch   # when you are done
 ```
 
-`--db-dump` reads received messages only, never your sent messages or drafts.
+Both ways read received messages only, never your sent messages or drafts.
 `--write-corpus` saves the same JSONL both scripts accept, so the phone is needed
 once. That file is your raw messages, unredacted: the scripts create it readable
-by you only and refuse to write it inside the repository.
+by you only (on Windows, the folder's permissions decide who can read it) and
+refuse to write it inside the repository.
 
 `analyze_corpus.py` is the other half of the audit. It replays the rules, then
-lists senders ranked by how many of their messages no specific rule catches,
+lists senders ranked by message count with how many no specific rule catches,
 digit-masked templates for those messages, a candidate `body_pattern` per
 template that repeats (with how many messages it really matches, and how many
 others it would also catch), and OTP keyword/code-length counts. Its candidates
 are drafts: a literal template with widened digit runs says nothing about
-near-misses. Phone-number senders get no templates, but names, emails and URLs
+near-misses. Phone-number and email senders get no templates (numeric business
+senders look the same, so they are skipped too), but names, emails and URLs
 inside business messages are not masked, so read the report before pasting any
 of it.
 
@@ -260,7 +262,7 @@ Pull the `-wal` file too, because recent changes (such as a fresh *Sort messages
 again*) can still be in it:
 
 ```bash
-umask 077 && mkdir -p ~/sms-scratch
+mkdir -p -m 700 ~/sms-scratch
 for f in clearsms.db clearsms.db-wal; do
   adb exec-out su -c "cat /data/data/app.clearsms/databases/$f" > ~/sms-scratch/$f
 done

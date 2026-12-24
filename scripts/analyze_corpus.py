@@ -21,14 +21,17 @@ runs widened to the lengths seen, so it says nothing about near-misses. Read
 the "other matches" column, then check the pattern by hand before copying it
 into a rule (see ``docs/adding-rules.md`` sections 5 and 6).
 
-Privacy: output is redacted by default. Senders that are phone numbers are
-shown as ``<phone-number>`` and never get templates, because those are people
-rather than services, and every digit in a template is masked. Names, email
+Privacy: output is redacted by default. Senders that are phone numbers or
+email addresses are shown as ``<phone-number>`` / ``<email>`` and never get
+templates, because those are people rather than services, and every digit in
+a template is masked. Numeric business senders look like phone numbers and are
+skipped too. Names, email
 addresses and URLs inside a business message are NOT masked: read the report
 before pasting it anywhere. ``--no-redact`` shows raw senders, drafts from
 personal numbers too and adds one raw example per template; never use it on
-output that leaves your machine. ``--out`` is created readable by you only,
-never overwrites an existing file and is refused inside this repository.
+output that leaves your machine. ``--out`` is created readable by you only
+(mode 0600 on macOS and Linux), never overwrites an existing file and is
+refused inside this repository.
 
 Usage (keep every file in a private scratch folder outside the repository):
 
@@ -62,7 +65,10 @@ DIGIT_RUN = re.compile(r"\d+")
 # "82,500.00" and "1,29,730.55" are one token and share a template.
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 WHITESPACE = re.compile(r"\s+")
-DIGIT_TOKEN = "{d}"
+# Stands in for a number inside a template. A NUL never occurs in SMS text,
+# so a literal "{d}" in a message cannot be mistaken for it.
+DIGIT_TOKEN = "\x00"
+PHONE_SEPARATORS = re.compile(r"[\s().-]")
 
 # Lengths a one-time code realistically has; shorter or longer runs near an
 # OTP keyword are times, amounts or phone numbers.
@@ -84,13 +90,33 @@ ALPHANUMERIC_ID = re.compile(r"^[A-Za-z0-9 ._&-]{2,11}$", re.ASCII)
 MAX_PATTERN_LENGTH = 512
 
 
-def is_phone_sender(sender):
-    return audit.normalized_sender(sender) == "<phone-number>"
+def personal_sender(sender):
+    """``<phone-number>`` or ``<email>`` when the sender is a person, else None.
+
+    Separators are stripped first, so ``+1 (555) 123-4567`` counts as a phone
+    number. Numeric business senders (long codes, aggregators) look the same
+    and are treated as people too: redaction errs on the side of hiding.
+    """
+    raw = sender.strip()
+    if "@" in raw:
+        return "<email>"
+    compact = PHONE_SEPARATORS.sub("", raw)
+    digits = sum(c.isdigit() for c in compact)
+    if digits >= 7 and digits >= len(compact) - 3:
+        return "<phone-number>"
+    return None
+
+
+def shown_sender(sender, redact):
+    if not redact:
+        return sender.strip()
+    return personal_sender(sender) or audit.normalized_sender(sender)
 
 
 def sender_kind(sender):
-    if is_phone_sender(sender):
-        return "phone number"
+    personal = personal_sender(sender)
+    if personal:
+        return "email address" if personal == "<email>" else "phone number"
     raw = sender.strip()
     if DLT_HEADER.match(raw.upper()):
         return "DLT header (India)"
@@ -141,7 +167,7 @@ def number_regex(lo, hi, separated):
 def candidate_pattern(tmpl, spans):
     """Turn a template into a bounded regex.
 
-    Literal text is escaped, each ``{d}`` becomes a bounded digit class for
+    Literal text is escaped, each masked number becomes a bounded digit class for
     the lengths seen at that position (``\\d{4,6}``, or ``\\d[\\d,.]{3,9}`` for
     amounts with separators), and every space becomes ``\\s+`` so line breaks
     and double spaces still match. Nothing is unbounded except the
@@ -159,14 +185,9 @@ def candidate_pattern(tmpl, spans):
     return "".join(parts)
 
 
-def classify(messages, matcher, directory):
-    """Rule id (or None) and sender-directory hit for every message."""
-    out = []
-    for msg in messages:
-        rid = matcher.match(msg["sender"], msg["body"])
-        known = None if rid else directory.lookup(msg["sender"])
-        out.append((msg, rid, known))
-    return out
+def classify(messages, matcher):
+    """The matching rule id (or None) for every message."""
+    return [(msg, matcher.match(msg["sender"], msg["body"])) for msg in messages]
 
 
 def needs_rule(rid):
@@ -197,13 +218,24 @@ def otp_report(messages):
 
 
 def md_cell(text):
-    """Make text safe inside a Markdown table cell and inline code span."""
+    """Make display text safe inside a Markdown table cell.
+
+    Only for senders and examples, never for a pattern: a pattern is printed
+    in a fenced block, byte for byte, so what you copy is what was tested.
+    """
     return text.replace("|", "\\|").replace("`", "'").replace("\n", " ")
 
 
-def build_report(messages, matcher, directory, top, min_hits, redact):
+def fenced(text):
+    """A fenced code block that holds ``text`` exactly, backticks included."""
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}\n{text}\n{fence}"
+
+
+def build_report(messages, matcher, top, min_hits, redact):
     lines = []
-    classified = classify(messages, matcher, directory)
+    classified = classify(messages, matcher)
     total = len(messages)
 
     lines.append("# SMS corpus report\n")
@@ -214,12 +246,11 @@ def build_report(messages, matcher, directory, top, min_hits, redact):
         lines.append("> **UNREDACTED (--no-redact): raw senders and message text. "
                      "Do not share this file.**\n")
 
-    shown_sender = (lambda s: s.strip()) if not redact else audit.normalized_sender
     senders = collections.Counter()
     open_by_sender = collections.Counter()
     kinds = {}
-    for msg, rid, _known in classified:
-        key = shown_sender(msg["sender"])
+    for msg, rid in classified:
+        key = shown_sender(msg["sender"], redact)
         senders[key] += 1
         kinds.setdefault(key, sender_kind(msg["sender"]))
         if needs_rule(rid):
@@ -227,8 +258,8 @@ def build_report(messages, matcher, directory, top, min_hits, redact):
     lines.append(f"{total} messages, {len(senders)} senders.\n")
 
     lines.append("\n## Senders\n")
-    lines.append("`no specific rule` counts messages that no rule caught, or that "
-                 "only a `generic-*` safety-net rule caught.\n")
+    lines.append("Ranked by message count. `no specific rule` counts messages that "
+                 "no rule caught, or that only a `generic-*` safety-net rule caught.\n")
     lines.append("| messages | no specific rule | sender | kind |")
     lines.append("| ---: | ---: | --- | --- |")
     for sender, count in senders.most_common(top):
@@ -238,22 +269,22 @@ def build_report(messages, matcher, directory, top, min_hits, redact):
         lines.append(f"\n_({len(senders) - top} more senders not shown.)_\n")
 
     groups = collections.defaultdict(list)
-    for msg, rid, _known in classified:
+    for msg, rid in classified:
         if not needs_rule(rid):
             continue
-        if redact and is_phone_sender(msg["sender"]):
+        if redact and personal_sender(msg["sender"]):
             continue
-        groups[(shown_sender(msg["sender"]), template(msg["body"]))].append(msg["body"])
+        groups[(shown_sender(msg["sender"], redact), template(msg["body"]))].append(msg["body"])
 
     lines.append("\n## Recurring templates without a specific rule\n")
-    lines.append("One row per sender and digit-masked template, most frequent first. "
+    lines.append("One entry per sender and digit-masked template, most frequent first. "
                  "`own` is how many of the template's messages the pattern matches, "
                  "`other` how many other messages in the corpus it would also match. "
-                 "The pattern is printed as a JSON string, ready for `body_pattern`."
+                 "Each pattern is a JSON string in a code block, ready to paste as "
+                 "`body_pattern`."
                  + ("" if not redact else
-                    " Senders that are phone numbers are left out.") + "\n")
-    lines.append("| messages | own | other | sender | candidate `body_pattern` |")
-    lines.append("| ---: | ---: | ---: | --- | --- |")
+                    " Phone-number and email senders are left out, and so are "
+                    "numeric business senders, which look the same.") + "\n")
     ranked = sorted(groups.items(), key=lambda kv: -len(kv[1]))
     drafted = 0
     for (sender, tmpl), bodies in ranked:
@@ -261,22 +292,23 @@ def build_report(messages, matcher, directory, top, min_hits, redact):
             break
         if len(bodies) < min_hits or len(tmpl) < 12:
             continue
+        drafted += 1
+        lines.append(f"\n### {drafted}. {md_cell(sender)}: {len(bodies)} messages\n")
         pattern = candidate_pattern(tmpl, number_spans(bodies))
         if len(pattern) > MAX_PATTERN_LENGTH:
-            lines.append(f"| {len(bodies)} | | | {md_cell(sender)} | _pattern longer "
-                         f"than {MAX_PATTERN_LENGTH} characters; anchor on a shorter "
-                         "distinctive phrase instead_ |")
-            drafted += 1
+            lines.append(f"_The drafted pattern is longer than {MAX_PATTERN_LENGTH} "
+                         "characters. Anchor a rule on a shorter distinctive phrase "
+                         "instead._")
             continue
         rx = re.compile(pattern)
         own = sum(1 for b in bodies if rx.search(b[: audit.MAX_EVAL_BODY_LENGTH]))
         other = sum(1 for m in messages
                     if rx.search(m["body"][: audit.MAX_EVAL_BODY_LENGTH])) - own
-        drafted += 1
-        lines.append(f"| {len(bodies)} | {own} | {other} | {md_cell(sender)} | "
-                     f"`{md_cell(json.dumps(pattern, ensure_ascii=False))}` |")
+        lines.append(f"own {own}, other {other}\n")
+        lines.append(fenced(json.dumps(pattern, ensure_ascii=False)))
         if not redact:
-            lines.append(f"| | | | e.g. | `{md_cell(bodies[0])}` |")
+            lines.append("\nExample (raw):\n")
+            lines.append(fenced(bodies[0]))
     lines.append(f"\n{drafted} templates with at least {min_hits} messages.\n")
 
     lines.append("\n## OTP keywords\n")
@@ -308,8 +340,6 @@ def main():
                          "(default 2)")
     ap.add_argument("--rules", default=audit.DEFAULT_RULES,
                     help="path to default_rules.json")
-    ap.add_argument("--sender-db", default=audit.DEFAULT_SENDER_DB,
-                    help="path to sender_ids.db")
     ap.add_argument("--out", help="write the Markdown report to this path "
                                   "(mode 0600; refuses to overwrite a file or "
                                   "to write inside the repository)")
@@ -332,9 +362,7 @@ def main():
         return 2
 
     matcher = audit.RuleMatcher(args.rules)
-    directory = audit.SenderDirectory(args.sender_db)
-    report = build_report(messages, matcher, directory, args.top,
-                          args.min_hits, args.redact)
+    report = build_report(messages, matcher, args.top, args.min_hits, args.redact)
     if args.out:
         with audit.open_private_output(args.out, args.force) as f:
             f.write(report + "\n")
