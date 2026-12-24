@@ -292,7 +292,11 @@ class MessageCategorizer(
      * "Always sort as..." creates - says WHERE the sender's messages go,
      * not what they contain. It sets no sub-category and extracts nothing.
      */
-    private fun isCategoryOnly(rule: RuleDefinition): Boolean = SenderRule.isSenderOnly(rule) && rule.action.subCategory == null
+    private fun isCategoryOnly(rule: RuleDefinition): Boolean =
+        SenderRule.isSenderOnly(rule) &&
+            rule.action.subCategory == null &&
+            rule.match.guardsNone.isEmpty() &&
+            rule.action.notification == null
 
     /**
      * The user's category with the message's own details from the bundled
@@ -301,10 +305,10 @@ class MessageCategorizer(
      * debits never reached Finance.
      *
      * The user's choice stays in charge: only details of a bundled rule
-     * that itself files the message IMPORTANT are borrowed, never an OTP,
-     * scam, offer or general tag. Nothing is borrowed for a user category of
-     * OTP, or when the body carries an anchored OTP (so the category can
-     * never turn into OTP). Under PROMOTIONAL or SPAM only money details are
+     * that names a sender and itself files the message IMPORTANT are
+     * borrowed, never an OTP, scam, offer or general tag. Nothing is
+     * borrowed for a user category of OTP, and no TRANSACTION when the body
+     * carries an anchored OTP (so the category can never turn into OTP). Under PROMOTIONAL or SPAM only money details are
      * borrowed, and they lift the message to IMPORTANT: a financial message
      * never stays in a junk category.
      */
@@ -316,10 +320,16 @@ class MessageCategorizer(
         anchor: LocalDate,
     ): CategorizationResult {
         if (userResult.category == Category.OTP) return userResult
-        if (otpParser.parseAnchored(evalBody) != null) return userResult
-        val detail = ruleEngine.evaluate(builtinRules, sender, evalBody, anchor) ?: return userResult
+        // Only the sender's OWN rules: a rule that names no sender (a generic
+        // debit or recharge shape) would otherwise act on a person's number
+        // the user filed as Personal.
+        val senderRules = builtinRules.filter { it.match.senderPattern != null }
+        val detail = ruleEngine.evaluate(senderRules, sender, evalBody, anchor) ?: return userResult
         val sub = detail.subCategory ?: return userResult
         if (detail.category != Category.IMPORTANT || sub !in BORROWABLE_SUBCATEGORIES) return userResult
+        // A borrowed TRANSACTION beside an anchored OTP would let the OTP
+        // invariant turn the user's category into OTP.
+        if (sub == SubCategory.TRANSACTION && otpParser.parseAnchored(evalBody) != null) return userResult
         val junk = userResult.category == Category.PROMOTIONAL || userResult.category == Category.SPAM
         if (junk && sub !in MONEY_SUBCATEGORIES) return userResult
         return userResult.copy(

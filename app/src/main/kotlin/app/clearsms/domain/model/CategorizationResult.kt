@@ -14,7 +14,9 @@ data class CategorizationResult(
     val matchedRuleId: String? = null,
     /**
      * The bundled rule that supplied the sub-category and extracts when a
-     * sender-only user rule ([matchedRuleId]) only chose the category.
+     * sender-only user rule ([matchedRuleId]) picked the category, or had a
+     * money message lifted out of Promotional or Spam (see
+     * MessageCategorizer.withContentDetails).
      */
     val detailRuleId: String? = null,
 )

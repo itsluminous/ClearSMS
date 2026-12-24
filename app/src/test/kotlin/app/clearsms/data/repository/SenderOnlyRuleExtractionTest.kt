@@ -118,7 +118,7 @@ class SenderOnlyRuleExtractionTest {
                     .rawSmsId,
             ).isEqualTo(before.id)
             rules.addUserRule(SenderRule.definition("TM-BOBSMS-S", "important", id = "user_bob"))
-            assertThat(repository.recategorizeSenderCore(SenderRule.senderCore("TM-BOBSMS-S"))).isAtLeast(0)
+            assertThat(repository.recategorizeSenderCore(SenderRule.senderCore("TM-BOBSMS-S"))).isEqualTo(1)
             val after = db.messageDao().getById(before.id)!!
             assertThat(after.category).isEqualTo(Category.IMPORTANT)
             assertThat(after.subCategory).isEqualTo(SubCategory.TRANSACTION)
@@ -160,7 +160,7 @@ class SenderOnlyRuleExtractionTest {
         }
 
     @Test
-    fun `a sender with no bundled rule keeps its category and the parser still records the debit`() =
+    fun `a sender with no rule of its own keeps its category and the parser still records the debit`() =
         runBlocking {
             rules.addUserRule(SenderRule.definition("VM-DEMOBK", "important", id = "user_demo"))
             val entity =
@@ -169,7 +169,10 @@ class SenderOnlyRuleExtractionTest {
                     "Rs.2,500.00 debited from A/c XX1234 on 12-07-26 to VPA shop@upi. Avl Bal Rs.10,000.00",
                     1_000L,
                 )
+            // Generic rules that name no sender are not borrowed, so no
+            // sub-category comes from a rule. The parser still reads the debit.
             assertThat(entity.category).isEqualTo(Category.IMPORTANT)
+            assertThat(entity.subCategory).isNull()
             assertThat(
                 db
                     .transactionDao()
@@ -177,6 +180,63 @@ class SenderOnlyRuleExtractionTest {
                     .single()
                     .amount,
             ).isEqualTo(2500.0)
+        }
+
+    @Test
+    fun `always personal on a phone number borrows nothing from generic rules`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("+919812345678", "personal", id = "user_friend"))
+            val entity = repository.insertIncoming("+919812345678", "Recharge of Rs 299 is successful, thanks!", 1_000L)
+            assertThat(entity.category).isEqualTo(Category.PERSONAL)
+            assertThat(entity.subCategory).isNull()
+            assertThat(db.reminderDao().getAll()).isEmpty()
+        }
+
+    @Test
+    fun `a bank debit that carries an anchored otp stays in the user's category`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("VM-ICICIB", "important", id = "user_icici"))
+            val entity =
+                repository.insertIncoming(
+                    "VM-ICICIB",
+                    "Refund of Rs 500.00 from DEMOSHOP has been credited to your ICICI Bank Credit Card XX1234. " +
+                        "OTP is 482910 to view details.",
+                    1_000L,
+                )
+            assertThat(entity.category).isEqualTo(Category.IMPORTANT)
+        }
+
+    @Test
+    fun `always spam still lifts a bank balance alert, and always promotional keeps a delivery`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("VM-HDFCBK", "spam", id = "user_hdfc"))
+            val balance =
+                repository.insertIncoming("VM-HDFCBK", "Avl bal in A/c XX1234 is INR 5,000.00 as on 12-07-26.", 1_000L)
+            assertThat(balance.category).isEqualTo(Category.IMPORTANT)
+            assertThat(balance.subCategory).isEqualTo(SubCategory.BANK_ALERT)
+
+            rules.addUserRule(SenderRule.definition("VM-SFXDEL", "promotional", id = "user_sfx"))
+            val delivery =
+                repository.insertIncoming("VM-SFXDEL", "Your order has been delivered by Shadowfax. Rate us!", 2_000L)
+            assertThat(delivery.category).isEqualTo(Category.PROMOTIONAL)
+            assertThat(delivery.subCategory).isNull()
+        }
+
+    @Test
+    fun `a sender rule with a guard is applied as written`() =
+        runBlocking {
+            rules.addUserRule(
+                RuleDefinition(
+                    id = "user_guarded",
+                    name = "BOB guarded",
+                    priority = 1000,
+                    match = RuleMatch(senderPattern = "(?i)BOBSMS", guardsNone = listOf("otp_mention")),
+                    action = RuleAction(category = "personal"),
+                ),
+            )
+            val entity = repository.insertIncoming("TM-BOBSMS-S", bobUpiDebit, 1_000L)
+            assertThat(entity.category).isEqualTo(Category.PERSONAL)
+            assertThat(entity.subCategory).isNull()
         }
 
     @Test
@@ -194,7 +254,7 @@ class SenderOnlyRuleExtractionTest {
         }
 
     @Test
-    fun `always personal keeps a pin message personal`() =
+    fun `always personal keeps a pin message personal, not otp`() =
         runBlocking {
             rules.addUserRule(SenderRule.definition("+919812345678", "personal", id = "user_friend"))
             val entity = repository.insertIncoming("+919812345678", "the gate pin is 1234, see you at 7", 1_000L)
