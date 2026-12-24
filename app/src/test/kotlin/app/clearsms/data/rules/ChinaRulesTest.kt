@@ -350,6 +350,19 @@ class ChinaRulesTest {
         assertThat(categorize("1069000018", "【某应用】验证码：482913. 请勿泄露").extracted["otp_code"]).isEqualTo("482913")
     }
 
+    @Test
+    fun `a posted amount label, a later reversal or an advert never make a wrong transaction`() {
+        assertThat(categorize("95588", "您尾号1234信用卡12月3日消费入账金额人民币128.00元").extracted["type"]).isEqualTo("debit")
+        for ((sender, body) in listOf(
+            "95588" to "您尾号1234卡12月3日消费人民币128.00元已撤销。",
+            "1069000019" to "【某商场】会员日消费￥100返￥20券，退订回T",
+            "1069000020" to "【某兼职】在家日收入￥300起，名额有限，退订回T",
+            "1069000021" to "【某支付】你向某人转账成功，对方已到账100.00元",
+        )) {
+            assertThat(categorize(sender, body).extracted).doesNotContainKey("type")
+        }
+    }
+
     // ---- Parcels, carriers, travel, civic ----
 
     @Test
