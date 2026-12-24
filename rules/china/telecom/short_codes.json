@@ -25,6 +25,7 @@
       "priority": 420,
       "match": {
         "sender_pattern": "^(?:10010|10086|10000|10099|10015|10016)$",
+        "body_pattern": "[\\u4e00-\\u9fff]",
         "regions": [
           "CN"
         ]

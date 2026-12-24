@@ -4,7 +4,7 @@
     {
       "id": "cn-fin-06",
       "name": "CN buy-now-pay-later repayment",
-      "priority": 494,
+      "priority": 456,
       "match": {
         "body_pattern": "(?:花呗|借呗|白条|金条|月付|分期乐)[^。\\n]{0,30}(?:还款|应还|账单|逾期|扣款)",
         "regions": [
@@ -75,6 +75,15 @@
       "priority": 396,
       "match": {
         "body_pattern": "(?:贷款|分期|授信|征信)[^。\\n]{0,30}(?:逾期|还款|审批|额度|记录)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接",
+          "退订",
+          "拒收",
+          "回复T",
+          "领取"
+        ],
         "regions": [
           "CN"
         ]

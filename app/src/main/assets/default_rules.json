@@ -10631,12 +10631,7 @@
       "name": "CN credit-card bill / repayment (currency then amount)",
       "priority": 480,
       "match": {
-        "body_pattern": "(?:账单|应还|最低还款|到期还款日)[^。\\n]{0,40}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
-        "body_must_not_contain": [
-          "退订",
-          "拒收",
-          "回复R"
-        ],
+        "body_pattern": "(?:账单|应还|到期还款日)[^0-9。\\n，,低]{0,8}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
         "regions": [
           "CN"
         ]
@@ -10656,12 +10651,7 @@
       "name": "CN credit-card bill (amount then yuan)",
       "priority": 479,
       "match": {
-        "body_pattern": "(?:账单|应还|最低还款|到期还款日)[^。\\n]{0,40}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
-        "body_must_not_contain": [
-          "退订",
-          "拒收",
-          "回复R"
-        ],
+        "body_pattern": "(?:账单|应还|到期还款日)[^0-9。\\n，,低]{0,8}(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
         "regions": [
           "CN"
         ]
@@ -10677,53 +10667,28 @@
       "created_at": "2026-12-04T00:00:00Z"
     },
     {
-      "id": "cn-pay-01",
-      "name": "CN wallet payment (currency then amount)",
-      "priority": 470,
-      "match": {
-        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}(?:付款|支付成功|扣款)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
-        "regions": [
-          "CN"
-        ]
-      },
-      "action": {
-        "category": "important",
-        "sub_category": "transaction",
-        "extract": {
-          "amount": "$1",
-          "type": "debit"
-        }
-      },
-      "contributed_by": "H1DDENADM1N",
-      "created_at": "2026-12-04T00:00:00Z"
-    },
-    {
-      "id": "cn-pay-01b",
-      "name": "CN wallet payment (amount then yuan)",
-      "priority": 469,
-      "match": {
-        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}(?:付款|支付成功|扣款)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
-        "regions": [
-          "CN"
-        ]
-      },
-      "action": {
-        "category": "important",
-        "sub_category": "transaction",
-        "extract": {
-          "amount": "$1",
-          "type": "debit"
-        }
-      },
-      "contributed_by": "H1DDENADM1N",
-      "created_at": "2026-12-04T00:00:00Z"
-    },
-    {
       "id": "cn-pay-02",
       "name": "CN wallet receipt or refund (currency then amount)",
-      "priority": 468,
+      "priority": 470,
       "match": {
-        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}(?:收款|到账|退款)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}?(?:收款|到账|退款)[^。\\n]{0,20}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
+        ],
         "regions": [
           "CN"
         ]
@@ -10742,9 +10707,26 @@
     {
       "id": "cn-pay-02b",
       "name": "CN wallet receipt or refund (amount then yuan)",
-      "priority": 467,
+      "priority": 469,
       "match": {
-        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}(?:收款|到账|退款)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}?(?:收款|到账|退款)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
+        ],
         "regions": [
           "CN"
         ]
@@ -10761,15 +10743,27 @@
       "created_at": "2026-12-04T00:00:00Z"
     },
     {
-      "id": "cn-bank-txn-01",
-      "name": "CN bank card debit (currency then amount)",
-      "priority": 466,
+      "id": "cn-pay-01",
+      "name": "CN wallet payment (currency then amount)",
+      "priority": 468,
       "match": {
-        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:消费|支出|扣款|支付|转出|取现)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}?(?:付款|支付成功|成功支付|扣款)[^。\\n]{0,20}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10779,8 +10773,7 @@
         "category": "important",
         "sub_category": "transaction",
         "extract": {
-          "account_last4": "$1",
-          "amount": "$2",
+          "amount": "$1",
           "type": "debit"
         }
       },
@@ -10788,15 +10781,27 @@
       "created_at": "2026-12-04T00:00:00Z"
     },
     {
-      "id": "cn-bank-txn-01b",
-      "name": "CN bank card debit (amount then yuan)",
-      "priority": 465,
+      "id": "cn-pay-01b",
+      "name": "CN wallet payment (amount then yuan)",
+      "priority": 467,
       "match": {
-        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:消费|支出|扣款|支付|转出|取现)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_pattern": "(?:微信支付|支付宝|云闪付|数字人民币)[^。\\n]{0,20}?(?:付款|支付成功|成功支付|扣款)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10806,8 +10811,7 @@
         "category": "important",
         "sub_category": "transaction",
         "extract": {
-          "account_last4": "$1",
-          "amount": "$2",
+          "amount": "$1",
           "type": "debit"
         }
       },
@@ -10817,13 +10821,25 @@
     {
       "id": "cn-bank-txn-04",
       "name": "CN bank card credit (currency then amount)",
-      "priority": 464,
+      "priority": 466,
       "match": {
-        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:入账|收入|转入|退款)[^。\\n]{0,20}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(?:\\d{4,6}[*＊]{2,8})?(\\d{3,4})(?![\\d年月日*＊])[^。\\n]{0,40}?(?:入账|收入|转入|退款|存入|汇入)[^。\\n]{0,20}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10844,13 +10860,25 @@
     {
       "id": "cn-bank-txn-04b",
       "name": "CN bank card credit (amount then yuan)",
-      "priority": 463,
+      "priority": 465,
       "match": {
-        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(\\d{3,4})[^。\\n]{0,40}(?:入账|收入|转入|退款)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(?:\\d{4,6}[*＊]{2,8})?(\\d{3,4})(?![\\d年月日*＊])[^。\\n]{0,40}?(?:入账|收入|转入|退款|存入|汇入)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10869,15 +10897,27 @@
       "created_at": "2026-12-04T00:00:00Z"
     },
     {
-      "id": "cn-bank-txn-02",
-      "name": "CN bank debit (verb then amount then card)",
-      "priority": 462,
+      "id": "cn-bank-txn-01",
+      "name": "CN bank card debit (currency then amount)",
+      "priority": 464,
       "match": {
-        "body_pattern": "(?:消费|支出|扣款|转出|取现)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)[^。\\n]{0,25}(?:尾号|卡号|账户)(\\d{3,4})",
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(?:\\d{4,6}[*＊]{2,8})?(\\d{3,4})(?![\\d年月日*＊])[^。\\n]{0,40}?(?:消费(?!退款)|支出|扣款|支付(?!宝)|转出|取现)[^。\\n]{0,20}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10887,8 +10927,47 @@
         "category": "important",
         "sub_category": "transaction",
         "extract": {
-          "amount": "$1",
-          "account_last4": "$2",
+          "account_last4": "$1",
+          "amount": "$2",
+          "type": "debit"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-01b",
+      "name": "CN bank card debit (amount then yuan)",
+      "priority": 463,
+      "match": {
+        "body_pattern": "(?:尾号|卡号|账户|账号)[^0-9\\n]{0,4}(?:\\d{4,6}[*＊]{2,8})?(\\d{3,4})(?![\\d年月日*＊])[^。\\n]{0,40}?(?:消费(?!退款)|支出|扣款|支付(?!宝)|转出|取现)[^。\\n]{0,20}?(?<![\\d.,])([\\d,]+(?:\\.\\d{1,2})?)\\s*元",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
+        ],
+        "regions": [
+          "CN"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
           "type": "debit"
         }
       },
@@ -10898,13 +10977,25 @@
     {
       "id": "cn-bank-txn-05",
       "name": "CN bank credit (verb then amount then card)",
-      "priority": 461,
+      "priority": 462,
       "match": {
-        "body_pattern": "(?:转入|入账|退款)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)[^。\\n]{0,25}(?:尾号|卡号|账户)(\\d{3,4})",
+        "body_pattern": "(?:入账|收入|转入|退款|存入|汇入)[^。\\n]{0,25}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)[^。\\n]{0,25}?(?:尾号|卡号|账户)(\\d{3,4})(?![\\d年月日])",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10923,15 +11014,27 @@
       "created_at": "2026-12-04T00:00:00Z"
     },
     {
-      "id": "cn-bank-txn-03",
-      "name": "CN bank debit with no card number",
-      "priority": 460,
+      "id": "cn-bank-txn-02",
+      "name": "CN bank debit (verb then amount then card)",
+      "priority": 461,
       "match": {
-        "body_pattern": "(?:应扣|实扣|扣款|支出)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_pattern": "(?:消费(?!退款)|支出|扣款|支付(?!宝)|转出|取现)[^。\\n]{0,25}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)[^。\\n]{0,25}?(?:尾号|卡号|账户)(\\d{3,4})(?![\\d年月日])",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10942,6 +11045,7 @@
         "sub_category": "transaction",
         "extract": {
           "amount": "$1",
+          "account_last4": "$2",
           "type": "debit"
         }
       },
@@ -10951,13 +11055,25 @@
     {
       "id": "cn-bank-txn-06",
       "name": "CN bank credit with no card number",
-      "priority": 459,
+      "priority": 460,
       "match": {
-        "body_pattern": "(?:入账|转入)[^。\\n]{0,25}(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_pattern": "(?:入账|转入|存入|汇入)[^。\\n]{0,25}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
         "body_must_not_contain": [
           "账单",
           "应还",
-          "最低还款"
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
         ],
         "regions": [
           "CN"
@@ -10969,6 +11085,44 @@
         "extract": {
           "amount": "$1",
           "type": "credit"
+        }
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-bank-txn-03",
+      "name": "CN bank debit with no card number",
+      "priority": 459,
+      "match": {
+        "body_pattern": "(?:实扣|扣款|支出)[^。\\n]{0,25}?(?:人民币|RMB|¥|￥)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_must_not_contain": [
+          "账单",
+          "应还",
+          "最低还款",
+          "失败",
+          "未成功",
+          "不成功",
+          "将于",
+          "将在",
+          "请于",
+          "退订",
+          "拒收",
+          "可领",
+          "红包",
+          "http",
+          "点击"
+        ],
+        "regions": [
+          "CN"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "debit"
         }
       },
       "contributed_by": "H1DDENADM1N",
@@ -11026,6 +11180,11 @@
       "priority": 444,
       "match": {
         "body_pattern": "(?:锁卡|境外交易锁|安全锁|交易锁|已锁定|开启锁|关闭锁)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11070,6 +11229,11 @@
       "priority": 440,
       "match": {
         "body_pattern": "(?:开卡成功|激活成功|设备卡|绑卡成功|人脸识别|指纹认证)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11104,6 +11268,11 @@
       "priority": 436,
       "match": {
         "body_pattern": "(?:理财|净值|申购|赎回|开放期|封闭期|万份收益|七日年化)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11121,6 +11290,7 @@
       "priority": 200,
       "match": {
         "sender_pattern": "^(?:95555|95588|95533|95599|95566|95559|95568|95558|95561|95595|95508|95511|95528|95577|95580)$",
+        "body_pattern": "[\\u4e00-\\u9fff]",
         "regions": [
           "CN"
         ]
@@ -11138,6 +11308,7 @@
       "priority": 410,
       "match": {
         "sender_pattern": "^(?:95338|95353|95311|95543|11183)$",
+        "body_pattern": "[\\u4e00-\\u9fff]",
         "regions": [
           "CN"
         ]
@@ -11206,6 +11377,11 @@
       "priority": 440,
       "match": {
         "body_pattern": "(?:包裹|快递|商品|物品)[^。\\n]{0,30}(?:滞留|超时|未取|逾期|退回|无人领取)|(?:代收点|驿站|快递柜)[^。\\n]{0,20}(?:未取|超时)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11288,7 +11464,7 @@
     {
       "id": "cn-fin-06",
       "name": "CN buy-now-pay-later repayment",
-      "priority": 494,
+      "priority": 456,
       "match": {
         "body_pattern": "(?:花呗|借呗|白条|金条|月付|分期乐)[^。\\n]{0,30}(?:还款|应还|账单|逾期|扣款)",
         "regions": [
@@ -11359,6 +11535,15 @@
       "priority": 396,
       "match": {
         "body_pattern": "(?:贷款|分期|授信|征信)[^。\\n]{0,30}(?:逾期|还款|审批|额度|记录)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接",
+          "退订",
+          "拒收",
+          "回复T",
+          "领取"
+        ],
         "regions": [
           "CN"
         ]
@@ -11390,9 +11575,9 @@
     {
       "id": "cn-gov-01",
       "name": "Public welfare / emergency warning",
-      "priority": 311,
+      "priority": 325,
       "match": {
-        "body_pattern": "(?:公益短信|应急预警|气象台|预警信号|防汛|抗旱|地震|暴雨|台风|寒潮|高温预警|森林火险)",
+        "body_pattern": "(?:公益短信|应急预警|应急管理|气象台|预警信号|防汛|抗旱|森林火险|(?:暴雨|台风|寒潮|高温|大风|暴雪|地震)[^。\\n]{0,6}(?:预警|警报|速报))",
         "regions": [
           "CN"
         ]
@@ -11416,7 +11601,11 @@
         "body_must_not_contain": [
           "http",
           "点击",
-          "链接"
+          "链接",
+          "请将资金",
+          "请立即转账",
+          "立即转账",
+          "请您配合"
         ],
         "regions": [
           "CN"
@@ -11452,6 +11641,11 @@
       "priority": 308,
       "match": {
         "body_pattern": "(?:社保|医保|公积金|税务|个税|电子社保卡|养老保险|失业保险|工伤保险)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11469,6 +11663,11 @@
       "priority": 307,
       "match": {
         "body_pattern": "(?:交管|交警|违章|驾驶证|行驶证|车辆年检|机动车检验)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11503,6 +11702,11 @@
       "priority": 300,
       "match": {
         "body_pattern": "(?:账户|余额|积分|额度|会员)[^。\\n]{0,40}(?:已到账|已发放|已发送|已入账|已发放至|请查收|查收)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11553,7 +11757,7 @@
       "name": "China OTP (keyword then code)",
       "priority": 500,
       "match": {
-        "body_pattern": "(?:验证码|校验码|动态码|动态密码|短信密码|短信验证码|手机交易码|交易码|登录码|授权码|确认码|安全码|验证代码)[^0-9\\n]{0,12}(\\d{4,8})(?![\\d年月日元])",
+        "body_pattern": "(?:验证码|校验码|动态码|动态密码|短信密码|短信验证码|手机交易码|交易码|登录码|授权码|确认码|安全码|验证代码)[^0-9\\n，。,.；;！!？?电]{0,12}(\\d{4,8})(?![\\d年月日元])",
         "regions": [
           "CN"
         ]
@@ -11574,7 +11778,7 @@
       "name": "China OTP (code then keyword)",
       "priority": 499,
       "match": {
-        "body_pattern": "(?<!\\d)(\\d{4,8})[^0-9\\n，。,.：:；;！!？?]{0,6}(?:验证码|校验码|动态码|手机交易码|交易码|登录码|授权码|确认码|安全码)",
+        "body_pattern": "(?<![\\d号*＊])(\\d{4,8})[^0-9\\n，。,.：:；;！!？?]{0,6}(?:验证码|校验码|动态码|手机交易码|交易码|登录码|授权码|确认码|安全码)",
         "regions": [
           "CN"
         ]
@@ -11718,8 +11922,8 @@
       "created_at": "2026-12-04T00:00:00Z"
     },
     {
-      "id": "cn-spam-02",
-      "name": "CN unsolicited marketing footer only",
+      "id": "cn-promo-06",
+      "name": "CN opt-out footer only",
       "priority": 180,
       "match": {
         "body_pattern": "(?:退订|拒收|回复R)",
@@ -11774,6 +11978,11 @@
       "priority": 424,
       "match": {
         "body_pattern": "(?:积分)[^。\\n]{0,20}(?:到期|失效|清零)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -11788,9 +11997,9 @@
     {
       "id": "cn-telco-topup-01",
       "name": "CN carrier recharge success",
-      "priority": 422,
+      "priority": 432,
       "match": {
-        "body_pattern": "(?:充值成功|缴费成功|话费充值|已到账)",
+        "body_pattern": "(?:充值成功|成功充值|缴费成功|话费充值|已到账)",
         "body_must_not_contain": [
           "额度",
           "借款",
@@ -11833,6 +12042,7 @@
       "priority": 420,
       "match": {
         "sender_pattern": "^(?:10010|10086|10000|10099|10015|10016)$",
+        "body_pattern": "[\\u4e00-\\u9fff]",
         "regions": [
           "CN"
         ]
@@ -11901,6 +12111,11 @@
       "priority": 384,
       "match": {
         "body_pattern": "(?:ETC|通行费|高速)[^。\\n]{0,20}(?:扣费|扣款|通行|账单)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -12088,6 +12303,7 @@
       "priority": 413,
       "match": {
         "sender_pattern": "^95598$",
+        "body_pattern": "[\\u4e00-\\u9fff]",
         "regions": [
           "CN"
         ]

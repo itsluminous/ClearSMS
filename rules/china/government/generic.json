@@ -4,9 +4,9 @@
     {
       "id": "cn-gov-01",
       "name": "Public welfare / emergency warning",
-      "priority": 311,
+      "priority": 325,
       "match": {
-        "body_pattern": "(?:公益短信|应急预警|气象台|预警信号|防汛|抗旱|地震|暴雨|台风|寒潮|高温预警|森林火险)",
+        "body_pattern": "(?:公益短信|应急预警|应急管理|气象台|预警信号|防汛|抗旱|森林火险|(?:暴雨|台风|寒潮|高温|大风|暴雪|地震)[^。\\n]{0,6}(?:预警|警报|速报))",
         "regions": [
           "CN"
         ]
@@ -30,7 +30,11 @@
         "body_must_not_contain": [
           "http",
           "点击",
-          "链接"
+          "链接",
+          "请将资金",
+          "请立即转账",
+          "立即转账",
+          "请您配合"
         ],
         "regions": [
           "CN"
@@ -66,6 +70,11 @@
       "priority": 308,
       "match": {
         "body_pattern": "(?:社保|医保|公积金|税务|个税|电子社保卡|养老保险|失业保险|工伤保险)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]
@@ -83,6 +92,11 @@
       "priority": 307,
       "match": {
         "body_pattern": "(?:交管|交警|违章|驾驶证|行驶证|车辆年检|机动车检验)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]

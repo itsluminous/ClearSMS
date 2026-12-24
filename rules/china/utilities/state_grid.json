@@ -7,6 +7,7 @@
       "priority": 413,
       "match": {
         "sender_pattern": "^95598$",
+        "body_pattern": "[\\u4e00-\\u9fff]",
         "regions": [
           "CN"
         ]

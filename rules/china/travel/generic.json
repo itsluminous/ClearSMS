@@ -58,6 +58,11 @@
       "priority": 384,
       "match": {
         "body_pattern": "(?:ETC|通行费|高速)[^。\\n]{0,20}(?:扣费|扣款|通行|账单)",
+        "body_must_not_contain": [
+          "http",
+          "点击",
+          "链接"
+        ],
         "regions": [
           "CN"
         ]

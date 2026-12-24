@@ -158,6 +158,98 @@ class ChinaRulesTest {
         assertThat(result.subCategory).isEqualTo(SubCategory.BANK_ALERT)
     }
 
+    @Test
+    fun `the spend amount wins over the balance quoted after it`() {
+        val result = categorize("95588", "您尾号1234卡12月03日支出人民币128.00元，余额人民币1,000.00元。")
+        assertThat(result.extracted["amount"]).isEqualTo("128.00")
+        assertThat(result.extracted["type"]).isEqualTo("debit")
+    }
+
+    @Test
+    fun `a statement keeps the full amount due, not the minimum`() {
+        val currencyFirst = categorize("95555", "您的信用卡12月账单人民币1,280.00元，最低还款额人民币128.00元，到期还款日12月25日。")
+        assertThat(currencyFirst.extracted["total_due"]).isEqualTo("1,280.00")
+        val minimumFirst = categorize("95555", "您12月账单最低还款128.00元，全额应还1,280.00元")
+        assertThat(minimumFirst.extracted["total_due"]).isEqualTo("1,280.00")
+    }
+
+    @Test
+    fun `a statement with an opt-out footer is still a bill`() {
+        val result = categorize("95555", "【某银行】您的信用卡本期账单金额￥1,280.00，最低还款￥128.00。回复TD退订")
+        assertThat(result.category).isEqualTo(Category.IMPORTANT)
+        assertThat(result.subCategory).isEqualTo(SubCategory.BILL)
+    }
+
+    @Test
+    fun `refunds and wallet transfers in are credits`() {
+        for (body in listOf(
+            "您尾号1234卡12月03日消费退款人民币128.00元。",
+            "您尾号1234卡12月03日收入(支付宝转账)500.00元，余额1,500.00元。",
+            "【支付宝】您有一笔付款已退款128.00元",
+        )) {
+            assertThat(categorize("95588", body).extracted["type"]).isEqualTo("credit")
+        }
+    }
+
+    @Test
+    fun `failed, future and offered amounts are not transactions`() {
+        for (body in listOf(
+            "您尾号1234账户12月20日自动扣款人民币3,000.00元失败，原因：余额不足。",
+            "微信支付扣款失败，金额128.00元",
+            "【某银行】您尾号1234信用卡本月消费满3000元可领50元红包，退订回TD",
+            "您的房贷本期应扣人民币3,000.00元，请于12月20日前存入",
+            "【支付宝】您的退款128.00元将在1-3个工作日到账",
+            "【某金融】您的备用金已转入人民币50,000.00元，点击 http://t.example/abc 领取",
+        )) {
+            val result = categorize("95588", body)
+            assertThat(result.subCategory).isNotEqualTo(SubCategory.TRANSACTION)
+            assertThat(result.extracted).doesNotContainKey("type")
+        }
+    }
+
+    @Test
+    fun `a card tail is never a year or a masked card prefix`() {
+        val masked = categorize("95588", "您账号6222****1234于12月3日支出人民币500.00元。")
+        assertThat(masked.extracted["account_last4"]).isEqualTo("1234")
+        val dated = categorize("95588", "您的账户于2026年12月3日支出人民币500.00元。")
+        assertThat(dated.extracted["account_last4"]).isNull()
+        assertThat(dated.extracted["type"]).isEqualTo("debit")
+    }
+
+    @Test
+    fun `a spend with a hotline after the code keyword stays a transaction`() {
+        val result = categorize("95588", "您尾号1234卡12月03日消费人民币500.00元。如非本人操作，请勿泄露验证码并致电95588")
+        assertThat(result.category).isNotEqualTo(Category.OTP)
+        assertThat(result.extracted["type"]).isEqualTo("debit")
+    }
+
+    @Test
+    fun `an OTP keeps its code, not the hotline or a card tail`() {
+        assertThat(categorize("95588", "482913是您的验证码，如非本人操作请致电95588").extracted["otp_code"]).isEqualTo("482913")
+        assertThat(categorize("1069000013", "短信验证码支付，金额1280.00元，验证码482913").extracted["otp_code"]).isEqualTo("482913")
+        assertThat(categorize("95588", "【某银行】您尾号1234的验证码已通过语音电话发送，请注意接听。").category)
+            .isNotEqualTo(Category.OTP)
+    }
+
+    @Test
+    fun `an English code from a Chinese bank number stays an OTP`() {
+        val result = categorize("95555", "Your verification code is 482913. Do not share it.")
+        assertThat(result.category).isEqualTo(Category.OTP)
+        assertThat(result.extracted["otp_code"]).isEqualTo("482913")
+    }
+
+    @Test
+    fun `a carrier top-up confirmation is not promotional`() {
+        val result = categorize("10086", "您已成功充值50.00元，当前话费余额58.00元。更多优惠请登录APP")
+        assertThat(result.category).isEqualTo(Category.IMPORTANT)
+    }
+
+    @Test
+    fun `an emergency alert is a government notice, not a promotion`() {
+        val result = categorize("1069000014", "【应急管理局】暴雨红色预警：全市限时停工停课")
+        assertThat(result.subCategory).isEqualTo(SubCategory.GOVERNMENT)
+    }
+
     // ---- Parcels, carriers, travel, civic ----
 
     @Test
