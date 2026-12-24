@@ -124,7 +124,7 @@ class MessageNotifier
             selected: Set<NotificationAction> = DEFAULT_SELECTED,
             channelId: String = Channels.MESSAGES,
             /**
-             * Leave the message text out (the app is locked and the user
+             * Leave the message text out (the app lock is on and the user
              * asked for this): the sender stays, the text reads "New
              * message", and Share - whose system sheet would preview the
              * text - opens the conversation behind the lock instead.

@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Test
@@ -34,9 +35,10 @@ class AppLockTest {
     private val settings = FakeSettingsRepository()
     private var now = 5_000_000L
     private var deviceLock = UnlockDecision.PROMPT
+    private var screenOn = true
     private val scope = CoroutineScope(UnconfinedTestDispatcher())
 
-    private fun lock(): AppLock = AppLock(context, settings, scope, AppLockSession { now }, { deviceLock })
+    private fun lock(): AppLock = AppLock(context, settings, scope, AppLockSession { now }, { deviceLock }, { screenOn })
 
     private fun enabledLock(delay: AppRelockDelay = AppRelockDelay.ONE_MINUTE): AppLock {
         settings.appLockEnabled.value = true
@@ -187,7 +189,7 @@ class AppLockTest {
     }
 
     @Test
-    fun `notification text is hidden only while locked and only when asked for`() =
+    fun `notification text is hidden whenever the lock is on and the user asked`() =
         runBlocking {
             val appLock = enabledLock()
             // Locked, but the user did not ask: text shows as before.
@@ -196,9 +198,12 @@ class AppLockTest {
             settings.hideNotificationText.value = true
             assertThat(appLock.hideMessageText()).isTrue()
 
+            // Review round 2, R2-F1: also while the app is open and
+            // unlocked. A notification keeps the text it was posted with,
+            // so one posted now would still show it once the app locks.
             appLock.onAppVisible()
             appLock.unlock()
-            assertThat(appLock.hideMessageText()).isFalse()
+            assertThat(appLock.hideMessageText()).isTrue()
 
             appLock.onAppHidden()
             now += 61_000L
@@ -215,16 +220,14 @@ class AppLockTest {
         }
 
     @Test
-    fun `notification text is hidden as soon as the app leaves the screen`() =
+    fun `notification text is hidden during the relock delay too`() =
         runBlocking {
-            // Review round 1, F4: a notification keeps the text it was posted
-            // with, so text posted during the relock delay would still show
-            // after the app locked.
+            // Review round 1, F4: text posted during the relock delay would
+            // still show after the app locked.
             settings.hideNotificationText.value = true
             val appLock = enabledLock(AppRelockDelay.FIFTEEN_MINUTES)
             appLock.onAppVisible()
             appLock.unlock()
-            assertThat(appLock.hideMessageText()).isFalse()
             appLock.onAppHidden()
             now += 1_000L
             assertThat(appLock.isLockedNow()).isFalse()
@@ -285,9 +288,34 @@ class AppLockTest {
         appLock.onAppVisible()
         appLock.unlock()
         val before = appLock.appearance.value
+        // Review round 2, R2-F2: the appearance must already be bumped when
+        // the status changes, since the activity reads both at that moment.
+        var seenAppearance = -1
+        val watcher =
+            scope.launch {
+                appLock.status.collect { if (it == AppLockStatus.LOCKED) seenAppearance = appLock.appearance.value }
+            }
+        appLock.onScreenOff()
+        watcher.cancel()
+        assertThat(appLock.status.value).isEqualTo(AppLockStatus.LOCKED)
+        assertThat(seenAppearance).isGreaterThan(before)
+    }
+
+    @Test
+    fun `a screen-off as the screen goes dark does not open the unlock sheet`() {
+        val appLock = enabledLock(AppRelockDelay.SCREEN_OFF)
+        appLock.onAppVisible()
+        appLock.unlock()
+        val before = appLock.appearance.value
+        screenOn = false
         appLock.onScreenOff()
         assertThat(appLock.status.value).isEqualTo(AppLockStatus.LOCKED)
-        assertThat(appLock.appearance.value).isGreaterThan(before)
+        assertThat(appLock.appearance.value).isEqualTo(before)
+        // The return after the screen comes back opens it.
+        screenOn = true
+        appLock.onAppHidden()
+        appLock.onAppVisible()
+        assertThat(appLock.claimAutoPrompt(appLock.appearance.value)).isTrue()
     }
 
     @Test

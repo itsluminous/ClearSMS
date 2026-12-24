@@ -149,7 +149,9 @@ class OtpNotifier
                     // broken even when its actions work).
                     .setContentIntent(conversationIntent(message))
                     .setAutoCancel(true)
-            for (action in NotificationActionPlanner.forOtp(selected)) {
+            // With the message text hidden, Delete is left to the app: the
+            // code shows, but not the message being deleted.
+            for (action in NotificationActionPlanner.forOtp(selected).filterNot { hideBody && it == NotificationAction.DELETE }) {
                 when (action) {
                     NotificationAction.COPY_OTP -> {
                         builder.addAction(

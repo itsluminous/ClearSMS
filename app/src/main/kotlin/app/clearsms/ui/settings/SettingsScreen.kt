@@ -97,6 +97,7 @@ import app.clearsms.domain.model.SwipeDeadZone
 import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.displayName
+import app.clearsms.ui.applock.LocalAppLockHandoff
 import app.clearsms.ui.applock.LocalAppLockPaused
 import app.clearsms.ui.common.BackupFrequency
 import app.clearsms.ui.common.HighlightTiming
@@ -546,8 +547,12 @@ private fun SettingsRowsHost(
     // First-time DAILY/WEEKLY selection with no directory yet: the ViewModel
     // parks the requested frequency and this launches the picker for it.
     val pendingBackupFrequency by viewModel.pendingBackupFrequency.collectAsStateWithLifecycle()
+    val lockHandoff = LocalAppLockHandoff.current
     LaunchedEffect(pendingBackupFrequency) {
-        if (pendingBackupFrequency != null) backupDirectoryLauncher.launch(null)
+        if (pendingBackupFrequency != null) {
+            lockHandoff.beforePicker()
+            backupDirectoryLauncher.launch(null)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -676,11 +681,27 @@ private fun SettingsRowsHost(
             state = state,
             viewModel = viewModel,
             openDialog = { dialog = it },
-            onBackupNow = { backupLauncher.launch(BackupFileNames.manualMessages(System.currentTimeMillis())) },
-            onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain")) },
-            onBackupSettings = { settingsBackupLauncher.launch(BackupFileNames.manualSettings(System.currentTimeMillis())) },
-            onRestoreSettings = { settingsRestoreLauncher.launch(arrayOf("application/json", "text/plain")) },
-            onPickBackupLocation = { backupDirectoryLauncher.launch(null) },
+            // The file pickers are the app's own hand-off (#192).
+            onBackupNow = {
+                lockHandoff.beforePicker()
+                backupLauncher.launch(BackupFileNames.manualMessages(System.currentTimeMillis()))
+            },
+            onRestore = {
+                lockHandoff.beforePicker()
+                restoreLauncher.launch(arrayOf("application/json", "text/plain"))
+            },
+            onBackupSettings = {
+                lockHandoff.beforePicker()
+                settingsBackupLauncher.launch(BackupFileNames.manualSettings(System.currentTimeMillis()))
+            },
+            onRestoreSettings = {
+                lockHandoff.beforePicker()
+                settingsRestoreLauncher.launch(arrayOf("application/json", "text/plain"))
+            },
+            onPickBackupLocation = {
+                lockHandoff.beforePicker()
+                backupDirectoryLauncher.launch(null)
+            },
             onManageRules = navigation.onManageRules,
             onArchived = navigation.onArchived,
             onRecycleBin = navigation.onRecycleBin,

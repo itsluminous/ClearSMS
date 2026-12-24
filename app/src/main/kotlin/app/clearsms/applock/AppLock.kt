@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
@@ -66,11 +67,11 @@ data class AppLockConfig(
  * reports the screen turning off; the unlock UI reports a successful unlock.
  *
  * Also answers [NotificationTextPrivacy] for the notifiers: with "Hide
- * message text in notifications" on, a notification posted while the app
- * is not on the screen unlocked shows the sender only. That starts the
- * moment the app leaves the screen, not when the relock delay runs out: a
- * notification keeps the text it was posted with, so one posted during
- * the delay would otherwise still show its text once the app has locked.
+ * message text in notifications" on (and the lock on, not paused), every
+ * notification shows the sender only, even one posted while the app is
+ * open. A notification keeps the text it was posted with, so one posted
+ * with its text while the app was open would still show it after the app
+ * locked.
  *
  * The app can have more than one MainActivity (a share from another app
  * opens one in that app's task), so the away clock starts only when the
@@ -87,6 +88,7 @@ class AppLock
         scope: CoroutineScope,
         private val session: AppLockSession,
         private val deviceLock: () -> UnlockDecision,
+        private val interactive: () -> Boolean = { true },
     ) : NotificationTextPrivacy {
         @Inject
         constructor(
@@ -101,6 +103,7 @@ class AppLock
             {
                 BalanceUnlock.decide(BiometricManager.from(context).canAuthenticate(BalanceUnlock.AUTHENTICATORS))
             },
+            { context.getSystemService(PowerManager::class.java)?.isInteractive ?: true },
         )
 
         private val statusFlow = MutableStateFlow(AppLockStatus.LOADING)
@@ -253,8 +256,7 @@ class AppLock
         override suspend fun hideMessageText(): Boolean {
             if (!settings.hideNotificationText.first()) return false
             if (!settings.appLockEnabled.first()) return false
-            if (deviceLock() == UnlockDecision.NO_DEVICE_LOCK) return false
-            return visibleCount == 0 || session.isLocked(settings.appRelockDelay.first())
+            return deviceLock() != UnlockDecision.NO_DEVICE_LOCK
         }
 
         /**
@@ -266,10 +268,14 @@ class AppLock
         internal fun onScreenOff() {
             val wasOpen = statusFlow.value.open
             session.onScreenOff()
+            val config = configFlow.value
+            val locksNow = config != null && config.enabled && deviceSecure && session.isLocked(config.relockDelay)
+            // The appearance is bumped BEFORE the status changes: the
+            // activity reads both when the status changes. Only with the
+            // screen on - a broadcast that arrives as the screen goes dark
+            // must not open the unlock sheet; the next onStart does.
+            if (wasOpen && locksNow && visibleCount > 0 && interactive()) appearanceFlow.value += 1
             refresh()
-            if (wasOpen && statusFlow.value == AppLockStatus.LOCKED && visibleCount > 0) {
-                appearanceFlow.value += 1
-            }
         }
 
         private fun refresh() {

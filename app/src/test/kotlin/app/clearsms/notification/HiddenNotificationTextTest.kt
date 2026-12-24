@@ -139,6 +139,19 @@ class HiddenNotificationTextTest {
     }
 
     @Test
+    fun `an OTP keeps Copy and drops Delete while the text is hidden`() {
+        // Review round 2, R2-F7.
+        val otpMessage = message.copy(body = "Synthetic OTP 482913", category = Category.OTP)
+        val withDelete = MessageNotifier.DEFAULT_SELECTED + NotificationAction.DELETE + NotificationAction.COPY_OTP
+        val hidden = otpNotifier.build(otpMessage, "482913", OtpDisplaySize.DEFAULT, withDelete, hideBody = true)
+        val titles = hidden.actions.orEmpty().map { it.title.toString() }
+        assertThat(titles).doesNotContain(context.getString(R.string.action_delete))
+        assertThat(titles).contains(context.getString(R.string.action_copy))
+        val shown = otpNotifier.build(otpMessage, "482913", OtpDisplaySize.DEFAULT, withDelete)
+        assertThat(shown.actions.orEmpty().map { it.title.toString() }).contains(context.getString(R.string.action_delete))
+    }
+
+    @Test
     fun `a bill reminder shows only its title while the text is hidden`() {
         val reminders = ReminderNotifier(context, NotificationSectionGate(FakeSettingsRepository()))
         val hidden = reminders.build(1L, "Synthetic Bank", "4242", 1234.0, hideDetails = true)

@@ -50,7 +50,7 @@ class IncomingMessageRouter
         private val mutedSenderGate: MutedSenderGate,
         @ApplicationScope private val applicationScope: CoroutineScope,
         /**
-         * While message text is hidden (the app is locked and the user asked
+         * While message text is hidden (the app lock is on and the user asked
          * for it), the parsed transaction notification - amounts, balances -
          * is skipped and the plain notification, which hides its text,
          * speaks instead. "Never hide" by default.

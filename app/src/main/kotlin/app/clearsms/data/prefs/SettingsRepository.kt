@@ -269,8 +269,9 @@ interface SettingsRepository {
     suspend fun setAppRelockDelay(value: AppRelockDelay)
 
     /**
-     * While the app is locked, message notifications show the sender and
-     * "New message" instead of the text. Opt-in (default OFF) so OTP and
+     * With the app lock on, message notifications show the sender and
+     * "New message" instead of the text, even while the app is open (a
+     * notification keeps its text after the app locks). Opt-in (default OFF) so OTP and
      * inline-reply habits do not change for people who only want the app
      * itself locked; OTP notifications keep their code either way.
      */

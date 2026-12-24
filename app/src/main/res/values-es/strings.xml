@@ -417,7 +417,7 @@
     </plurals>
     <string name="settings_app_relock_screen_off">Cuando se apague la pantalla</string>
     <string name="settings_hide_notification_text">Ocultar el texto de los mensajes en las notificaciones</string>
-    <string name="settings_hide_notification_text_summary">Mientras la app está bloqueada, las notificaciones muestran quién escribió, no qué escribió. Los códigos OTP se siguen mostrando.</string>
+    <string name="settings_hide_notification_text_summary">Las notificaciones muestran quién escribió, no qué escribió. Los códigos OTP se siguen mostrando.</string>
     <string name="app_lock_no_lock_text">Para bloquear la app hace falta un bloqueo de pantalla (PIN, patrón o contraseña). Configure uno primero en los ajustes del sistema.</string>
     <string name="app_lock_unavailable_text">La autenticación del dispositivo no está disponible por ahora. Clear SMS sigue bloqueada: inténtelo de nuevo en un momento.</string>
     <string name="app_lock_title">Clear SMS está bloqueada</string>

@@ -42,6 +42,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -186,6 +188,10 @@ private fun AppLockScreen(model: AppLockGateModel) {
         }
     }
 
+    // Keyboard users land on Unlock, the one control on the screen.
+    val unlockFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { unlockFocus.requestFocus() } }
+
     val appearance by model.appearance
     LaunchedEffect(appearance) {
         if (model.claimAutoPrompt(appearance)) requestUnlock()
@@ -244,7 +250,7 @@ private fun AppLockScreen(model: AppLockGateModel) {
                 )
             }
             Spacer(Modifier.height(24.dp))
-            Button(onClick = requestUnlock) {
+            Button(onClick = requestUnlock, modifier = Modifier.focusRequester(unlockFocus)) {
                 Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.app_lock_unlock))

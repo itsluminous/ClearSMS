@@ -56,6 +56,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.clearsms.R
 import app.clearsms.data.rules.RuleEngine
+import app.clearsms.ui.applock.LocalAppLockHandoff
 import app.clearsms.ui.components.EmptyState
 import app.clearsms.ui.components.SwipeDismissSnackbarHost
 import app.clearsms.ui.components.TooltipIconButton
@@ -99,11 +100,13 @@ fun RulesScreen(
             }
         }
 
+    val lockHandoff = LocalAppLockHandoff.current
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is RulesEvent.ExportReady -> {
                     pendingExport = event.json
+                    lockHandoff.beforePicker()
                     exportLauncher.launch("clearsms-rules.json")
                 }
 
@@ -139,7 +142,10 @@ fun RulesScreen(
                 actions = {
                     TooltipIconButton(
                         label = stringResource(R.string.rules_import),
-                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
+                        onClick = {
+                            lockHandoff.beforePicker()
+                            importLauncher.launch(arrayOf("application/json", "text/plain"))
+                        },
                         icon = Icons.Outlined.FileDownload,
                     )
                     TooltipIconButton(

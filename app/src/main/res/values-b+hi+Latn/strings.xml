@@ -421,7 +421,7 @@
     </plurals>
     <string name="settings_app_relock_screen_off">Jab screen band ho</string>
     <string name="settings_hide_notification_text">Notifications me message ka text chhupayein</string>
-    <string name="settings_hide_notification_text_summary">Jab tak app locked hai, notifications batate hain kisne likha, kya likha nahi. OTP code phir bhi dikhte hain.</string>
+    <string name="settings_hide_notification_text_summary">Notifications batate hain kisne likha, kya likha nahi. OTP code phir bhi dikhte hain.</string>
     <string name="app_lock_no_lock_text">App lock karne ke liye device screen lock (PIN, pattern ya password) chahiye. Pehle system settings me ek set karein.</string>
     <string name="app_lock_unavailable_text">Device authentication abhi available nahi hai. Clear SMS locked rahega - thodi der me phir se try karein.</string>
     <string name="app_lock_title">Clear SMS locked hai</string>
