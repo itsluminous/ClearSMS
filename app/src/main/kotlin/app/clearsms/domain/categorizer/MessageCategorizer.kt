@@ -11,12 +11,14 @@ import app.clearsms.domain.parser.OtpParser
 import app.clearsms.domain.parser.ReminderParser
 import app.clearsms.domain.parser.ScamDetector
 import app.clearsms.domain.parser.TransactionParser
+import app.clearsms.domain.rules.SenderRule
 import java.time.LocalDate
 
 /**
  * Assigns a category to an incoming message using the priority chain:
  *
- * 1. user-defined rules,
+ * 1. user-defined rules (a sender-only user rule picks the category, and the
+ *    bundled rules still supply the sub-category and extracts),
  * 2. bundled (builtin) rules,
  * 3. sender ID directory,
  * 4. content-based regex fallback (OTP / transaction / reminder / scam),
@@ -74,7 +76,11 @@ class MessageCategorizer(
         builtinRules: List<RuleDefinition>,
         anchor: LocalDate,
     ): CategorizationResult {
-        ruleEngine.evaluate(userRules, sender, evalBody, anchor)?.let { return it }
+        ruleEngine.evaluate(userRules, sender, evalBody, anchor)?.let { userResult ->
+            val userRule = userRules.firstOrNull { it.id == userResult.matchedRuleId }
+            if (userRule == null || !isCategoryOnly(userRule)) return userResult
+            return withContentDetails(userResult, sender, evalBody, builtinRules, anchor)
+        }
         ruleEngine.evaluate(builtinRules, sender, evalBody, anchor)?.let { return it }
 
         senderIdLookup.lookup(sender)?.let { info ->
@@ -282,6 +288,36 @@ class MessageCategorizer(
     }
 
     /** Sub-category refinement for directory-matched senders. */
+
+    /**
+     * A user rule that only names a sender and a category - the shape
+     * "Always sort as..." creates - says WHERE the sender's messages go,
+     * not what they contain. It sets no sub-category and extracts nothing.
+     */
+    private fun isCategoryOnly(rule: RuleDefinition): Boolean = SenderRule.isSenderOnly(rule) && rule.action.subCategory == null
+
+    /**
+     * The user's category with the message's own details: the sub-category
+     * and extracts of the bundled rule that matches the body, or, when none
+     * does, the content sub-category the sender directory path also uses.
+     * Without this, "Always sort as" on a bank sender switched off every
+     * bundled transaction rule for it, so its debits never reached Finance.
+     */
+    private fun withContentDetails(
+        userResult: CategorizationResult,
+        sender: String,
+        evalBody: String,
+        builtinRules: List<RuleDefinition>,
+        anchor: LocalDate,
+    ): CategorizationResult {
+        val detail = ruleEngine.evaluate(builtinRules, sender, evalBody, anchor)
+        return userResult.copy(
+            subCategory = detail?.subCategory ?: contentSubCategory(sender, evalBody, anchor),
+            extracted = detail?.extracted.orEmpty(),
+            typed = detail?.typed.orEmpty(),
+        )
+    }
+
     private fun contentSubCategory(
         sender: String,
         body: String,
