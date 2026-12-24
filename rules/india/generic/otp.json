@@ -85,6 +85,23 @@
       },
       "contributed_by": "clearsms",
       "created_at": "2026-07-27T00:00:00Z"
+    },
+    {
+      "id": "generic-otp-06",
+      "name": "Generic OTP Extraction (keyword, colon, code)",
+      "priority": 47,
+      "match": {
+        "body_pattern": "(?i)OTP[\\s\\S]{0,35}?:\\s*(\\d{4,8})"
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "clearsms",
+      "created_at": "2026-12-24T00:00:00Z"
     }
   ]
 }
