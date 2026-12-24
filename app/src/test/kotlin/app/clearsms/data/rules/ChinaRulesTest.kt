@@ -357,9 +357,32 @@ class ChinaRulesTest {
             "95588" to "您尾号1234卡12月3日消费人民币128.00元已撤销。",
             "1069000019" to "【某商场】会员日消费￥100返￥20券，退订回T",
             "1069000020" to "【某兼职】在家日收入￥300起，名额有限，退订回T",
-            "1069000021" to "【某支付】你向某人转账成功，对方已到账100.00元",
+            "1069000021" to "【支付宝】你向某人转账成功，对方已到账100.00元",
         )) {
             assertThat(categorize(sender, body).extracted).doesNotContainKey("type")
+        }
+    }
+
+    @Test
+    fun `a reversal check never shortens the amount or reaches past its clause`() {
+        val later = categorize("95588", "您尾号1234卡12月3日消费人民币128.50元，商户某超市，如需退货请联系商户。")
+        assertThat(later.extracted["amount"]).isEqualTo("128.50")
+        assertThat(later.extracted["type"]).isEqualTo("debit")
+        val bracket = categorize("95588", "您尾号1234卡12月3日消费人民币0.50元（支付宝-退货运费险）")
+        assertThat(bracket.extracted["amount"]).isEqualTo("0.50")
+        val reversed = categorize("95588", "您尾号1234卡12月3日消费人民币12,800.00元，该笔交易已撤销。")
+        assertThat(reversed.extracted).doesNotContainKey("type")
+    }
+
+    @Test
+    fun `a posted salary credit from a bank number stays a credit`() {
+        for (body in listOf(
+            "您尾号1234卡12月3日工资入账金额人民币5,000.00元",
+            "您尾号1234卡12月3日工资入账金额人民币5,000.00元，回复TD退订",
+        )) {
+            val result = categorize("95588", body)
+            assertThat(result.category).isEqualTo(Category.IMPORTANT)
+            assertThat(result.extracted["type"]).isEqualTo("credit")
         }
     }
 
