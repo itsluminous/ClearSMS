@@ -49,7 +49,9 @@ python3 scripts/audit_rule_coverage.py --from-device
 ```
 
 The script reads your SMS through `adb` into memory only - it writes no copy of
-your messages anywhere. Expect it to take a minute or two on a large inbox.
+your messages anywhere unless you ask for one with `--write-corpus` (see
+[docs/adding-rules.md](adding-rules.md), section 1). Expect it to take a minute
+or two on a large inbox.
 
 **4. Read the report**
 

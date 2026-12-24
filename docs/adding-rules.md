@@ -26,21 +26,37 @@ URLs - read it before pasting it anywhere. Full instructions, including enabling
 USB debugging, are in the README under
 *Finding missing rules using your own messages*.
 
-If `content query` is refused by the ROM, pull the database instead (rooted
-device) and replay it offline:
+To work offline, save the messages once with `--write-corpus`. If `content query`
+is refused by the ROM, pull the database instead (rooted device). Either way,
+keep every file in a private folder **outside this repository**, and delete it
+when you are done:
 
 ```bash
-adb exec-out su -c 'cat /data/data/com.android.providers.telephony/databases/mmssms.db' > /tmp/mmssms.db
-python3 scripts/audit_rule_coverage.py --db-dump /tmp/mmssms.db --write-corpus /tmp/corpus.jsonl
-python3 scripts/analyze_corpus.py /tmp/corpus.jsonl --out /tmp/corpus_report.md
+umask 077 && mkdir -p ~/sms-scratch
+# either: through adb, no root needed
+python3 scripts/audit_rule_coverage.py --from-device --write-corpus ~/sms-scratch/corpus.jsonl
+# or: from a pulled database (rooted device)
+adb exec-out su -c 'cat /data/data/com.android.providers.telephony/databases/mmssms.db' > ~/sms-scratch/mmssms.db
+python3 scripts/audit_rule_coverage.py --db-dump ~/sms-scratch/mmssms.db --write-corpus ~/sms-scratch/corpus.jsonl
+
+python3 scripts/analyze_corpus.py ~/sms-scratch/corpus.jsonl --out ~/sms-scratch/corpus_report.md
+rm -r ~/sms-scratch   # when you are done
 ```
 
+`--db-dump` reads received messages only, never your sent messages or drafts.
 `--write-corpus` saves the same JSONL both scripts accept, so the phone is needed
-once. `analyze_corpus.py` is the other half of the audit: senders ranked with a
-type guess, digit-masked templates for recurring messages, a candidate
-`body_pattern` per template that repeats, and OTP keyword/code-length counts.
-Its candidates are drafts - a literal skeleton with widened digit runs says
-nothing about near-misses. Keep the dump and corpus outside the repo.
+once. That file is your raw messages, unredacted: the scripts create it readable
+by you only and refuse to write it inside the repository.
+
+`analyze_corpus.py` is the other half of the audit. It replays the rules, then
+lists senders ranked by how many of their messages no specific rule catches,
+digit-masked templates for those messages, a candidate `body_pattern` per
+template that repeats (with how many messages it really matches, and how many
+others it would also catch), and OTP keyword/code-length counts. Its candidates
+are drafts: a literal template with widened digit runs says nothing about
+near-misses. Phone-number senders get no templates, but names, emails and URLs
+inside business messages are not masked, so read the report before pasting any
+of it.
 
 **From a single message.** If you just have one SMS in front of you that landed in
 the wrong pill, that is enough to write a rule.
@@ -237,12 +253,19 @@ Three things surprise first-time importers:
    inbox. This is the usual reason a freshly imported pack "does nothing".
 
 To check what a pack did, compare before/after distributions on the inbox tabs, or
-pull the app database and read it locally (the app ships no `sqlite3` binary, so
-the device cannot query it for you):
+pull the app database and read it on your computer (rooted device). The app
+database holds every message plus your balances and accounts, so treat it like
+the corpus above: private folder outside the repository, deleted afterwards.
+Pull the `-wal` file too, because recent changes (such as a fresh *Sort messages
+again*) can still be in it:
 
 ```bash
-adb exec-out su -c 'cat /data/data/app.clearsms/databases/clearsms.db' > /tmp/clearsms.db
-sqlite3 /tmp/clearsms.db 'select category, sub_category, count(*) from messages group by 1, 2'
+umask 077 && mkdir -p ~/sms-scratch
+for f in clearsms.db clearsms.db-wal; do
+  adb exec-out su -c "cat /data/data/app.clearsms/databases/$f" > ~/sms-scratch/$f
+done
+sqlite3 ~/sms-scratch/clearsms.db 'select category, subCategory, count(*) from messages group by 1, 2'
+rm -r ~/sms-scratch   # when you are done
 ```
 
 No root is needed for import; root is only useful for pulling the corpus in
