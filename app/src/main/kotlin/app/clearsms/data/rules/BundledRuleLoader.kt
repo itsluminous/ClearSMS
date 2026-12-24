@@ -189,8 +189,7 @@ class BundledRuleLoader(
 
         // Only a rule arriving for the first time inherits: once it has a row,
         // its own enabled flag (which the user may have changed) is the one kept.
-        fun inheritsDisabled(id: String): Boolean =
-            id !in builtinIds && INHERITS_DISABLED_FROM[id]?.let { it in disabledBuiltins } == true
+        fun inheritsDisabled(id: String): Boolean = id !in builtinIds && INHERITS_DISABLED_FROM[id]?.let { it in disabledBuiltins } == true
         ruleDao.deleteBySource(RuleSources.BUILTIN)
         val rows =
             document.rules

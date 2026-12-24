@@ -60,7 +60,8 @@ class GenericOtp06Test {
 
     @Test
     fun `without generic-otp-06 that OTP loses its code`() {
-        val result = categorize("AX-UNKBNK-S", "Your OTP for login: 4821. Do not share.", bundledRules().filter { it.id != "generic-otp-06" })
+        val result =
+            categorize("AX-UNKBNK-S", "Your OTP for login: 4821. Do not share.", bundledRules().filter { it.id != "generic-otp-06" })
         assertThat(result.extracted["otp_code"]).isNull()
         assertThat(result.category).isNotEqualTo(Category.OTP)
     }

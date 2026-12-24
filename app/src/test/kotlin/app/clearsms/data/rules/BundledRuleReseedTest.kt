@@ -195,7 +195,14 @@ class BundledRuleReseedTest {
             db.ruleDao().deleteBySource(RuleSources.BUILTIN)
             loader.reseed(RuleDocument("1.0", listOf(bundled("vn-generic-otp-01"))))
             loader.reseed(RuleDocument("1.1", listOf(bundled("vn-generic-otp-01"), bundled("generic-otp-06"))))
-            assertThat(db.ruleDao().getAll().associateBy { it.id }.getValue("generic-otp-06").enabled).isTrue()
+            assertThat(
+                db
+                    .ruleDao()
+                    .getAll()
+                    .associateBy { it.id }
+                    .getValue("generic-otp-06")
+                    .enabled,
+            ).isTrue()
         }
 
     @Test
@@ -206,12 +213,20 @@ class BundledRuleReseedTest {
             val loader = BundledRuleLoader(context, db.ruleDao(), json, dataStore, uiStore)
             val parent = bundled("vn-generic-otp-01")
             uiStore.edit { prefs ->
-                prefs[stringSetPreferencesKey("disabled_rules")] = setOf("builtin|" + json.encodeToString(RuleDefinition.serializer(), parent))
+                prefs[stringSetPreferencesKey("disabled_rules")] =
+                    setOf("builtin|" + json.encodeToString(RuleDefinition.serializer(), parent))
             }
 
             loader.reseed(RuleDocument("1.1", listOf(parent, bundled("generic-otp-06"))))
 
-            assertThat(db.ruleDao().getAll().associateBy { it.id }.getValue("generic-otp-06").enabled).isFalse()
+            assertThat(
+                db
+                    .ruleDao()
+                    .getAll()
+                    .associateBy { it.id }
+                    .getValue("generic-otp-06")
+                    .enabled,
+            ).isFalse()
         }
 
     @Test
