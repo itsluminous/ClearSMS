@@ -65,7 +65,11 @@ data class MonthTotals(
  * "out" - money genuinely left the account this month even if it bought an
  * asset - and ordinary card spends (real expenditure at a merchant).
  *
- * 4. Rows in a currency OTHER than the month's dominant one (issue #65).
+ * 4. A merchant or wallet RECEIPT for a card payment whose card alert is
+ *    already counted (see [ReceiptEchoPairing]): one payment, two SMS. The
+ *    receipt row stays in the list; only the total skips it.
+ *
+ * 5. Rows in a currency OTHER than the month's dominant one (issue #65).
  *    Not an exclusion rule so much as arithmetic honesty: the app has no
  *    exchange rates, so a USD card spend can only be REPORTED next to the
  *    rupee total ("+ 2 in other currencies"), never folded into it.
@@ -103,15 +107,20 @@ object MonthSummary {
         cards: CardIdentity,
     ): Boolean {
         if (tx.category == MerchantCategory.TRANSFER) return true
-        val onCard =
-            tx.accountId?.let { it in cards.ids }
-                ?: (tx.accountNumber.isNotBlank() && (tx.accountNumber to tx.bankName) in cards.numberBankPairs)
-        if (!onCard) return false
+        if (!isOnCard(tx, cards)) return false
         return when (tx.type) {
             TransactionType.CREDIT -> true
             TransactionType.DEBIT -> tx.merchantName.isNullOrBlank()
         }
     }
+
+    /** True when [tx] belongs to a known credit card, by account id or exact (last-4, bank). */
+    fun isOnCard(
+        tx: TransactionEntity,
+        cards: CardIdentity,
+    ): Boolean =
+        tx.accountId?.let { it in cards.ids }
+            ?: (tx.accountNumber.isNotBlank() && (tx.accountNumber to tx.bankName) in cards.numberBankPairs)
 
     /**
      * The currency the month is summarised in: the one most of the counted
@@ -134,12 +143,26 @@ object MonthSummary {
      * Totals over [monthTransactions] with the exclusion rules applied, in
      * the month's dominant currency; rows in any other currency are counted
      * in [MonthTotals.otherCurrencyCount] and summed nowhere.
+     *
+     * [pairingRows] are the rows [ReceiptEchoPairing] judges receipt echoes
+     * over - the month PLUS the pairing window either side of it, so a pair
+     * or a competing alert just across midnight on the first is still seen.
+     * Defaults to the month alone.
      */
     fun compute(
         monthTransactions: List<TransactionEntity>,
         cards: CardIdentity,
+        pairingRows: List<TransactionEntity> = monthTransactions,
     ): MonthTotals {
-        val (excluded, countedAll) = monthTransactions.partition { isExcluded(it, cards) }
+        val (ruleExcluded, afterRules) = monthTransactions.partition { isExcluded(it, cards) }
+        val echoedReceipts =
+            ReceiptEchoPairing.echoedReceiptIds(
+                rows = pairingRows,
+                isCounted = { !isExcluded(it, cards) },
+                isCardAlert = { isOnCard(it, cards) },
+            )
+        val (echoes, countedAll) = afterRules.partition { it.id in echoedReceipts }
+        val excluded = ruleExcluded + echoes
         val currency = dominantCurrency(countedAll)
         val (counted, otherCurrency) = countedAll.partition { it.currency == currency }
         val debits = counted.filter { it.type == TransactionType.DEBIT }

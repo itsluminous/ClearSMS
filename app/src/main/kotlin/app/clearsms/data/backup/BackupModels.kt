@@ -89,6 +89,8 @@ data class TransactionBackup(
     val note: String? = null,
     /** ISO 4217 code; absent in files written before the currency column existed = rupees. */
     val currency: String = CurrencyCatalog.INR_CODE,
+    /** Card-payment evidence; absent in files written before the column existed = false. */
+    val cardPayment: Boolean = false,
 )
 
 @Serializable
@@ -219,6 +221,7 @@ internal fun TransactionEntity.toBackup() =
         rawSmsId,
         note,
         currency,
+        cardPayment,
     )
 
 /**
@@ -247,6 +250,7 @@ internal fun TransactionBackup.toEntityOrNull(issues: RestoreIssues): Transactio
         rawSmsId = rawSmsId,
         note = note,
         currency = currency,
+        cardPayment = cardPayment,
     )
 }
 

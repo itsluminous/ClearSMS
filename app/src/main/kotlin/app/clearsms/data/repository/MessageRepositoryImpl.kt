@@ -1489,7 +1489,7 @@ class MessageRepositoryImpl(
                 else -> {
                     null
                 }
-            }
+            }?.let { it.copy(cardPayment = transactionParser.recordsCardPayment(it, evalBody)) }
 
         // Delivery expectations only come from messages the categorizer
         // already recognized as deliveries - the parser is not allowed to
@@ -1677,6 +1677,7 @@ class MessageRepositoryImpl(
                     category = tx.merchantCategory,
                     rawSmsId = messageId,
                     note = preservedNote,
+                    cardPayment = tx.cardPayment,
                 )
             // Banks alert the same payment more than once (spend alert +
             // statement line), and a UPI payment is echoed by a SECOND bank
@@ -1689,23 +1690,6 @@ class MessageRepositoryImpl(
                     val accountId = resolveAccountId(tx, accountNumber, bankName, timestampMs)
                     accountId?.let { touchedAccounts?.add(it) }
                     transactionDao.insert(unlinked.copy(accountId = accountId))
-                }
-
-                TransactionDeduplication.isReceiptEcho(duplicate, unlinked) -> {
-                    val accountCandidate = if (unlinked.accountNumber.isNotBlank()) unlinked else duplicate
-                    val accountId =
-                        if (accountCandidate === unlinked) {
-                            resolveAccountId(tx, accountCandidate.accountNumber, accountCandidate.bankName, timestampMs)
-                        } else {
-                            accountCandidate.accountId
-                        }
-                    accountId?.let { touchedAccounts?.add(it) }
-                    val receipt = if (accountCandidate === unlinked) duplicate else unlinked
-                    transactionDao.update(
-                        TransactionDeduplication
-                            .collapseReceiptEcho(accountCandidate.copy(accountId = accountId), receipt)
-                            .copy(id = duplicate.id, rawSmsId = accountCandidate.rawSmsId),
-                    )
                 }
 
                 duplicate.bankName.isNotEmpty() && bankName.isNotEmpty() && duplicate.bankName != bankName -> {
@@ -1836,20 +1820,9 @@ class MessageRepositoryImpl(
                 fromTs = candidate.timestamp - TransactionDeduplication.NEAR_DUPLICATE_WINDOW_MS,
                 toTs = candidate.timestamp + TransactionDeduplication.NEAR_DUPLICATE_WINDOW_MS,
             )
-        val nearbyReceiptEchoes =
-            transactionDao.findNearbyAnyAccount(
-                amount = candidate.amount,
-                type = candidate.type,
-                fromTs = candidate.timestamp - TransactionDeduplication.RECEIPT_ECHO_WINDOW_MS,
-                toTs = candidate.timestamp + TransactionDeduplication.RECEIPT_ECHO_WINDOW_MS,
-            )
-        for (existing in (byReference + nearby + nearbyReceiptEchoes).distinctBy { it.id }) {
+        for (existing in (byReference + nearby).distinctBy { it.id }) {
             val duplicate =
                 when {
-                    TransactionDeduplication.isReceiptEcho(existing, candidate) -> {
-                        true
-                    }
-
                     TransactionDeduplication.isReferenceDuplicate(existing, candidate) -> {
                         true
                     }
