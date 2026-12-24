@@ -33,7 +33,7 @@ import app.clearsms.data.repository.PhoneNumberKey
 object SenderCountry {
     /** The route prefix [app.clearsms.data.repository.SenderNormalizer] strips, plus the header and suffix. */
     internal val DLT_HEADER = Regex("^[A-Z]{2}-[A-Z0-9]{6}(?:-[SPTG])?$")
-    private val SEPARATORS = Regex("[\\s()-]")
+    private val SEPARATORS = Regex("[ \\t()-]")
 
     /** Shortest digit string after `+`/`00` treated as a phone number (country code included). */
     private const val MIN_INTERNATIONAL_DIGITS = 8

@@ -147,6 +147,8 @@ that country:
      `^95\\d{3}$`) and on your own language's words, never a bare number
      or an English phrase.
 
+Keep a country's rules in its own folder: no test can tell a rule's country
+from its text, so a reviewer refuses another country's rules under `india/`.
 A new country needs its folder added to `FOLDER_COUNTRIES` in that test, and a
 few of its own synthetic messages added to the corpus so the next country's
 rules are checked against it.

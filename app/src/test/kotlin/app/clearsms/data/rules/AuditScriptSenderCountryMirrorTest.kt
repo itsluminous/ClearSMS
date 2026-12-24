@@ -46,6 +46,9 @@ class AuditScriptSenderCountryMirrorTest {
 
     @Test
     fun `scam rules are exempt from the gate in the script too`() {
-        assertThat(script()).contains("if regions and not scam:")
+        val text = script()
+        assertThat(text).contains("if regions and not scam:")
+        assertThat(text).contains("""scam = (action.get("category") or "").lower() == "spam" or""")
+        assertThat(text).contains("""(action.get("sub_category") or "").lower() == "scam"""")
     }
 }

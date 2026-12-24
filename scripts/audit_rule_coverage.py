@@ -86,7 +86,7 @@ TRAI_SUFFIX = re.compile(r"-[SPTG]$")
 
 # Mirrors SenderCountry: the sender shapes that show a country.
 DLT_HEADER = re.compile(r"^[A-Z]{2}-[A-Z0-9]{6}(?:-[SPTG])?$", re.ASCII)
-PHONE_SEPARATORS = re.compile(r"[\s()-]", re.ASCII)
+PHONE_SEPARATORS = re.compile(r"[ \t()-]")
 # Mirrors PhoneNumberKey: E.164 two-digit codes, and calling code -> countries
 # for the regions the app's dialling table knows.
 TWO_DIGIT_CODES = set(

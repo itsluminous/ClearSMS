@@ -40,7 +40,9 @@ import java.io.File
  *
  * Every bundled rule must use valid country codes, and India's rules -
  * the `generic-*` and scam rules among them - carry none, so they keep
- * running for everyone. A country's rules may not hide under `india/`.
+ * running for everyone. No test can tell a rule's country from its text,
+ * so keeping another country's rules out of `india/` is a review decision;
+ * the test only refuses a known country folder nested there.
  *
  * Adding a country: add its folder to [FOLDER_COUNTRIES], tag its rules, and
  * add a few of its own synthetic messages to the corpus so the next
@@ -143,6 +145,21 @@ class RegionalRulesContractTest {
         assertThat(regionalRules().flatMap { (_, rule) -> shapeProblems(rule) }).isEmpty()
     }
 
+    /**
+     * Country scam wording is proposed for the generic scam rules, which run
+     * for everyone at the top of the priority order. Hold every spam and
+     * scam rule, in any folder, to the bare-number check.
+     */
+    @Test
+    fun `no spam or scam rule anywhere keys on a bare number`() {
+        val problems =
+            ruleDocuments()
+                .flatMap { it.second.rules }
+                .filter { it.action.category.equals("spam", true) || it.action.subCategory.equals("scam", true) }
+                .flatMap { bareNumberProblems(it) }
+        assertThat(problems).isEmpty()
+    }
+
     @Test
     fun `regional rules do not match another country's messages`() {
         assertThat(regionalRules().flatMap { (folder, rule) -> crossRegionMatches(folder, rule) }).isEmpty()
@@ -203,8 +220,23 @@ class RegionalRulesContractTest {
                 id = "fixture-broad",
                 match = RuleMatch(senderPattern = "\\d", bodyPattern = "12306", regions = listOf("CN")),
             )
-        val scam = boundaryAnchored.copy(id = "fixture-scam", match = RuleMatch(bodyPattern = "安全账户"), action = RuleAction("spam", "scam"))
-        for (rule in listOf(boundaryAnchored, mustContain, broadSender, scam)) {
+        val spam = boundaryAnchored.copy(id = "fixture-spam", match = RuleMatch(bodyPattern = "安全账户"), action = RuleAction("spam"))
+        val scamFlag =
+            boundaryAnchored.copy(
+                id = "fixture-scam",
+                match = RuleMatch(bodyPattern = "安全账户"),
+                action = RuleAction("important", "scam"),
+            )
+        val tricky =
+            listOf("618\\s", "\\D618\\D", "[6]18", "618+", "618(?:\\.\\d+)?").mapIndexed { i, p ->
+                boundaryAnchored.copy(id = "fixture-tricky-$i", match = RuleMatch(bodyPattern = p))
+            }
+        val spaced = boundaryAnchored.copy(id = "fixture-spaced", match = RuleMatch(bodyMustContain = listOf(" 618 ")))
+        val anySender =
+            listOf("^.+$", "^\\d+$", ".*|^8079$", "[^0-9]+$").mapIndexed { i, p ->
+                boundaryAnchored.copy(id = "fixture-sender-$i", match = RuleMatch(senderPattern = p, bodyPattern = "618"))
+            }
+        for (rule in listOf(boundaryAnchored, mustContain, broadSender, spam, scamFlag, spaced) + tricky + anySender) {
             assertThat(shapeProblems(rule)).isNotEmpty()
         }
     }
@@ -216,28 +248,38 @@ class RegionalRulesContractTest {
             if (category.equals("spam", ignoreCase = true)) add("${rule.id}: files Spam")
             if (rule.action.subCategory.equals("scam", ignoreCase = true)) add("${rule.id}: flags a scam")
             if (rule.priority > MAX_REGIONAL_PRIORITY) add("${rule.id}: priority ${rule.priority} > $MAX_REGIONAL_PRIORITY")
-            if (!isSenderBound(rule.match.senderPattern)) {
-                val alternatives =
-                    rule.match.bodyPattern
-                        ?.split('|')
-                        .orEmpty() + rule.match.bodyMustContain
-                val bare =
-                    alternatives
-                        .map { it.replace(LOOKAROUND, "").replace(PATTERN_SYNTAX, "") }
-                        .filter { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
-                if (bare.isNotEmpty()) add("${rule.id}: bare number alternative(s) $bare without a sender of its own")
-            }
+            if (!isSenderBound(rule.match.senderPattern)) addAll(bareNumberProblems(rule))
         }
 
     /**
-     * Whether a sender pattern ties the rule to particular senders: it names
-     * one (a literal run of three letters, `MEEZAN`, `TPBank`) or is anchored
-     * at both ends (`^8079$`). `\d` or `.` binds nothing.
+     * Pattern alternatives and `body_must_contain` terms that hold a digit
+     * but no letter once escapes, character classes, quantifiers and group
+     * syntax are removed: `618`, `\\b12306\\b`, `618\\s`, `[6]18`, ` 618 `.
+     * A number is in every country's amounts, references and codes.
+     */
+    private fun bareNumberProblems(rule: RuleDefinition): List<String> {
+        val pieces =
+            rule.match.bodyPattern
+                ?.split('|')
+                .orEmpty() + rule.match.bodyMustContain
+        val bare =
+            pieces.filter { piece ->
+                val digitsLeft = piece.replace(LOOKAROUND, "").replace(CLASS_OR_QUANTIFIER, "")
+                digitsLeft.any { it in '0'..'9' } && digitsLeft.none(Char::isLetter)
+            }
+        return if (bare.isEmpty()) emptyList() else listOf("${rule.id}: bare number alternative(s) $bare without a sender of its own")
+    }
+
+    /**
+     * Whether a sender pattern ties the rule to particular senders, judged by
+     * behaviour rather than by shape: it must match none of [UNRELATED_SENDERS],
+     * other countries' and other brands' sender ids. `^.+$`, `\\d` or
+     * `^95\\d{3}$` match some of them and bind nothing.
      */
     private fun isSenderBound(pattern: String?): Boolean {
         if (pattern == null) return false
-        val literal = pattern.replace(Regex("""\\.|\[[^\]]*\]"""), " ")
-        return Regex("[A-Za-z]{3}").containsMatchIn(literal) || (pattern.contains('^') && pattern.trimEnd().endsWith("$"))
+        val regex = runCatching { Regex(pattern) }.getOrNull() ?: return false
+        return UNRELATED_SENDERS.none { regex.containsMatchIn(it) }
     }
 
     private fun crossRegionMatches(
@@ -319,11 +361,35 @@ class RegionalRulesContractTest {
          */
         const val MAX_REGIONAL_PRIORITY = 500
 
-        /** Lookarounds and word boundaries, stripped first: `(?<!\\d)618(?!\\d)` and `\\b618\\b` are bare numbers too. */
-        val LOOKAROUND = Regex("""\(\?<?[=!][^)]*\)|\\b""")
+        /** Lookarounds, stripped first: `(?<!\\d)618(?!\\d)` is a bare number too. */
+        val LOOKAROUND = Regex("""\(\?<?[=!][^)]*\)""")
 
-        /** Regex syntax stripped before asking whether a pattern alternative is just a number. */
-        val PATTERN_SYNTAX = Regex("""\(\?[a-zA-Z:]*\)?|[()\\^$?]""")
+        /** Escapes (`\\b`, `\\s`, `\\d`), character classes, `{m,n}` quantifiers and inline flags: no letters of their own. */
+        val CLASS_OR_QUANTIFIER = Regex("""\\.|\[[^\]]*\]|\{[\d,]*\}|\(\?[a-zA-Z]*[):]""")
+
+        /**
+         * Sender ids no country rule may claim: other countries' banks and
+         * carriers, brands, short codes and numbers of every common shape.
+         */
+        val UNRELATED_SENDERS =
+            listOf(
+                "HDFCBK",
+                "UNKBNK",
+                "ICICIB",
+                "AX-UNKBNK-S",
+                "MCB",
+                "UBL",
+                "Vietcombank",
+                "MBBank",
+                "Monzo",
+                "95123",
+                "56767",
+                "1069000000",
+                "18005550100",
+                "+919800000000",
+                "9800000001",
+                "+8613800000000",
+            )
 
         /**
          * Rule id -> the corpus samples it is allowed to match. Only
@@ -375,6 +441,9 @@ class RegionalRulesContractTest {
                 Sample("PK", "3001234567", "Kal 6:18 par milte hain"),
                 Sample("VN", "Vietcombank", "SD TK 0123456789 -618,000VND luc 03-12-2026 10:11:12. SD 1,000,000VND. Ref MBVCB.123456"),
                 Sample("VN", "MBBank", "TK 0123456789 +12,306,000VND luc 03/12/26. SD: 20,000,000VND"),
+                Sample("CN", "95588", "您尾号1234卡12月03日支出(消费)128.00元，余额1,000.00元。"),
+                Sample("CN", "1069000000", "【某商城】双十一大促，满300减50，拒收请回复R"),
+                Sample("CN", "+8613800000000", "验证码482913，5分钟内有效，请勿泄露。"),
                 Sample("US", "95123", "FreeMsg ShopCo: 20% off this weekend. Reply STOP to opt out."),
                 Sample("US", "18005550100", "ShopCo: your order 4521 has shipped. Track at shopco.example/t/4521"),
                 Sample("US", "18885550100", "Use 482913 to sign in"),
