@@ -70,7 +70,7 @@ class RuleImporter(
             "Rule '$ruleId': ${regions.size} regions (maximum $MAX_REGIONS_PER_RULE)"
         }
         for (code in regions) {
-            require(isCountryCode(code.uppercase())) {
+            require(code.length == 2 && code.all { it in 'a'..'z' || it in 'A'..'Z' } && isCountryCode(code.uppercase())) {
                 "Rule '$ruleId': '$code' is not a two-letter country code such as \"PK\""
             }
         }

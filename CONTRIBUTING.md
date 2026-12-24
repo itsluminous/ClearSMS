@@ -123,7 +123,7 @@ that country:
    locale are deliberately **not** used: a dual-SIM phone or a traveller would
    switch a country's rules on for the wrong messages or off for their own.
    A rule without `regions` runs for everyone; India's rules, every
-   `generic-*` rule and the scam rules carry none. A rule that files `spam`
+   `generic-*` rule and the scam rules carry none (a test keeps it so). A rule that files `spam`
    or flags `scam` is never skipped, whatever its `regions` say, because a
    scammer chooses the sender.
 2. **`RegionalRulesContractTest` (merge time).** Because many senders show no
@@ -133,9 +133,14 @@ that country:
      Vietnam rules that predate the field are listed in the test and are
      tagged in a follow-up; new ones must be tagged);
    - not file `personal` (only the user's contacts grant it);
+   - not file `spam` or flag `scam`: such a rule is never gated, so in a
+     country folder it would run for everyone. Propose country scam wording
+     for the generic scam rules instead, where it is reviewed as a global
+     rule;
    - sit at priority 500 or below, the top of the institution band;
-   - if it has no `sender_pattern`, have no bare number as a pattern
-     alternative (`618|...`, `12306`): numbers appear in every country's
+   - unless its `sender_pattern` names its own senders (`MEEZAN`, `^8079$`),
+     have no bare number as a pattern alternative or `body_must_contain`
+     term (`618|...`, `\\b12306\\b`): numbers appear in every country's
      amounts, references and codes;
    - not match any synthetic message from another country in the test's
      cross-region corpus. Anchor on your sender (`^95588$`, not

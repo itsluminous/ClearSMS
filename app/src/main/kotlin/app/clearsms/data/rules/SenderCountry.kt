@@ -42,9 +42,10 @@ object SenderCountry {
      * Calling codes shared with countries or territories outside
      * [PhoneNumberKey.REGIONS] (NANP members, Russia/Kazakhstan, the UK
      * crown dependencies, Vatican City, Australia's external territories,
-     * Svalbard, Aland), which therefore cannot name one country.
+     * Svalbard, Aland, Pitcairn, Palestine, northern Cyprus), which
+     * therefore cannot name one country.
      */
-    private val SHARED_CODES = setOf("1", "7", "44", "39", "61", "47", "358")
+    private val SHARED_CODES = setOf("1", "7", "44", "39", "61", "47", "358", "64", "972", "90")
 
     /** Calling code -> the one country it names. Internal for the audit-script mirror test. */
     internal val COUNTRY_BY_CODE: Map<String, String> =
@@ -64,7 +65,7 @@ object SenderCountry {
                 compact.startsWith("00") -> compact.substring(2)
                 else -> return emptySet()
             }
-        if (international.length < MIN_INTERNATIONAL_DIGITS || !international.all(Char::isDigit)) return emptySet()
+        if (international.length < MIN_INTERNATIONAL_DIGITS || !international.all { it in '0'..'9' }) return emptySet()
         val code = PhoneNumberKey.countryCodeOf(international) ?: return emptySet()
         return COUNTRY_BY_CODE[code]?.let(::setOf).orEmpty()
     }

@@ -1,5 +1,6 @@
 package app.clearsms.data.rules
 
+import app.clearsms.data.repository.PhoneNumberKey
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.io.File
@@ -30,5 +31,21 @@ class AuditScriptSenderCountryMirrorTest {
     @Test
     fun `header shape matches the app`() {
         assertThat(script()).contains("""DLT_HEADER = re.compile(r"${SenderCountry.DLT_HEADER.pattern}", re.ASCII)""")
+    }
+
+    @Test
+    fun `two-digit calling codes match the app`() {
+        val mirrored =
+            script()
+                .substringAfter("TWO_DIGIT_CODES = set(")
+                .substringBefore(".split()")
+                .let { Regex("""\d{2}""").findAll(it).map { m -> m.value }.toSet() }
+        val app = (20..99).map { it.toString() }.filter { PhoneNumberKey.countryCodeOf(it + "12345678") == it }.toSet()
+        assertThat(mirrored).isEqualTo(app)
+    }
+
+    @Test
+    fun `scam rules are exempt from the gate in the script too`() {
+        assertThat(script()).contains("if regions and not scam:")
     }
 }

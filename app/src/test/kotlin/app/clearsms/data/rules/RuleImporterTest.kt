@@ -91,7 +91,7 @@ class RuleImporterTest {
 
     @Test
     fun `a country name or an unknown code is rejected`() {
-        for (bad in listOf("""["Pakistan"]""", """["XX"]""", """[""]""")) {
+        for (bad in listOf("""["Pakistan"]""", """["XX"]""", """[""]""", """["ß"]""", """["ﬁ"]""")) {
             val e = assertThrows(IllegalArgumentException::class.java) { importer.import(document(scoped(bad))) }
             assertThat(e).hasMessageThat().contains("country code")
         }

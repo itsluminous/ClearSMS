@@ -24,18 +24,23 @@ import java.io.File
  *    rules in [UNTAGGED_RULE_IDS] predate the field and are tagged in a
  *    follow-up; a rule added there now must be tagged;
  * 2. no regional rule files Personal (only the user's contacts grant it)
- *    or sits above [MAX_REGIONAL_PRIORITY], the top of the institution
- *    band, where it would outrank other countries' bank rules and the
- *    generic scam rules;
- * 3. no body-only regional rule has a bare number as a pattern
- *    alternative (`618|...`, `12306`): a number is in every country's
- *    amounts, references and codes;
+ *    or Spam, flags a scam, or sits above [MAX_REGIONAL_PRIORITY], the top
+ *    of the institution band. Spam and scam rules are never gated at
+ *    runtime (a scammer chooses the sender), so a country folder is no
+ *    place for them: one would run for everyone. They go through the
+ *    generic scam rules' review instead;
+ * 3. no regional rule that is not bound to its own senders uses a bare
+ *    number as a pattern alternative or a `body_must_contain` term
+ *    (`618|...`, `\b12306\b`): a number is in every country's amounts,
+ *    references and codes;
  * 4. no regional rule matches a synthetic message from ANOTHER country in
  *    [CROSS_REGION_CORPUS], evaluated by the real engine, gate included.
  *    This only catches what the corpus happens to contain, so checks 2 and
  *    3 carry the general shapes.
  *
- * Every bundled rule, India's included, must use valid country codes.
+ * Every bundled rule must use valid country codes, and India's rules -
+ * the `generic-*` and scam rules among them - carry none, so they keep
+ * running for everyone. A country's rules may not hide under `india/`.
  *
  * Adding a country: add its folder to [FOLDER_COUNTRIES], tag its rules, and
  * add a few of its own synthetic messages to the corpus so the next
@@ -83,6 +88,27 @@ class RegionalRulesContractTest {
     }
 
     @Test
+    fun `India's rules carry no country scope and hold no other country's folder`() {
+        val root = rulesRoot()
+        val india = File(root, INDIA_FOLDER)
+        val hidden =
+            india
+                .walkTopDown()
+                .filter { it.isDirectory && it != india }
+                .map { it.name }
+                .filter { it in FOLDER_COUNTRIES.keys }
+                .toList()
+        assertThat(hidden).isEmpty()
+        val scoped =
+            ruleDocuments()
+                .filter { it.first == INDIA_FOLDER }
+                .flatMap { it.second.rules }
+                .filter { it.match.regions.isNotEmpty() }
+                .map { "${it.id}: ${it.match.regions}" }
+        assertThat(scoped).isEmpty()
+    }
+
+    @Test
     fun `regional rules declare exactly their folder's country`() {
         val problems =
             regionalRules().mapNotNull { (folder, rule) ->
@@ -99,12 +125,21 @@ class RegionalRulesContractTest {
 
     @Test
     fun `the untagged list only shrinks`() {
-        val present = regionalRules().map { it.second.id }.toSet()
-        assertThat(UNTAGGED_RULE_IDS - present).isEmpty()
+        val byId = regionalRules().associate { it.second.id to it.second }
+        assertThat(UNTAGGED_RULE_IDS - byId.keys).isEmpty()
+        // A tagged rule must leave the list, so the waiver can never cover a tag removed later.
+        assertThat(
+            UNTAGGED_RULE_IDS.filter {
+                byId
+                    .getValue(it)
+                    .match.regions
+                    .isNotEmpty()
+            },
+        ).isEmpty()
     }
 
     @Test
-    fun `regional rules never file Personal and stay inside the institution band`() {
+    fun `regional rules never file Personal or Spam and stay inside the institution band`() {
         assertThat(regionalRules().flatMap { (_, rule) -> shapeProblems(rule) }).isEmpty()
     }
 
@@ -149,28 +184,72 @@ class RegionalRulesContractTest {
             )
         val caught = fixture.filter { shapeProblems(it).isNotEmpty() || crossRegionMatches("china", it).isNotEmpty() }
         assertThat(caught.map { it.id }).containsExactlyElementsIn(fixture.map { it.id })
+        // Each shape check must hold on its own, not only through the corpus.
+        assertThat(fixture.filter { shapeProblems(it).isNotEmpty() }.map { it.id }).containsExactlyElementsIn(fixture.map { it.id })
+        val boundaryAnchored =
+            RuleDefinition(
+                id = "fixture-hotline",
+                priority = 300,
+                match = RuleMatch(bodyPattern = "(?<!\\d)95588(?!\\d)|\\b95533\\b", regions = listOf("CN")),
+                action = RuleAction(category = "important", subCategory = "bank_alert"),
+            )
+        val mustContain =
+            boundaryAnchored.copy(
+                id = "fixture-must",
+                match = RuleMatch(bodyMustContain = listOf("618"), regions = listOf("CN")),
+            )
+        val broadSender =
+            boundaryAnchored.copy(
+                id = "fixture-broad",
+                match = RuleMatch(senderPattern = "\\d", bodyPattern = "12306", regions = listOf("CN")),
+            )
+        val scam = boundaryAnchored.copy(id = "fixture-scam", match = RuleMatch(bodyPattern = "安全账户"), action = RuleAction("spam", "scam"))
+        for (rule in listOf(boundaryAnchored, mustContain, broadSender, scam)) {
+            assertThat(shapeProblems(rule)).isNotEmpty()
+        }
     }
 
     private fun shapeProblems(rule: RuleDefinition): List<String> =
         buildList {
-            if (rule.action.category.equals("personal", ignoreCase = true)) add("${rule.id}: files Personal")
+            val category = rule.action.category
+            if (category.equals("personal", ignoreCase = true)) add("${rule.id}: files Personal")
+            if (category.equals("spam", ignoreCase = true)) add("${rule.id}: files Spam")
+            if (rule.action.subCategory.equals("scam", ignoreCase = true)) add("${rule.id}: flags a scam")
             if (rule.priority > MAX_REGIONAL_PRIORITY) add("${rule.id}: priority ${rule.priority} > $MAX_REGIONAL_PRIORITY")
-            val body = rule.match.bodyPattern
-            if (rule.match.senderPattern == null && body != null) {
-                val bare = body.split('|').map { it.replace(PATTERN_SYNTAX, "") }.filter { it.isNotEmpty() && it.all(Char::isDigit) }
-                if (bare.isNotEmpty()) add("${rule.id}: body-only pattern has bare number alternative(s) $bare")
+            if (!isSenderBound(rule.match.senderPattern)) {
+                val alternatives =
+                    rule.match.bodyPattern
+                        ?.split('|')
+                        .orEmpty() + rule.match.bodyMustContain
+                val bare =
+                    alternatives
+                        .map { it.replace(LOOKAROUND, "").replace(PATTERN_SYNTAX, "") }
+                        .filter { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
+                if (bare.isNotEmpty()) add("${rule.id}: bare number alternative(s) $bare without a sender of its own")
             }
         }
+
+    /**
+     * Whether a sender pattern ties the rule to particular senders: it names
+     * one (a literal run of three letters, `MEEZAN`, `TPBank`) or is anchored
+     * at both ends (`^8079$`). `\d` or `.` binds nothing.
+     */
+    private fun isSenderBound(pattern: String?): Boolean {
+        if (pattern == null) return false
+        val literal = pattern.replace(Regex("""\\.|\[[^\]]*\]"""), " ")
+        return Regex("[A-Za-z]{3}").containsMatchIn(literal) || (pattern.contains('^') && pattern.trimEnd().endsWith("$"))
+    }
 
     private fun crossRegionMatches(
         folder: String,
         rule: RuleDefinition,
     ): List<String> {
-        if (rule.id in CROSS_REGION_EXEMPT) return emptyList()
         val home = FOLDER_COUNTRIES[folder]
         val engine = RuleEngine()
+        val waived = CROSS_REGION_EXEMPT[rule.id].orEmpty()
         return CROSS_REGION_CORPUS
             .filter { it.country != home }
+            .filter { it.body !in waived }
             .filter { engine.evaluate(listOf(rule), it.sender, it.body) != null }
             .map { "${rule.id} matches ${it.country} sample '${it.sender}: ${it.body.take(50)}'" }
     }
@@ -240,17 +319,22 @@ class RegionalRulesContractTest {
          */
         const val MAX_REGIONAL_PRIORITY = 500
 
+        /** Lookarounds and word boundaries, stripped first: `(?<!\\d)618(?!\\d)` and `\\b618\\b` are bare numbers too. */
+        val LOOKAROUND = Regex("""\(\?<?[=!][^)]*\)|\\b""")
+
         /** Regex syntax stripped before asking whether a pattern alternative is just a number. */
         val PATTERN_SYNTAX = Regex("""\(\?[a-zA-Z:]*\)?|[()\\^$?]""")
 
         /**
-         * Body-only Vietnamese OTP rules that already catch English OTP
-         * wording from other countries ("Your OTP for login: 4821"). They
-         * predate this contract. The follow-up that tags them `VN` must
+         * Rule id -> the corpus samples it is allowed to match. Only
+         * `vn-generic-otp-01`, a body-only Vietnamese OTP rule whose English
+         * branch already catches other countries' wording ("Your OTP for
+         * login: 4821"), and only for that sample. It predates this contract. The follow-up that tags them `VN` must
          * first give that English wording a generic rule of its own, so no
          * other country's OTP loses its code; then this list empties.
          */
-        val CROSS_REGION_EXEMPT = setOf("vn-generic-otp-01", "vn-generic-otp-02", "vn-generic-otp-03")
+        val CROSS_REGION_EXEMPT: Map<String, Set<String>> =
+            mapOf("vn-generic-otp-01" to setOf("Your OTP for login: 4821. Do not share."))
 
         /**
          * Synthetic messages, each labelled with the country it comes from.
