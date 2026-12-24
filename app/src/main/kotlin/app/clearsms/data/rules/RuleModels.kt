@@ -36,6 +36,16 @@ data class RuleMatch(
      * logged at evaluation - applying it without its veto would be worse.
      */
     @SerialName("guards_none") val guardsNone: List<String> = emptyList(),
+    /**
+     * ISO 3166-1 alpha-2 codes of the countries the rule is written for
+     * (`["PK"]`). Empty - the default, and what every rule without the
+     * field gets - means the rule runs for everyone, exactly as before the
+     * field existed. A non-empty list scopes the rule: it is skipped for a
+     * message whose SENDER shows it comes from another country (an Indian
+     * `XX-ABCDEF` header, or an international `+`/`00` number) - see
+     * [SenderCountry]. A sender that shows no country runs every rule.
+     */
+    val regions: List<String> = emptyList(),
 )
 
 /** Effect of a matching rule: target category and values to extract. */
