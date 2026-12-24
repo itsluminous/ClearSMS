@@ -56,6 +56,15 @@ class RuleWizardEditTest {
             action = RuleAction(category = "important", subCategory = "transaction", extract = mapOf("amount" to "$1")),
         )
 
+    private val regionalRule =
+        RuleDefinition(
+            id = "pk-debit",
+            name = "Pakistan debit",
+            priority = 300,
+            match = RuleMatch(senderPattern = "(?i)MEEZAN", bodyPattern = "PKR\\s*([\\d,]+)", regions = listOf("PK")),
+            action = RuleAction(category = "important", subCategory = "transaction", extract = mapOf("amount" to "$1")),
+        )
+
     private lateinit var repository: FakeRuleRepository
 
     @Before
@@ -67,6 +76,7 @@ class RuleWizardEditTest {
                     listOf(
                         bundledRule.toEntity(json, RuleSources.BUILTIN),
                         userRule.toEntity(json, RuleSources.USER),
+                        regionalRule.toEntity(json, RuleSources.BUILTIN),
                     ),
             )
     }
@@ -177,5 +187,19 @@ class RuleWizardEditTest {
             assertThat(state.editingRuleId).isNull()
             assertThat(state.analyzed).isTrue()
             assertThat(state.sourceBody).isEqualTo("Rs 500 debited from a/c")
+        }
+
+    @Test
+    fun `duplicating a country-scoped rule keeps its scope`() =
+        runTest(dispatcher) {
+            val vm = viewModel(ruleId = regionalRule.id, duplicate = true)
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.regions).containsExactly("PK")
+
+            vm.save()
+            advanceUntilIdle()
+
+            val copy = repository.rules.value.single { it.name == "Pakistan debit (copy)" }
+            assertThat(copy.matchJson).contains(""""regions":["PK"]""")
         }
 }

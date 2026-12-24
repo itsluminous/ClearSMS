@@ -14,7 +14,11 @@ and reports how many are confidently categorized:
      ``guards_none`` matching the body. Named guards are replayed from
      ``rules/guards.json`` and ``rules/rule_guards.json`` exactly like the
      app's guard library (any-pattern match; a rule referencing an unknown
-     guard id is skipped, mirroring the engine). Only the first
+     guard id is skipped, mirroring the engine). A rule scoped by
+     ``regions`` is skipped when the sender shows another country (an
+     Indian ``XX-ABCDEF`` header or an international ``+``/``00`` number),
+     mirroring ``SenderCountry`` (spam and scam rules are never gated).
+     Only the first
      ``MAX_EVAL_BODY_LENGTH`` (1000) characters of the body are evaluated,
      mirroring ``MessageCategorizer``.
   2. Sender-ID directory (``app/src/main/assets/sender_ids.db``): the sender
@@ -79,6 +83,53 @@ MAX_EVAL_BODY_LENGTH = 1000
 # Mirrors SenderIdStore's TRAI header normalization.
 TRAI_PREFIX = re.compile(r"^[A-Z]{2}-")
 TRAI_SUFFIX = re.compile(r"-[SPTG]$")
+
+# Mirrors SenderCountry: the sender shapes that show a country.
+DLT_HEADER = re.compile(r"^[A-Z]{2}-[A-Z0-9]{6}(?:-[SPTG])?$", re.ASCII)
+PHONE_SEPARATORS = re.compile(r"[ \t()-]")
+# Mirrors PhoneNumberKey: E.164 two-digit codes, and calling code -> countries
+# for the regions the app's dialling table knows.
+TWO_DIGIT_CODES = set(
+    "20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 "
+    "51 52 53 54 55 56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98".split()
+)
+# Shared codes (1, 7, 44, 39, 61, 47, 358, 64, 972, 90) are left out: they show nothing.
+CALLING_CODE_COUNTRIES = {
+    "91": {"IN"}, "353": {"IE"}, "48": {"PL"}, "49": {"DE"},
+    "33": {"FR"}, "34": {"ES"}, "351": {"PT"}, "31": {"NL"},
+    "32": {"BE"}, "41": {"CH"}, "43": {"AT"}, "46": {"SE"},
+    "45": {"DK"}, "420": {"CZ"}, "40": {"RO"}, "30": {"GR"},
+    "380": {"UA"}, "971": {"AE"}, "966": {"SA"},
+    "20": {"EG"}, "27": {"ZA"}, "234": {"NG"}, "254": {"KE"}, "92": {"PK"},
+    "880": {"BD"}, "94": {"LK"}, "977": {"NP"}, "65": {"SG"}, "60": {"MY"},
+    "62": {"ID"}, "63": {"PH"}, "66": {"TH"}, "84": {"VN"}, "81": {"JP"},
+    "82": {"KR"}, "86": {"CN"}, "852": {"HK"}, "886": {"TW"},
+    "55": {"BR"}, "52": {"MX"}, "54": {"AR"},
+}
+
+
+def sender_countries(sender):
+    """Countries the sender's shape shows (mirrors SenderCountry.of)."""
+    trimmed = sender.strip()
+    if DLT_HEADER.match(trimmed.upper()):
+        return {"IN"}
+    compact = PHONE_SEPARATORS.sub("", trimmed)
+    if compact.startswith("+"):
+        digits = compact[1:]
+    elif compact.startswith("00"):
+        digits = compact[2:]
+    else:
+        return set()
+    if len(digits) < 8 or not digits.isascii() or not digits.isdigit():
+        return set()
+    if digits[0] in "17":
+        code = digits[0]
+    elif digits[:2] in TWO_DIGIT_CODES:
+        code = digits[:2]
+    else:
+        code = digits[:3]
+    return CALLING_CODE_COUNTRIES.get(code, set())
+
 
 ADB_ROW = re.compile(r"^Row: \d+ address=(.*?), body=(.*), date=(\d*)$", re.DOTALL)
 
@@ -236,8 +287,18 @@ class RuleMatcher:
         """Returns the first matching rule id (priority desc), or None."""
         body = body[:MAX_EVAL_BODY_LENGTH]
         lower = body.lower()
+        countries = None
         for rule in self.rules:
             m = rule.get("match", {})
+            regions = m.get("regions") or []
+            action = rule.get("action", {})
+            scam = (action.get("category") or "").lower() == "spam" or \
+                (action.get("sub_category") or "").lower() == "scam"
+            if regions and not scam:
+                if countries is None:
+                    countries = sender_countries(sender)
+                if countries and not any(r.upper() in countries for r in regions):
+                    continue
             sp = m.get("sender_pattern")
             if sp is not None:
                 rx = self._compiled(sp)
