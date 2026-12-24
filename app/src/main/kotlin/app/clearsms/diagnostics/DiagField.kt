@@ -8,8 +8,8 @@ package app.clearsms.diagnostics
  * that accepts an arbitrary [String]. Counts, booleans, database row ids,
  * platform result codes and enum names cannot carry a message body, a phone
  * number, a contact name, an OTP, an account tail, a VPA or an amount. The
- * string-shaped inputs - [sender], [ruleId], [mime], [packageName], [host],
- * [urlMask] and the parameter names of [query] - are validated against the
+ * string-shaped inputs - [sender], [ruleId], [detailRuleId], [mime],
+ * [packageName], [host], [urlMask] and the parameter names of [query] - are validated against the
  * narrow shape they are meant to carry and replaced by a placeholder when
  * the value does not fit.
  *
@@ -74,15 +74,22 @@ class DiagField private constructor(
          * (`generic-scam-01`, `user_1a2b3c4d`); anything outside that
          * alphabet - or shaped like a phone number - is dropped.
          */
-        fun ruleId(value: String?): DiagField =
-            DiagField(
-                "rule",
-                when {
-                    value == null -> "null"
-                    RULE_ID.matches(value) && value.any { it.isLetter() } -> value
-                    else -> DROPPED
-                },
-            )
+        fun ruleId(value: String?): DiagField = DiagField("rule", ruleIdValue(value))
+
+        /**
+         * The bundled rule that supplied a message's details while a
+         * sender-only user rule chose its category. Same validation as
+         * [ruleId], and like it not masked with the senders: a bundled rule
+         * id can name the bank.
+         */
+        fun detailRuleId(value: String?): DiagField = DiagField("detailRule", ruleIdValue(value))
+
+        private fun ruleIdValue(value: String?): String =
+            when {
+                value == null -> "null"
+                RULE_ID.matches(value) && value.any { it.isLetter() } -> value
+                else -> DROPPED
+            }
 
         /**
          * A message sender. Alphanumeric sender ids (`VM-HDFCBK`, `HDFCBK`,

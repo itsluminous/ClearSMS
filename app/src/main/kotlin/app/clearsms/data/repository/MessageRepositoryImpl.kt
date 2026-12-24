@@ -263,6 +263,10 @@ class MessageRepositoryImpl(
 
     override suspend fun archivedThreadIds(): List<Long> = messageDao.archivedThreadIds()
 
+    override fun observeArchivedSenders(limit: Int): Flow<List<String>> = messageDao.observeArchivedSenders(limit)
+
+    override fun observeArchivedCount(): Flow<Int> = messageDao.observeArchivedCount()
+
     override suspend fun markRead(
         messageId: Long,
         read: Boolean,
@@ -597,6 +601,7 @@ class MessageRepositoryImpl(
             "classified",
             DiagField.sender(sender),
             DiagField.ruleId(enriched.result.matchedRuleId),
+            DiagField.detailRuleId(enriched.result.detailRuleId),
             DiagField.label("category", enriched.result.category),
             DiagField.label("sub", enriched.result.subCategory),
         )

@@ -47,6 +47,9 @@ class SettingsCatalogTest {
                 "Messages",
                 "Appearance",
                 "Notifications",
+                // GitHub #192: every lock in one place, right after the
+                // notification settings it partly changes.
+                "Privacy",
                 "OTP",
                 "Inbox",
                 "Finance",
@@ -75,6 +78,7 @@ class SettingsCatalogTest {
                 SettingsSection.MESSAGES,
                 SettingsSection.APPEARANCE,
                 SettingsSection.NOTIFICATIONS,
+                SettingsSection.PRIVACY,
                 SettingsSection.OTP,
                 SettingsSection.INBOX,
                 SettingsSection.FINANCE,
@@ -186,6 +190,11 @@ class SettingsCatalogTest {
                 // Trailing escape hatch to Android's per-channel settings.
                 "Customise notifications",
             ).inOrder()
+        // GitHub #192: the app lock, its two tuning rows, and the balance
+        // lock moved here from Finance (its own switch, its own meaning).
+        assertThat(bySection["Privacy"])
+            .containsExactly("Lock app", "Lock again", "Hide message text in notifications", "Show balance")
+            .inOrder()
         assertThat(bySection["OTP"])
             .containsExactly("Auto copy", "Auto delete OTP", "OTP display size", "Clear older OTPs")
             .inOrder()
@@ -212,7 +221,7 @@ class SettingsCatalogTest {
         // Finance and Alerts get the Inbox's pill visibility, right under
         // the pill order it refines - the same presentation on all three.
         assertThat(bySection["Finance"])
-            .containsExactly("Show Finance tab", "Pill order", "Visible pills", "Show balance", "Default Finance filter", "Currency")
+            .containsExactly("Show Finance tab", "Pill order", "Visible pills", "Default Finance filter", "Currency")
             .inOrder()
         assertThat(bySection["Alerts"]).containsExactly("Show Alerts tab", "Pill order", "Visible pills").inOrder()
         assertThat(bySection["Startup"]).containsExactly("Default screen")
@@ -366,10 +375,15 @@ class SettingsCatalogTest {
                 // the 12/24-hour clock, shipped together.
                 "Message text size",
                 "Time format",
+                // Privacy (GitHub #192): the app lock and its two tuning
+                // rows. Show balance moved in from Finance (a survivor).
+                "Lock app",
+                "Lock again",
+                "Hide message text in notifications",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
+        // No row lost, none dropped: 32 survivors + 34 additions = 66 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
@@ -645,9 +659,12 @@ class SettingsCatalogTest {
         // sub-screen stays listed and reachable, showing just that toggle.
         assertThat(visible.filter { it.section == SettingsSection.FINANCE })
             .containsExactly(SettingsItem.SHOW_FINANCE_TAB)
-        // ...and nothing outside Finance is affected.
+        // ...and nothing outside Finance is affected, except Show balance:
+        // it moved to Privacy (#192) but still goes with the Finance tab.
         assertThat(visible.filter { it.section != SettingsSection.FINANCE })
-            .isEqualTo(SettingsItem.entries.filter { it.section != SettingsSection.FINANCE })
+            .isEqualTo(
+                SettingsItem.entries.filter { it.section != SettingsSection.FINANCE && it != SettingsItem.SHOW_BALANCE },
+            )
         // The section's top-level entry never disappears: the way back must stay a tap away.
         assertThat(settingsTopLevelEntries().map { it.section }).contains(SettingsSection.FINANCE)
     }
@@ -702,6 +719,8 @@ class SettingsCatalogTest {
                 "Outlined.Palette",
                 "Notifications",
                 "Outlined.Notifications",
+                "Privacy",
+                "Outlined.Lock",
                 // The PIN-code glyph, not a push pin.
                 "OTP",
                 "Outlined.Pin",
@@ -727,7 +746,7 @@ class SettingsCatalogTest {
                 "About",
                 "Outlined.Info",
             )
-        assertThat(byTitle).hasSize(13)
+        assertThat(byTitle).hasSize(14)
     }
 
     @Test

@@ -17,6 +17,7 @@ import app.clearsms.data.repository.SenderMuter
 import app.clearsms.di.IoDispatcher
 import app.clearsms.diagnostics.Diag
 import app.clearsms.diagnostics.DiagField.Companion.flag
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.DelayedSendDelay
 import app.clearsms.domain.model.EnabledSections
@@ -73,6 +74,8 @@ data class SettingsUiState(
     val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
     /** Recycle bin for deleted messages (30-day retention); default ON. */
     val recycleBinEnabled: Boolean = true,
+    /** The inbox's hidden Archived row and its pull gesture (issue #184); default ON. */
+    val archivedInboxRow: Boolean = true,
     val showRichAvatars: Boolean = true,
     /** Privacy gate: false masks Finance balances behind the device lock. */
     val showBalance: Boolean = true,
@@ -123,6 +126,13 @@ data class SettingsUiState(
     /** Non-null while a manual re-sort is enqueued/running (drives the inline progress row). */
     val sortProgress: SortProgress? = null,
     val busy: Boolean = false,
+)
+
+/** The app lock's three settings (Settings > Privacy, GitHub #192). */
+data class PrivacySettings(
+    val appLockEnabled: Boolean = false,
+    val relockDelay: AppRelockDelay = AppRelockDelay.DEFAULT,
+    val hideNotificationText: Boolean = false,
 )
 
 /** Progress of the manual "Sort messages again" run, mirrored from WorkManager. */
@@ -329,6 +339,7 @@ class SettingsViewModel
             val logoBackground: LogoBackground = LogoBackground.NONE,
             /** Filled by the third combine stage. */
             val recycleBinEnabled: Boolean = true,
+            val archivedInboxRow: Boolean = true,
             /** Filled by the fourth combine stage. */
             val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
             /** Filled by the fifth combine stage (GitHub #157). */
@@ -377,8 +388,10 @@ class SettingsViewModel
                 ::AppearanceState,
             ).combine(settings.logoBackground) { appearance, logoBackground ->
                 appearance.copy(logoBackground = logoBackground)
-            }.combine(settings.recycleBinEnabled) { appearance, binEnabled ->
-                appearance.copy(recycleBinEnabled = binEnabled)
+            }.combine(
+                combine(settings.recycleBinEnabled, settings.archivedInboxRow, ::Pair),
+            ) { appearance, (binEnabled, archivedRow) ->
+                appearance.copy(recycleBinEnabled = binEnabled, archivedInboxRow = archivedRow)
             }.combine(settings.messageSortOrder) { appearance, sortOrder ->
                 appearance.copy(messageSortOrder = sortOrder)
             }.combine(settings.messageTextSize) { appearance, textSize ->
@@ -468,6 +481,7 @@ class SettingsViewModel
                     showTransactionDetails = appearanceState.showTransactionDetails,
                     messageSortOrder = appearanceState.messageSortOrder,
                     recycleBinEnabled = appearanceState.recycleBinEnabled,
+                    archivedInboxRow = appearanceState.archivedInboxRow,
                     showRichAvatars = appearanceState.showRichAvatars,
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
@@ -515,6 +529,8 @@ class SettingsViewModel
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
 
+        fun setArchivedInboxRow(value: Boolean) = launchIo { settings.setArchivedInboxRow(value) }
+
         fun setShowRichAvatars(value: Boolean) = launchIo { settings.setShowRichAvatars(value) }
 
         /**
@@ -527,6 +543,21 @@ class SettingsViewModel
                 balanceVisibility.conceal()
                 settings.setShowBalance(value)
             }
+
+        /** The Privacy rows' state, read on its own so the main state's combine stays as it is. */
+        val privacy: StateFlow<PrivacySettings> =
+            combine(settings.appLockEnabled, settings.appRelockDelay, settings.hideNotificationText, ::PrivacySettings)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrivacySettings())
+
+        /**
+         * The screen checks that the phone has a screen lock before it asks
+         * for ON (see SettingsRowsHost); switching off needs nothing.
+         */
+        fun setAppLockEnabled(value: Boolean) = launchIo { settings.setAppLockEnabled(value) }
+
+        fun setAppRelockDelay(value: AppRelockDelay) = launchIo { settings.setAppRelockDelay(value) }
+
+        fun setHideNotificationText(value: Boolean) = launchIo { settings.setHideNotificationText(value) }
 
         fun setNotificationActions(value: Set<NotificationAction>) = launchIo { settings.setNotificationActions(value) }
 

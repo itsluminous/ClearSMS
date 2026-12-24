@@ -74,6 +74,18 @@ class SettingsNestedSearchTest {
     }
 
     @Test
+    fun `Show balance is still found by name after its move to Privacy`() {
+        // GitHub #192 moved it out of Finance; search must still reach it,
+        // attribute it to Privacy and route to that sub-screen.
+        val hits = search("show balance")
+        assertThat(hits).containsExactly(SettingsItem.SHOW_BALANCE)
+        assertThat(hits.single().section).isEqualTo(SettingsSection.PRIVACY)
+        assertThat(sectionTitle(hits.single().section)).isEqualTo("Privacy")
+        assertThat(hits.single().nested).isTrue()
+        assertThat(search("lock app")).contains(SettingsItem.APP_LOCK)
+    }
+
+    @Test
     fun `the three rows that moved inside About are found and attributed to About`() {
         for (
         (query, item) in

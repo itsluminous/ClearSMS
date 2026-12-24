@@ -60,6 +60,8 @@ import app.clearsms.R
 import app.clearsms.domain.model.EnabledSections
 import app.clearsms.domain.model.StartDestination
 import app.clearsms.ui.alerts.AlertsScreen
+import app.clearsms.ui.applock.AppLockGate
+import app.clearsms.ui.applock.AppLockGateModel
 import app.clearsms.ui.common.LocalTimeFormat
 import app.clearsms.ui.components.LocalLogoBackground
 import app.clearsms.ui.components.LocalMessageTextScale
@@ -128,6 +130,11 @@ fun ClearSmsApp(
      * so cold starts navigate through the same triage as a warm tap.
      */
     initialIntent: Intent? = null,
+    /**
+     * The app lock (Settings > Privacy > Lock app, GitHub #192). Null means
+     * no lock is wired in and everything shows as before.
+     */
+    appLock: AppLockGateModel? = null,
     appViewModel: AppViewModel = hiltViewModel(),
 ) {
     val state by appViewModel.uiState.collectAsStateWithLifecycle()
@@ -140,34 +147,61 @@ fun ClearSmsApp(
             // never to LocalDensity.
             LocalMessageTextScale provides state.messageTextSize.scale,
         ) {
-            when (state.onboardingComplete) {
-                null -> {
-                    Box(Modifier.fillMaxSize())
-                }
-
-                // settings still loading; avoid flashing a screen
-                false -> {
-                    OnboardingScreen()
-                }
-
-                true -> {
-                    LaunchedEffect(Unit) { onOnboarded() }
-                    MainScaffold(
-                        initialRecipient = initialRecipient,
-                        initialBody = initialBody,
-                        initialImageUri = initialImageUri,
-                        initialShareThreadId = initialShareThreadId,
-                        initialOpenCompose = initialOpenCompose,
-                        laterIntents = laterIntents,
-                        initialIntent = initialIntent,
-                        // The START destination must be an ENABLED section
-                        // (cold start included): the stored preference wins
-                        // while its section is on, else the first enabled tab.
-                        startDestination = state.sections.resolveStart(state.defaultDestination),
-                        sections = state.sections,
-                    )
-                }
+            AppLockGate(appLock) {
+                AppContent(
+                    state = state,
+                    initialRecipient = initialRecipient,
+                    initialBody = initialBody,
+                    initialImageUri = initialImageUri,
+                    initialShareThreadId = initialShareThreadId,
+                    initialOpenCompose = initialOpenCompose,
+                    laterIntents = laterIntents,
+                    initialIntent = initialIntent,
+                    onOnboarded = onOnboarded,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun AppContent(
+    state: AppUiState,
+    initialRecipient: String?,
+    initialBody: String?,
+    initialImageUri: String?,
+    initialShareThreadId: Long?,
+    initialOpenCompose: Boolean,
+    laterIntents: Flow<Intent>,
+    initialIntent: Intent?,
+    onOnboarded: () -> Unit,
+) {
+    when (state.onboardingComplete) {
+        null -> {
+            Box(Modifier.fillMaxSize())
+        }
+
+        // settings still loading; avoid flashing a screen
+        false -> {
+            OnboardingScreen()
+        }
+
+        true -> {
+            LaunchedEffect(Unit) { onOnboarded() }
+            MainScaffold(
+                initialRecipient = initialRecipient,
+                initialBody = initialBody,
+                initialImageUri = initialImageUri,
+                initialShareThreadId = initialShareThreadId,
+                initialOpenCompose = initialOpenCompose,
+                laterIntents = laterIntents,
+                initialIntent = initialIntent,
+                // The START destination must be an ENABLED section
+                // (cold start included): the stored preference wins
+                // while its section is on, else the first enabled tab.
+                startDestination = state.sections.resolveStart(state.defaultDestination),
+                sections = state.sections,
+            )
         }
     }
 }
@@ -215,13 +249,23 @@ private fun MainScaffold(
     // stages it immediately (the share grant dies with the activity).
     // initialOpenCompose covers a bare `sms:` URI with nothing to prefill:
     // the link asked for the composer, so it opens empty (#32).
+    //
+    // Consumed once per route, the same way as the deep link below: the
+    // app lock (#192) takes these screens out of the composition while it
+    // is locked and puts them back after the unlock, and the saved stack
+    // already holds the composer then. A new share has a new route.
+    var consumedInitialCompose by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(initialRecipient, initialBody, initialImageUri, initialShareThreadId) {
         if (initialOpenCompose ||
             !initialRecipient.isNullOrBlank() ||
             !initialBody.isNullOrBlank() ||
             !initialImageUri.isNullOrBlank()
         ) {
-            navController.navigate(Routes.compose(initialRecipient, initialBody, initialImageUri, initialShareThreadId))
+            val route = Routes.compose(initialRecipient, initialBody, initialImageUri, initialShareThreadId)
+            if (route != consumedInitialCompose) {
+                consumedInitialCompose = route
+                navController.navigate(route)
+            }
         }
     }
 
@@ -464,6 +508,7 @@ private fun MainScaffold(
                         onSearch = { navController.navigate(Routes.SEARCH) },
                         onSettings = { navController.navigate(Routes.SETTINGS) },
                         onCreateRule = { sender, body -> navController.navigate(Routes.ruleWizard(sender, body)) },
+                        onOpenArchived = { navController.navigate(Routes.ARCHIVED) },
                     )
                 }
             }
@@ -524,6 +569,11 @@ private fun MainScaffold(
                     // Forward: the compose screen with the text prefilled,
                     // recipient empty (and focused - see ComposeMessageScreen).
                     onForward = { text -> navController.navigate(Routes.compose(body = text)) },
+                    // Deleted from its overflow (issue #184): back to the
+                    // inbox, which shows the Undo, wherever the thread was
+                    // opened from - or to the start tab when the Inbox tab is
+                    // hidden. Both host CrossScreenUndoEffect.
+                    onConversationDeleted = { navController.returnHomeAfterDelete(sections, startDestination) },
                 )
             }
             composable(
@@ -708,6 +758,32 @@ private fun TabInset(
     ) {
         content()
     }
+}
+
+/**
+ * Leaves a conversation that was just deleted (issue #184) for the tab that
+ * shows its Undo: the inbox, or the start tab when the Inbox tab is hidden.
+ * Pops back to that tab when it is on the stack. Otherwise (the thread was
+ * opened from another tab, with Finance or Alerts set as the start tab) the
+ * conversation is popped FIRST, so the tab switch never saves the deleted
+ * thread into that tab's back stack. The home tab is then selected exactly
+ * like a bottom-bar tap, and anything its restored stack held above it (a
+ * conversation left open there) is popped in the same frame, so the user
+ * lands on the tab itself, where the Undo is.
+ */
+internal fun NavHostController.returnHomeAfterDelete(
+    sections: EnabledSections,
+    startDestination: StartDestination,
+) {
+    val home = if (sections.isEnabled(StartDestination.INBOX)) Routes.INBOX else startDestination.toRoute()
+    if (popBackStack(home, inclusive = false)) return
+    popBackStack()
+    navigate(home) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    popBackStack(home, inclusive = false)
 }
 
 /**

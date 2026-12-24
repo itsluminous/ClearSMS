@@ -22,6 +22,7 @@
     <string name="mute_applied">Wyciszono. Wiadomości nadal tu trafiają, ale nic nie będzie powiadamiać - także OTP. Ostrzeżenia o oszustwach nadal się pokazują.</string>
     <string name="mute_removed">Wyciszenie wyłączone. Powiadomienia od tego nadawcy są znów włączone.</string>
     <string name="action_change_category">Zmień kategorię</string>
+    <string name="action_delete_conversation">Usuń rozmowę</string>
     <string name="action_always_sort_as">Zawsze sortuj jako…</string>
     <string name="action_copy_message">Kopiuj wiadomość</string>
     <string name="action_copy_selected_text">Kopiuj zaznaczony tekst</string>
@@ -31,6 +32,7 @@
     <string name="inbox_empty_title">Brak wiadomości</string>
     <string name="inbox_empty_subtitle">Przychodzące SMS-y pojawią się tutaj, automatycznie posortowane w kategorie.</string>
     <string name="inbox_empty_filtered">Nic tu nie ma dla tego filtra.</string>
+    <string name="inbox_empty_all_archived">Wszystkie rozmowy są zarchiwizowane. Pociągnij w dół, aby je pokazać.</string>
     <string name="inbox_row_actions">Akcje wiadomości</string>
     <string name="inbox_draft_preview">Szkic: %1$s</string>
     <string name="inbox_pinned">Przypięte</string>
@@ -197,7 +199,23 @@
     <string name="archived_title">Zarchiwizowane</string>
     <string name="settings_section_messages">Wiadomości</string>
     <string name="settings_archived">Zarchiwizowane wiadomości</string>
-    <string name="settings_archived_summary">Przeglądaj, przywracaj z archiwum lub usuwaj zarchiwizowane rozmowy</string>
+    <string name="settings_archived_summary_on">Pociągnij w dół na górze skrzynki odbiorczej, aby pokazać zarchiwizowane rozmowy. Dotknij, aby otworzyć.</string>
+    <string name="settings_archived_summary_off">Wyłączone: zarchiwizowane rozmowy są widoczne tylko tutaj. Dotknij, aby otworzyć.</string>
+    <string name="action_show_archived">Pokaż zarchiwizowane</string>
+    <string name="inbox_archived_pull_hint">Ciągnij dalej, aby pokazać Zarchiwizowane</string>
+    <string name="inbox_archived_release_hint">Puść, aby pokazać Zarchiwizowane</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s i jeszcze %2$d</item>
+        <item quantity="few">%1$s i jeszcze %2$d</item>
+        <item quantity="many">%1$s i jeszcze %2$d</item>
+        <item quantity="other">%1$s i jeszcze %2$d</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Zarchiwizowane, %d rozmowa</item>
+        <item quantity="few">Zarchiwizowane, %d rozmowy</item>
+        <item quantity="many">Zarchiwizowane, %d rozmów</item>
+        <item quantity="other">Zarchiwizowane, %d rozmowy</item>
+    </plurals>
     <string name="archived_empty_title">Brak zarchiwizowanych</string>
     <string name="archived_empty_subtitle">Tutaj pojawią się zarchiwizowane rozmowy.</string>
     <string name="action_unarchive">Przywróć z archiwum</string>
@@ -391,6 +409,30 @@
     <string name="balance_no_lock_open_settings">Otwórz ustawienia zabezpieczeń</string>
     <string name="balance_unavailable_title">Nie można teraz zweryfikować</string>
     <string name="balance_unavailable_text">Uwierzytelnianie urządzenia jest chwilowo niedostępne. Salda pozostają ukryte - spróbuj ponownie za chwilę.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Prywatność</string>
+    <string name="settings_app_lock">Blokuj aplikację</string>
+    <string name="settings_app_lock_summary">Odblokuj blokadą ekranu przy otwieraniu Clear SMS. Podgląd aplikacji jest też ukryty na liście ostatnich aplikacji.</string>
+    <string name="settings_app_relock">Zablokuj ponownie</string>
+    <string name="settings_app_relock_immediately">Za każdym razem, gdy opuszczasz aplikację</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">Po %1$d minucie nieobecności</item>
+        <item quantity="few">Po %1$d minutach nieobecności</item>
+        <item quantity="many">Po %1$d minutach nieobecności</item>
+        <item quantity="other">Po %1$d minuty nieobecności</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">Gdy ekran się wyłączy</string>
+    <string name="settings_hide_notification_text">Ukrywaj treść wiadomości w powiadomieniach</string>
+    <string name="settings_hide_notification_text_summary">Gdy opcja Blokuj aplikację jest włączona, powiadomienia pokazują, kto napisał, ale nie co. Kody OTP nadal są widoczne.</string>
+    <string name="app_lock_no_lock_text">Blokowanie aplikacji wymaga blokady ekranu (PIN, wzór lub hasło). Najpierw ustaw ją w ustawieniach systemu.</string>
+    <string name="app_lock_unavailable_text">Uwierzytelnianie urządzenia jest chwilowo niedostępne. Clear SMS pozostaje zablokowany - spróbuj ponownie za chwilę.</string>
+    <string name="app_lock_title">Clear SMS jest zablokowany</string>
+    <string name="app_lock_body">Odblokuj blokadą ekranu, aby czytać wiadomości.</string>
+    <string name="app_lock_share_pending">Odblokuj, aby dokończyć udostępnianie</string>
+    <string name="app_lock_unlock">Odblokuj</string>
+    <string name="app_lock_prompt_title">Odblokuj Clear SMS</string>
+    <string name="app_lock_paused_banner">Blokada aplikacji jest wstrzymana, bo ten telefon nie ma blokady ekranu.</string>
+    <string name="notification_text_hidden">Nowa wiadomość</string>
     <string name="action_ok">OK</string>
     <string name="rule_saved_needs_resort_title">Reguła zapisana</string>
     <string name="rule_saved_show_me">Przejdź tam</string>

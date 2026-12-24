@@ -8,6 +8,17 @@
       "patterns": [
         "(?i)otp"
       ]
+    },
+    {
+      "id": "completed_money_movement",
+      "description": "Money that has ALREADY moved, read POSITIVELY: a debit/credit/refund verb after a completed auxiliary ('is credited', 'was debited', 'has been refunded', 'successfully credited', one adverb allowed between), or directly after an amount ('Rs.500 debited'), plus 'was spent', 'spent from' and 'has been paid'. Future or authorisation wording ('to be debited', 'will get debited', 'will be auto-debited') never matches, because no completed auxiliary precedes the verb. Referenced by sender-scoped OTP rules (pluxee-otp-01) that must stand down on a completed transaction which merely quotes a code.",
+      "patterns": [
+        "(?i)\\b(?:is|are|was|were|been|successfully)\\s+(?:[a-z]+\\s+)?(?:debited|credited|refunded)\\b",
+        "(?i)(?:INR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:debited|credited|refunded)\\b",
+        "(?i)\\bwas\\s+spent\\b",
+        "(?i)\\bspent\\s+from\\b",
+        "(?i)\\bhas\\s+been\\s+paid\\b"
+      ]
     }
   ]
 }

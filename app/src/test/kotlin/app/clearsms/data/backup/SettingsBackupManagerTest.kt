@@ -14,6 +14,7 @@ import app.clearsms.data.rules.RuleMatch
 import app.clearsms.data.rules.RuleSources
 import app.clearsms.data.rules.toDefinition
 import app.clearsms.data.rules.toEntity
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.DelayedSendDelay
 import app.clearsms.domain.model.EnabledSections
 import app.clearsms.domain.model.FinanceTab
@@ -149,6 +150,7 @@ class SettingsBackupManagerTest {
         repo.setShowTransactionDetails(true)
         repo.setMessageSortOrder(MessageSortOrder.SENT)
         repo.setRecycleBinEnabled(true)
+        repo.setArchivedInboxRow(false)
         repo.setMmsSendingEnabled(false)
         repo.setDelayedSendEnabled(true)
         repo.setDelayedSendDelay(DelayedSendDelay.SECONDS_30)
@@ -193,6 +195,7 @@ class SettingsBackupManagerTest {
         assertThat(repo.showTransactionDetails.first()).isTrue()
         assertThat(repo.messageSortOrder.first()).isEqualTo(MessageSortOrder.SENT)
         assertThat(repo.recycleBinEnabled.first()).isTrue()
+        assertThat(repo.archivedInboxRow.first()).isFalse()
         assertThat(repo.delayedSendEnabled.first()).isTrue()
         assertThat(repo.delayedSendDelay.first()).isEqualTo(DelayedSendDelay.SECONDS_30)
         assertThat(repo.signature.first()).isEqualTo("Sent from ClearSMS")
@@ -293,6 +296,9 @@ class SettingsBackupManagerTest {
             repo.setScheduleSendTipShown(true)
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
+            repo.setAppLockEnabled(true)
+            repo.setAppRelockDelay(AppRelockDelay.FIFTEEN_MINUTES)
+            repo.setHideNotificationText(true)
 
             val storedKeys =
                 dataStore.data
@@ -318,6 +324,9 @@ class SettingsBackupManagerTest {
             repo.setScheduleSendTipShown(true)
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
+            repo.setAppLockEnabled(true)
+            repo.setAppRelockDelay(AppRelockDelay.FIFTEEN_MINUTES)
+            repo.setHideNotificationText(true)
 
             val settings = exportedSettings(export(dataStore))
             SettingsBackupCatalog.excludedKeys.forEach { key ->
@@ -348,6 +357,39 @@ class SettingsBackupManagerTest {
             assertThat(repo.theme.first()).isEqualTo(ThemeMode.DARK)
             assertThat(result.applied).isEqualTo(1)
             assertThat(result.skipped).isEqualTo(4)
+        }
+
+    @Test
+    fun `the app lock and its settings never leave or enter through a backup`() =
+        runBlocking {
+            // GitHub #192: a file can neither switch the lock off nor on,
+            // stretch its timeout, or bring notification text back.
+            val source = newDataStore("app-lock-source")
+            val sourceRepo = SettingsRepositoryImpl(source)
+            sourceRepo.setAppLockEnabled(true)
+            sourceRepo.setAppRelockDelay(AppRelockDelay.FIFTEEN_MINUTES)
+            sourceRepo.setHideNotificationText(true)
+            val exported = exportedSettings(export(source))
+            listOf("app_lock", "app_relock_delay", "hide_notification_text").forEach { key ->
+                assertThat(SettingsBackupCatalog.excludedKeys).contains(key)
+                assertThat(exported.keys).doesNotContain(key)
+            }
+
+            val target = newDataStore("app-lock-target")
+            val targetRepo = SettingsRepositoryImpl(target)
+            targetRepo.setAppLockEnabled(true)
+            targetRepo.setHideNotificationText(true)
+            val crafted =
+                """
+                {"type":"clearsms-settings","formatVersion":1,
+                 "settings":{"app_lock":false,"app_relock_delay":"FIFTEEN_MINUTES","hide_notification_text":false}}
+                """.trimIndent()
+            val result = manager(target).importFrom(ByteArrayInputStream(crafted.toByteArray()))
+            assertThat(targetRepo.appLockEnabled.first()).isTrue()
+            assertThat(targetRepo.appRelockDelay.first()).isEqualTo(AppRelockDelay.ONE_MINUTE)
+            assertThat(targetRepo.hideNotificationText.first()).isTrue()
+            assertThat(result.applied).isEqualTo(0)
+            assertThat(result.skipped).isEqualTo(3)
         }
 
     @Test

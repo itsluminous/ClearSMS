@@ -51,6 +51,12 @@ class MessageNotifier
          * lives with. Tests that do not care about shortcuts omit it.
          */
         private val shortcuts: ConversationShortcutRegistry = ConversationShortcutRegistry { false },
+        /**
+         * Whether a notification posted now leaves the message text out
+         * (Settings > Privacy > Hide message text in notifications); "never"
+         * by default, the behaviour before the setting existed.
+         */
+        private val textPrivacy: NotificationTextPrivacy = NotificationTextPrivacy { false },
     ) {
         /**
          * Posts / updates the notification for [message]'s thread.
@@ -89,7 +95,8 @@ class MessageNotifier
             // decided this; the check here catches any caller around it.
             if (!mutedSenderGate.allows(message.sender)) return
             Channels.ensureCreated(context)
-            post(threadNotificationId(message.threadId), build(message, selected, channelId))
+            val hideText = textPrivacy.hideMessageText()
+            post(threadNotificationId(message.threadId), build(message, selected, channelId, hideText))
         }
 
         /**
@@ -116,11 +123,23 @@ class MessageNotifier
             message: MessageEntity,
             selected: Set<NotificationAction> = DEFAULT_SELECTED,
             channelId: String = Channels.MESSAGES,
+            /**
+             * Leave the message text out (the app lock is on and the user
+             * asked for this): the sender stays, the text reads "New
+             * message", and Share - whose system sheet would preview the
+             * text - opens the conversation instead (behind the lock when
+             * the app is locked).
+             */
+            hideText: Boolean = false,
         ): android.app.Notification {
             val resolved = senderResolver.resolve(message.sender)
             // An image-only MMS has no body text; the shared snippet helper
             // labels it ("📷 Photo") the same way the inbox row does.
-            val displayBody = MmsSnippet.overrideRes(message)?.let(context::getString) ?: message.body
+            val displayBody =
+                when {
+                    hideText -> context.getString(R.string.notification_text_hidden)
+                    else -> MmsSnippet.overrideRes(message)?.let(context::getString) ?: message.body
+                }
             val sender =
                 Person
                     .Builder()
@@ -139,6 +158,16 @@ class MessageNotifier
                     repliable = NotificationActionPlanner.isRepliableAddress(message.sender),
                     dialable = NotificationActionPlanner.dialableAddress(message.sender) != null,
                 )
+            // The tap highlights the message the notification is about - the
+            // NEWEST one. FLAG_UPDATE_CURRENT on the per-thread request code
+            // keeps the single thread notification's target current as
+            // messages arrive.
+            val openIntent =
+                conversationIntent(
+                    message.threadId,
+                    message.id,
+                    requestCode = threadNotificationId(message.threadId),
+                )
             val builder =
                 NotificationCompat
                     .Builder(context, channelId)
@@ -147,22 +176,32 @@ class MessageNotifier
                     .setContentText(displayBody)
                     .setStyle(style)
                     .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                    // The tap highlights the message the notification is
-                    // about - the NEWEST one. FLAG_UPDATE_CURRENT on the
-                    // per-thread request code keeps the single thread
-                    // notification's target current as messages arrive.
-                    .setContentIntent(
-                        conversationIntent(
-                            message.threadId,
-                            message.id,
-                            requestCode = threadNotificationId(message.threadId),
-                        ),
-                    ).setAutoCancel(true)
+                    .setContentIntent(openIntent)
+                    .setAutoCancel(true)
             if (shortcuts.isPublished(message.threadId)) {
                 val shortcutId = ConversationShortcutSelection.shortcutId(message.threadId)
                 builder.setShortcutId(shortcutId).setLocusId(LocusIdCompat(shortcutId))
             }
-            MessageActionFactory.build(context, message, notificationId, planned).forEach(builder::addAction)
+            planned
+                // Delete acts on a message nobody can read from the shade:
+                // with the text hidden it is left to the app, behind the
+                // lock. Reply and Mark as read stay.
+                .filterNot { hideText && it == NotificationAction.DELETE }
+                .flatMap { action ->
+                    if (hideText && action == NotificationAction.SHARE) {
+                        // Share opens the conversation (behind the lock
+                        // screen when the app is locked), where the user can
+                        // share the message. A chooser would preview the
+                        // hidden text in the shade.
+                        listOf(
+                            NotificationCompat.Action
+                                .Builder(0, context.getString(R.string.notification_action_share), openIntent)
+                                .build(),
+                        )
+                    } else {
+                        MessageActionFactory.build(context, message, notificationId, listOf(action))
+                    }
+                }.forEach(builder::addAction)
             return builder.build()
         }
 
@@ -179,19 +218,27 @@ class MessageNotifier
         suspend fun notifyScam(message: MessageEntity) {
             if (!sectionGate.allows(StartDestination.INBOX)) return
             Channels.ensureCreated(context)
-            post(NotificationIds.scam(message.id), buildScam(message))
+            post(NotificationIds.scam(message.id), buildScam(message, textPrivacy.hideMessageText()))
         }
 
-        /** Builds the scam warning; internal so tests can inspect it without posting. */
-        internal fun buildScam(message: MessageEntity): android.app.Notification {
+        /**
+         * Builds the scam warning; internal so tests can inspect it without
+         * posting. With [hideText] the warning itself stays (it names the
+         * sender, not the text) and the expanded body is left out.
+         */
+        internal fun buildScam(
+            message: MessageEntity,
+            hideText: Boolean = false,
+        ): android.app.Notification {
             val resolved = senderResolver.resolve(message.sender)
+            val warning = context.getString(R.string.scam_warning_text, resolved.name)
             return NotificationCompat
                 .Builder(context, Channels.SECURITY)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setLargeIcon(iconFactory.largeIconFor(resolved))
                 .setContentTitle(context.getString(R.string.scam_warning_title))
-                .setContentText(context.getString(R.string.scam_warning_text, resolved.name))
-                .setStyle(NotificationCompat.BigTextStyle().bigText(message.body))
+                .setContentText(warning)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(if (hideText) warning else message.body))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 // The scam warning is per-message and coexists in the shade

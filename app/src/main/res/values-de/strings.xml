@@ -22,6 +22,7 @@
     <string name="mute_applied">Stummgeschaltet. Nachrichten kommen weiterhin hier an, aber nichts benachrichtigt - auch keine OTPs. Betrugswarnungen werden weiterhin angezeigt.</string>
     <string name="mute_removed">Stummschaltung aufgehoben. Benachrichtigungen für diesen Absender sind wieder ein.</string>
     <string name="action_change_category">Kategorie ändern</string>
+    <string name="action_delete_conversation">Unterhaltung löschen</string>
     <string name="action_always_sort_as">Immer einsortieren als…</string>
     <string name="action_copy_message">Nachricht kopieren</string>
     <string name="action_copy_selected_text">Ausgewählten Text kopieren</string>
@@ -31,6 +32,7 @@
     <string name="inbox_empty_title">Noch keine Nachrichten</string>
     <string name="inbox_empty_subtitle">Eingehende SMS erscheinen hier, automatisch in Kategorien sortiert.</string>
     <string name="inbox_empty_filtered">Für diesen Filter gibt es nichts.</string>
+    <string name="inbox_empty_all_archived">Alle Unterhaltungen sind archiviert. Nach unten ziehen, um sie anzuzeigen.</string>
     <string name="inbox_row_actions">Nachrichtenaktionen</string>
     <string name="inbox_draft_preview">Entwurf: %1$s</string>
     <string name="inbox_pinned">Angepinnt</string>
@@ -193,7 +195,19 @@
     <string name="archived_title">Archiviert</string>
     <string name="settings_section_messages">Nachrichten</string>
     <string name="settings_archived">Archivierte Nachrichten</string>
-    <string name="settings_archived_summary">Archivierte Unterhaltungen anzeigen, aus dem Archiv holen oder löschen</string>
+    <string name="settings_archived_summary_on">Oben im Posteingang nach unten ziehen, um archivierte Unterhaltungen anzuzeigen. Zum Öffnen tippen.</string>
+    <string name="settings_archived_summary_off">Aus: Archivierte Unterhaltungen erscheinen nur hier. Zum Öffnen tippen.</string>
+    <string name="action_show_archived">Archivierte anzeigen</string>
+    <string name="inbox_archived_pull_hint">Weiter ziehen, um Archiviert anzuzeigen</string>
+    <string name="inbox_archived_release_hint">Loslassen, um Archiviert anzuzeigen</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s und %2$d weitere</item>
+        <item quantity="other">%1$s und %2$d weitere</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Archiviert, %d Unterhaltung</item>
+        <item quantity="other">Archiviert, %d Unterhaltungen</item>
+    </plurals>
     <string name="archived_empty_title">Nichts archiviert</string>
     <string name="archived_empty_subtitle">Unterhaltungen, die Sie archivieren, erscheinen hier.</string>
     <string name="action_unarchive">Aus Archiv holen</string>
@@ -385,6 +399,28 @@
     <string name="balance_no_lock_open_settings">Sicherheitseinstellungen öffnen</string>
     <string name="balance_unavailable_title">Prüfung derzeit nicht möglich</string>
     <string name="balance_unavailable_text">Die Geräteauthentifizierung ist vorübergehend nicht verfügbar. Kontostände bleiben verborgen - versuchen Sie es gleich noch einmal.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Datenschutz</string>
+    <string name="settings_app_lock">App sperren</string>
+    <string name="settings_app_lock_summary">Beim Öffnen von Clear SMS mit Ihrer Displaysperre entsperren. Die Vorschau bleibt auch in den letzten Apps verborgen.</string>
+    <string name="settings_app_relock">Erneut sperren</string>
+    <string name="settings_app_relock_immediately">Jedes Mal, wenn Sie die App verlassen</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">Nach %1$d Minute Abwesenheit</item>
+        <item quantity="other">Nach %1$d Minuten Abwesenheit</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">Wenn sich der Bildschirm ausschaltet</string>
+    <string name="settings_hide_notification_text">Nachrichtentext in Benachrichtigungen ausblenden</string>
+    <string name="settings_hide_notification_text_summary">Mit „App sperren“ zeigen Benachrichtigungen, wer geschrieben hat, aber nicht was. OTP-Codes werden weiter angezeigt.</string>
+    <string name="app_lock_no_lock_text">Zum Sperren der App ist eine Displaysperre nötig (PIN, Muster oder Passwort). Richten Sie zuerst eine in den Systemeinstellungen ein.</string>
+    <string name="app_lock_unavailable_text">Die Geräteauthentifizierung ist vorübergehend nicht verfügbar. Clear SMS bleibt gesperrt - versuchen Sie es gleich noch einmal.</string>
+    <string name="app_lock_title">Clear SMS ist gesperrt</string>
+    <string name="app_lock_body">Entsperren Sie mit Ihrer Displaysperre, um Ihre Nachrichten zu lesen.</string>
+    <string name="app_lock_share_pending">Entsperren, um das Teilen abzuschließen</string>
+    <string name="app_lock_unlock">Entsperren</string>
+    <string name="app_lock_prompt_title">Clear SMS entsperren</string>
+    <string name="app_lock_paused_banner">Die App-Sperre ist pausiert, weil dieses Telefon keine Displaysperre hat.</string>
+    <string name="notification_text_hidden">Neue Nachricht</string>
     <string name="action_ok">OK</string>
     <string name="rule_saved_needs_resort_title">Regel gespeichert</string>
     <string name="rule_saved_show_me">Dorthin wechseln</string>

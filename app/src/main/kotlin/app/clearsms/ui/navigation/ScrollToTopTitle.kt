@@ -17,10 +17,14 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -102,6 +106,10 @@ object TitleCollapse {
  *
  * [expandedTrailing] is optional content placed at the END of the title line
  * in the EXPANDED row only, hidden by [TitleCollapse] as the bar collapses.
+ *
+ * [accessibilityActions] are extra screen-reader actions on the title, next
+ * to its "Scroll to top" click (the Inbox adds "Show archived", issue #184).
+ * Finance and Alerts pass none.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +117,7 @@ fun ScrollToTopTitle(
     scrollBehavior: TopAppBarScrollBehavior,
     listState: LazyListState,
     expandedTrailing: (@Composable () -> Unit)? = null,
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val scope = rememberCoroutineScope()
     val expandedRow = TitleCollapse.isExpandedRow(LocalTextStyle.current, MaterialTheme.typography)
@@ -132,7 +141,13 @@ fun ScrollToTopTitle(
                         role = Role.Button,
                     ) {
                         scope.launch { scrollToTop(listState, scrollBehavior.state) }
-                    },
+                    }.then(
+                        if (accessibilityActions.isEmpty()) {
+                            Modifier
+                        } else {
+                            Modifier.semantics { customActions = accessibilityActions }
+                        },
+                    ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -162,4 +177,47 @@ suspend fun scrollToTop(
         animate(initialValue = bar.heightOffset, targetValue = 0f) { value, _ -> bar.heightOffset = value }
         bar.contentOffset = 0f
     }
+}
+
+/**
+ * The bar is fully open: none of it has collapsed yet. The inbox's Archived
+ * pull (issue #184) may only start then, so a downward drag first opens a
+ * collapsed bar exactly as before.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+fun TopAppBarState.isFullyExpanded(): Boolean = collapsedFraction == 0f
+
+/**
+ * [scrollToTop], then [atTop], then - if the item at [index] is still not
+ * on screen (banners can fill a short window) - scrolls it into view. The
+ * inbox's "Show archived" action uses it to unfold the Archived row once
+ * the list is at the top and bring it up.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+suspend fun scrollToTopShowing(
+    listState: LazyListState,
+    bar: TopAppBarState,
+    index: Int,
+    atTop: () -> Unit,
+    isVisible: () -> Boolean,
+) {
+    scrollToTop(listState, bar)
+    atTop()
+    withFrameNanos { }
+    if (!isVisible()) listState.animateScrollToItem(index)
+}
+
+/**
+ * Scrolls the item at [index] (identified by [key]) into view when it is
+ * not fully on screen - the inbox uses it when a pull opens the Archived row
+ * below the fold of a short window. Lives here with the other list scrolls
+ * the tabs share, so no tab grows its own.
+ */
+suspend fun LazyListState.bringItemIntoView(
+    index: Int,
+    key: Any,
+) {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.key == key }
+    if (item == null || item.offset + item.size > info.viewportEndOffset) animateScrollToItem(index)
 }

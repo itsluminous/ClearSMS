@@ -82,6 +82,7 @@ class SortingBannerPolicyTest {
             .containsExactly(
                 InboxBannerSlot.OTP,
                 InboxBannerSlot.DEFAULT_SMS,
+                InboxBannerSlot.APP_LOCK_PAUSED,
                 InboxBannerSlot.CONTACTS_PERMISSION,
                 InboxBannerSlot.SORTING,
             ).inOrder()

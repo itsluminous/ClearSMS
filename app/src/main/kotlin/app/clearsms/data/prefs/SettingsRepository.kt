@@ -1,5 +1,6 @@
 package app.clearsms.data.prefs
 
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.DelayedSendDelay
 import app.clearsms.domain.model.EnabledSections
@@ -61,6 +62,16 @@ interface SettingsRepository {
     val recycleBinEnabled: Flow<Boolean>
 
     suspend fun setRecycleBinEnabled(value: Boolean)
+
+    /**
+     * Whether the inbox carries the hidden Archived row that a pull at the
+     * top of the list unfolds (issue #184). Default ON. It only decides
+     * whether the inbox offers the row and the pull gesture: archiving
+     * itself, and the Archived screen in Settings, work either way.
+     */
+    val archivedInboxRow: Flow<Boolean>
+
+    suspend fun setArchivedInboxRow(value: Boolean)
 
     /**
      * Privacy gate for the Finance tab: when false, balances (account
@@ -239,6 +250,34 @@ interface SettingsRepository {
     val directCall: Flow<Boolean>
 
     suspend fun setDirectCall(value: Boolean)
+
+    /**
+     * App lock (Settings > Privacy > Lock app, GitHub #192): opening the
+     * app asks for the device screen lock, and its preview stays hidden in
+     * recent apps. Default OFF. Security-sensitive like [showBalance], so it
+     * never rides a settings backup (SettingsBackupCatalog.excludedKeys).
+     * Independent of [showBalance]: unlocking the app never reveals
+     * balances.
+     */
+    val appLockEnabled: Flow<Boolean>
+
+    suspend fun setAppLockEnabled(value: Boolean)
+
+    /** When the app lock asks again after an unlock; only consulted while [appLockEnabled]. */
+    val appRelockDelay: Flow<AppRelockDelay>
+
+    suspend fun setAppRelockDelay(value: AppRelockDelay)
+
+    /**
+     * With the app lock on, message notifications show the sender and
+     * "New message" instead of the text, even while the app is open (a
+     * notification keeps its text after the app locks). Opt-in (default OFF) so OTP and
+     * inline-reply habits do not change for people who only want the app
+     * itself locked; OTP notifications keep their code either way.
+     */
+    val hideNotificationText: Flow<Boolean>
+
+    suspend fun setHideNotificationText(value: Boolean)
 
     /** Backing plate drawn behind bundled sender logos. */
     val logoBackground: Flow<LogoBackground>

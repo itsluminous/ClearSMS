@@ -65,6 +65,8 @@ handles OTPs intelligently - all completely offline, on your device.
 - **OTP handling** - big, copyable OTP notifications, optional auto-copy, and
   configurable auto-delete (24h / 3d / 7d / never).
 - **Scam awareness** - heuristic flagging of likely scam/fraud messages.
+- **App lock** - an optional lock on the whole app with your phone's screen lock,
+  a hidden preview in recent apps, and optional hidden message text in notifications.
 - **Material You** - dynamic color on Android 12+, with a curated teal/indigo palette
   on older devices. Light, dark, and system themes.
 - **Community rules** - categorization rules are plain JSON, bundled with the app and
@@ -96,6 +98,8 @@ Everything shipped, and what's on the roadmap:
 - [x] Replies to numeric short codes (the "reply WEITER to re-enable data" case); a short code you saved as a contact opens the composer directly, and an alphanumeric sender id explains that the phone cannot address a reply to a name instead of pretending the sender refuses them
 - [x] Tappable links, phone numbers and UPI payment links in messages (tapping a number opens the dialer; scam-flagged messages warn first)
 - [x] Undo for delete & archive (Gmail-style snackbar)
+- [x] Pull down at the top of the inbox to reveal a hidden Archived row under the filter pills, with the archived conversation count and the newest senders; tapping it opens the Archived screen. It stays open until scrolled out of view, a fling never opens it, and it is off in selection mode. With a screen reader, Switch Access or a keyboard the row is always shown, and the title offers a "Show archived" action. A switch on Settings → Messages → Archived messages turns the row off; archiving itself keeps working
+- [x] Delete a whole conversation from inside it: three-dot menu → Delete conversation asks the same question the inbox does (recycle bin or delete forever, by the bin setting), then returns to the inbox, where Undo restores it
 - [x] Strip accents before sending, so one diacritic does not turn a single SMS into several (opt-in setting; applies silently, and only when it actually saves a message)
 - [x] Configurable swipe dead zone with a live translucent preview, for phones where scrolling triggered swipe actions
 - [x] Swipe-away in-app notification bars ("Message sent", schedule confirmations); swiping an UNDO bar keeps the deletion
@@ -124,7 +128,7 @@ Everything shipped, and what's on the roadmap:
 - [x] Automatic categorization: Important / Promotional / Personal / OTP / Unknown / Spam (466 community rules + 715k sender directory)
 - [x] Automatic full re-sort after an app update ships new rules, with a progress banner in the inbox
 - [x] A rule added from a message applies to that sender's existing messages at once (body-only rules point you at the full re-sort instead)
-- [x] One-step "Always sort as" rules from a message, no regex needed; the full editor explains any rejection
+- [x] One-step "Always sort as" rules from a message, no regex needed; the full editor explains any rejection. The rule picks the category only: a bank's transactions, bills and balance alerts are still read into Finance and Alerts, and a money message is never left in Promotional or Spam
 - [x] Category filter pills: choose which are visible and drag them into the order you want, on the Inbox, Finance and Alerts tabs (tags hidden under single-category filters)
 - [x] Tap the title bar to jump back to the top of a long list
 - [x] Hide whole sections you do not use (Inbox, Finance or Alerts) from Settings - the tab disappears and its notifications stop; at least one stays on
@@ -155,13 +159,15 @@ Everything shipped, and what's on the roadmap:
 - [x] Missed-message notifications after signal loss or default-app switches
 - [x] Messages from unrecognised senders get their own notification category, on by default
 - [x] A Settings shortcut into Android's own per-category notification settings
-- [ ] App-wide biometric/PIN lock (today the lock covers Finance balances)
+- [x] App lock (Settings → Privacy → Lock app, off by default): the app opens on its own lock screen and asks for the phone's screen lock (fingerprint, face, PIN, pattern or password); Cancel keeps the lock screen up with an Unlock button, it never closes the app. Lock again after 1, 5 or 15 minutes away (default 1), every time you leave, or when the screen turns off. The camera, photo, file and contact pickers the app opens do not count as leaving. Notification taps, shares, links and launcher or Direct Share shortcuts wait behind the lock and finish after the unlock. Its preview is hidden in recent apps (Android 13+ keeps screenshots working; older versions block them). With no screen lock on the phone the lock pauses and the inbox says so
+- [x] Hide message text in notifications (opt-in, with the app lock on): every message notification shows only the sender and "New message". Reply and Mark as read stay, Share opens the conversation (behind the lock when the app is locked), Delete is left to the app, OTP codes still show without the rest of the message, and bill reminders show only their title
+- [x] Show balance moved to Settings → Privacy beside the app lock; it keeps its own meaning, so unlocking the app never shows balances
 
 **Data & privacy**
 - [x] Fully offline: no INTERNET permission (sole exception: the system's carrier MMS transaction)
 - [x] One opt-in permission, named honestly: CALL_PHONE is declared (Android allows no conditional declaration, so every install lists "make and manage phone calls") but requested only when you turn Direct call on, and never used while it is off
 - [x] Local backup & restore for messages AND settings (timestamped files, chosen folder, scheduled)
-- [x] Settings backup with security-sensitive keys excluded by design (the balance lock and Direct call never ride a file), and your own rules travel with it
+- [x] Settings backup with security-sensitive keys excluded by design (the app lock, the balance lock and Direct call never ride a file), and your own rules travel with it
 - [x] Share diagnostic logs from Settings when reporting a bug - the app records no message text, contacts, numbers, OTPs or account numbers, you preview the exact text first, and you choose whether sender IDs are masked
 - [x] Settings organised into sections, with search that reaches settings inside them
 - [ ] Encrypted backups
@@ -221,14 +227,14 @@ by `scripts/translation_status.py` and checked by a unit test.
 <!-- Generated by scripts/translation_status.py - do not edit by hand. -->
 | Language | Code | Translated | Coverage |
 | --- | --- | ---: | ---: |
-| Hinglish | `b+hi+Latn` | 823 / 823 | 100% |
-| German | `de` | 823 / 823 | 100% |
-| Spanish | `es` | 823 / 823 | 100% |
-| Hindi | `hi` | 823 / 823 | 100% |
-| Polish | `pl` | 823 / 823 | 100% |
-| Russian | `ru` | 823 / 823 | 100% |
+| Hinglish | `b+hi+Latn` | 849 / 849 | 100% |
+| German | `de` | 849 / 849 | 100% |
+| Spanish | `es` | 849 / 849 | 100% |
+| Hindi | `hi` | 849 / 849 | 100% |
+| Polish | `pl` | 849 / 849 | 100% |
+| Russian | `ru` | 849 / 849 | 100% |
 
-Coverage counts strings the translation defines, out of 823 translatable items in English (each plural counted once); it measures presence, not quality. Regenerate with `python3 scripts/translation_status.py`.
+Coverage counts strings the translation defines, out of 849 translatable items in English (each plural counted once); it measures presence, not quality. Regenerate with `python3 scripts/translation_status.py`.
 <!-- translation-status:end -->
 
 ## License

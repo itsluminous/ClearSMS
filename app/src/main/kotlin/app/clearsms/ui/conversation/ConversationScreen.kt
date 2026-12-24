@@ -123,6 +123,7 @@ import app.clearsms.ui.components.AmountKind
 import app.clearsms.ui.components.AmountText
 import app.clearsms.ui.components.AttachmentPickerSheet
 import app.clearsms.ui.components.BodyLink
+import app.clearsms.ui.components.DeleteConfirmationDialog
 import app.clearsms.ui.components.DialableNumber
 import app.clearsms.ui.components.LinkifiedBodyText
 import app.clearsms.ui.components.LocalMessageTextScale
@@ -160,6 +161,11 @@ fun ConversationScreen(
     onBack: () -> Unit,
     onCreateRule: (sender: String, body: String) -> Unit,
     onForward: (text: String) -> Unit,
+    /**
+     * The whole conversation was just deleted from the overflow menu: leave
+     * it for the screen that shows the Undo (the inbox).
+     */
+    onConversationDeleted: () -> Unit,
     viewModel: ConversationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -174,6 +180,12 @@ fun ConversationScreen(
     // reopening the conversation restores unsent text.
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
+    // The overflow's "Delete conversation" confirmation (issue #184).
+    // Saveable: a rotation must not silently drop the open dialog.
+    var confirmDeleteConversation by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        viewModel.conversationDeleted.collect { onConversationDeleted() }
+    }
 
     // Failed outgoing message whose Retry/Delete dialog is open (from a
     // bubble tap); survives rotation so the choice is never silently lost.
@@ -586,21 +598,22 @@ fun ConversationScreen(
                                 icon = Icons.Outlined.Call,
                             )
                         }
-                        if (state.address.isNotBlank()) {
-                            // Overflow: the per-sender notification toggle
-                            // (label reflects the current state) followed by
-                            // Change category, mirroring the inbox selection
-                            // overflow where "Always sort as…" sits last. Both
-                            // share this one address gate, so the menu is
-                            // never rendered empty: when it exists it always
-                            // holds at least Mute/Unmute.
-                            var menuOpen by remember { mutableStateOf(false) }
-                            TooltipIconButton(
-                                label = stringResource(R.string.action_more_options),
-                                onClick = { menuOpen = true },
-                                icon = Icons.Outlined.MoreVert,
-                            )
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        // Overflow: the per-sender notification toggle
+                        // (label reflects the current state) and Change
+                        // category, mirroring the inbox selection overflow
+                        // where "Always sort as…" sits last; both need a
+                        // sender address. Delete conversation (issue #184)
+                        // needs only the thread, so the menu always exists
+                        // and is never empty, and the destructive entry sits
+                        // last, below a divider.
+                        var menuOpen by remember { mutableStateOf(false) }
+                        TooltipIconButton(
+                            label = stringResource(R.string.action_more_options),
+                            onClick = { menuOpen = true },
+                            icon = Icons.Outlined.MoreVert,
+                        )
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            if (state.address.isNotBlank()) {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
@@ -632,7 +645,16 @@ fun ConversationScreen(
                                         changeCategoryOpen = true
                                     },
                                 )
+                                HorizontalDivider()
                             }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_delete_conversation)) },
+                                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    confirmDeleteConversation = true
+                                },
+                            )
                         }
                     },
                 )
@@ -972,6 +994,24 @@ fun ConversationScreen(
                     viewModel.editSchedule(target, atMs)
                 }
             },
+        )
+    }
+
+    if (confirmDeleteConversation) {
+        // The inbox's own dialog, strings and bin-or-forever wording, for
+        // the one conversation this screen shows.
+        DeleteConfirmationDialog(
+            title = stringResource(R.string.selection_delete_threads_title),
+            text =
+                stringResource(
+                    DeleteConfirmationText.bodyRes(DeleteConfirmationText.Target.CONVERSATIONS, state.recycleBinEnabled),
+                    1,
+                ),
+            onConfirm = {
+                confirmDeleteConversation = false
+                viewModel.deleteConversation()
+            },
+            onDismiss = { confirmDeleteConversation = false },
         )
     }
 

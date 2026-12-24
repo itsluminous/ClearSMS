@@ -74,6 +74,13 @@ Add to an existing institution file when one exists - one institution per file,
 with related debit/credit/balance rules grouped together. Only create a new file
 for a genuinely new institution.
 
+**Writing for a country other than India?** Use that country's folder
+(`rules/pakistan/`, `rules/vietnam/`, or a new one) and add
+`"regions": ["<ISO code>"]` inside `match`. The app then skips the rule for
+senders that show another country, and a unit test rejects regional rules that
+file Personal or Spam, flag a scam, sit above priority 500, use a bare number
+without a sender of their own, or match another country's sample messages. *Regional rules* in CONTRIBUTING.md has the details.
+
 Put institution-specific rules in the institution's file, not in `generic/`. The
 `generic-*` rules are a deliberate last-resort safety net; every message they
 catch is a rule someone hasn't written yet.
@@ -125,6 +132,9 @@ Points worth copying:
   use, such as `otp_mention`).
 - **`priority`**: institution-specific rules sit at 100–500, generic ones ≤ 50,
   scam checks ~600. Higher wins.
+- **`regions`**: leave it out for an Indian rule; it then runs for everyone, as
+  every rule always has. Set it (`["PK"]`) for a rule written for another
+  country.
 
 ## 5. Write patterns that cannot hang the app
 

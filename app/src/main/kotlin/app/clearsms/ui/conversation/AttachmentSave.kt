@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import app.clearsms.R
 import app.clearsms.data.db.AttachmentEntity
 import app.clearsms.mms.mmsAttachmentFile
+import app.clearsms.ui.applock.LocalAppLockHandoff
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -149,6 +150,9 @@ internal fun rememberAttachmentSaver(snackbarHostState: SnackbarHostState): (Lis
     // open picker is for, the rest wait for their own picker.
     var queue by remember { mutableStateOf<List<AttachmentEntity>>(emptyList()) }
     var launchNext: (() -> Unit)? by remember { mutableStateOf(null) }
+    // The save picker is the app's own hand-off (#192): coming back from it
+    // does not show the lock screen, which would cancel the copy.
+    val lockHandoff = LocalAppLockHandoff.current
     val launcher =
         rememberLauncherForActivityResult(AttachmentSave.CreateAttachmentDocument()) { uri ->
             val current = queue.firstOrNull()
@@ -164,10 +168,16 @@ internal fun rememberAttachmentSaver(snackbarHostState: SnackbarHostState): (Lis
                 snackbarHostState.showSnackbar(if (saved) savedMessage else failedMessage)
             }
         }
-    launchNext = { queue.firstOrNull()?.let { launcher.launch(AttachmentSave.requestFor(it)) } }
+    launchNext = {
+        queue.firstOrNull()?.let {
+            lockHandoff.beforePicker()
+            launcher.launch(AttachmentSave.requestFor(it))
+        }
+    }
     return { attachments ->
         if (attachments.isNotEmpty() && queue.isEmpty()) {
             queue = attachments
+            lockHandoff.beforePicker()
             launcher.launch(AttachmentSave.requestFor(attachments.first()))
         }
     }

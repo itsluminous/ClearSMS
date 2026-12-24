@@ -22,6 +22,7 @@
     <string name="mute_applied">Silenciado. Los mensajes siguen llegando aquí, pero nada notificará, ni siquiera los OTP. Los avisos de fraude sí se muestran.</string>
     <string name="mute_removed">Silencio desactivado. Las notificaciones de este remitente están activadas de nuevo.</string>
     <string name="action_change_category">Cambiar categoría</string>
+    <string name="action_delete_conversation">Eliminar conversación</string>
     <string name="action_always_sort_as">Clasificar siempre como…</string>
     <string name="action_copy_message">Copiar mensaje</string>
     <string name="action_copy_selected_text">Copiar texto seleccionado</string>
@@ -31,6 +32,7 @@
     <string name="inbox_empty_title">Aún no hay mensajes</string>
     <string name="inbox_empty_subtitle">Los SMS que reciba aparecerán aquí, organizados automáticamente por categorías.</string>
     <string name="inbox_empty_filtered">No hay nada para este filtro.</string>
+    <string name="inbox_empty_all_archived">Todas las conversaciones están archivadas. Deslice hacia abajo para verlas.</string>
     <string name="inbox_row_actions">Acciones del mensaje</string>
     <string name="inbox_draft_preview">Borrador: %1$s</string>
     <string name="inbox_pinned">Fijado</string>
@@ -195,7 +197,21 @@
     <string name="archived_title">Archivados</string>
     <string name="settings_section_messages">Mensajes</string>
     <string name="settings_archived">Mensajes archivados</string>
-    <string name="settings_archived_summary">Ver, desarchivar o eliminar conversaciones archivadas</string>
+    <string name="settings_archived_summary_on">Deslice hacia abajo en la parte superior de la bandeja de entrada para ver las conversaciones archivadas. Toque para abrir.</string>
+    <string name="settings_archived_summary_off">Desactivado: las conversaciones archivadas solo aparecen aquí. Toque para abrir.</string>
+    <string name="action_show_archived">Mostrar archivados</string>
+    <string name="inbox_archived_pull_hint">Siga deslizando para ver Archivados</string>
+    <string name="inbox_archived_release_hint">Suelte para ver Archivados</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s y %2$d más</item>
+        <item quantity="many">%1$s y %2$d más</item>
+        <item quantity="other">%1$s y %2$d más</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Archivados, %d conversación</item>
+        <item quantity="many">Archivados, %d conversaciones</item>
+        <item quantity="other">Archivados, %d conversaciones</item>
+    </plurals>
     <string name="archived_empty_title">Nada archivado</string>
     <string name="archived_empty_subtitle">Las conversaciones que archive aparecerán aquí.</string>
     <string name="action_unarchive">Desarchivar</string>
@@ -388,6 +404,29 @@
     <string name="balance_no_lock_open_settings">Abrir ajustes de seguridad</string>
     <string name="balance_unavailable_title">No se puede verificar ahora</string>
     <string name="balance_unavailable_text">La autenticación del dispositivo no está disponible temporalmente. Los saldos permanecen ocultos; inténtelo de nuevo en un momento.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Privacidad</string>
+    <string name="settings_app_lock">Bloquear app</string>
+    <string name="settings_app_lock_summary">Desbloquee con su bloqueo de pantalla al abrir Clear SMS. Su vista previa también queda oculta en las apps recientes.</string>
+    <string name="settings_app_relock">Volver a bloquear</string>
+    <string name="settings_app_relock_immediately">Cada vez que salga de la app</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">Tras %1$d minuto fuera</item>
+        <item quantity="many">Tras %1$d minutos fuera</item>
+        <item quantity="other">Tras %1$d minutos fuera</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">Cuando se apague la pantalla</string>
+    <string name="settings_hide_notification_text">Ocultar el texto de los mensajes en las notificaciones</string>
+    <string name="settings_hide_notification_text_summary">Con Bloquear app activado, las notificaciones muestran quién escribió, no qué escribió. Los códigos OTP se siguen mostrando.</string>
+    <string name="app_lock_no_lock_text">Para bloquear la app hace falta un bloqueo de pantalla (PIN, patrón o contraseña). Configure uno primero en los ajustes del sistema.</string>
+    <string name="app_lock_unavailable_text">La autenticación del dispositivo no está disponible por ahora. Clear SMS sigue bloqueada: inténtelo de nuevo en un momento.</string>
+    <string name="app_lock_title">Clear SMS está bloqueada</string>
+    <string name="app_lock_body">Desbloquee con su bloqueo de pantalla para leer sus mensajes.</string>
+    <string name="app_lock_share_pending">Desbloquee para terminar de compartir</string>
+    <string name="app_lock_unlock">Desbloquear</string>
+    <string name="app_lock_prompt_title">Desbloquear Clear SMS</string>
+    <string name="app_lock_paused_banner">El bloqueo de la app está en pausa porque este teléfono no tiene bloqueo de pantalla.</string>
+    <string name="notification_text_hidden">Mensaje nuevo</string>
     <string name="action_ok">Aceptar</string>
     <string name="rule_saved_needs_resort_title">Regla guardada</string>
     <string name="rule_saved_show_me">Ir allí</string>

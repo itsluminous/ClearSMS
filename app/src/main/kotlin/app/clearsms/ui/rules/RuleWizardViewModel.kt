@@ -108,6 +108,11 @@ data class RuleWizardUiState(
     val extractOverride: Map<String, String>? = null,
     /** Guard ids carried over verbatim from the loaded rule. */
     val guardsNone: List<String> = emptyList(),
+    /**
+     * Country scope carried over verbatim from the loaded rule, so editing
+     * or duplicating a regional rule never turns it into a global one.
+     */
+    val regions: List<String> = emptyList(),
     /** Explicit extract types carried over verbatim from the loaded rule. */
     val extractTypes: Map<String, String> = emptyMap(),
     /** Notification template carried over verbatim from the loaded rule. */
@@ -215,6 +220,7 @@ class RuleWizardViewModel
                         patternOverride = definition.match.bodyPattern.orEmpty(),
                         extractOverride = definition.action.extract,
                         guardsNone = definition.match.guardsNone,
+                        regions = definition.match.regions,
                         extractTypes = definition.action.extractTypes,
                         notificationAction = definition.action.notification,
                         category = definition.action.category,
@@ -485,6 +491,7 @@ class RuleWizardViewModel
                         bodyMustContain = s.mustContain.toList(),
                         bodyMustNotContain = mustNotContainWords(s.mustNotContain),
                         guardsNone = s.guardsNone,
+                        regions = s.regions,
                     ),
                 action =
                     RuleAction(

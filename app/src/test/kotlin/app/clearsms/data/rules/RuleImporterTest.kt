@@ -74,4 +74,43 @@ class RuleImporterTest {
         val rows = importer.import(document(rule("ok-2", """(?i)debited[\s\S]{0,40}?account""")))
         assertThat(rows).hasSize(1)
     }
+
+    private fun scoped(regions: String): String =
+        """
+        {"id":"scoped","priority":1,
+         "match":{"body_pattern":"x","regions":$regions},
+         "action":{"category":"promotional"}}
+        """.trimIndent()
+
+    @Test
+    fun `country codes are kept on import`() {
+        val rows = importer.import(document(scoped("""["PK","VN"]""")))
+        val definition = rows.single().toDefinition(Json { ignoreUnknownKeys = true })
+        assertThat(definition?.match?.regions).containsExactly("PK", "VN").inOrder()
+    }
+
+    @Test
+    fun `a country name or an unknown code is rejected`() {
+        for (bad in listOf("""["Pakistan"]""", """["XX"]""", """[""]""", """["ß"]""", """["ﬁ"]""")) {
+            val e = assertThrows(IllegalArgumentException::class.java) { importer.import(document(scoped(bad))) }
+            assertThat(e).hasMessageThat().contains("country code")
+        }
+    }
+
+    @Test
+    fun `lower-case codes are stored upper case`() {
+        val rows = importer.import(document(scoped("""["pk"]""")))
+        val definition = rows.single().toDefinition(Json { ignoreUnknownKeys = true })
+        assertThat(definition?.match?.regions).containsExactly("PK")
+    }
+
+    @Test
+    fun `too many countries on one rule is rejected`() {
+        val codes = listOf("IN", "PK", "VN", "CN", "BD", "LK", "NP", "US", "GB", "DE", "FR")
+        val e =
+            assertThrows(IllegalArgumentException::class.java) {
+                importer.import(document(scoped(codes.joinToString(",", "[", "]") { "\"$it\"" })))
+            }
+        assertThat(e).hasMessageThat().contains("maximum ${RuleImporter.MAX_REGIONS_PER_RULE}")
+    }
 }

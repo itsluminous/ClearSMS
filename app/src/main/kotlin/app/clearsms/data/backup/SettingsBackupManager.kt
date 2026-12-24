@@ -117,6 +117,9 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.BooleanEntry("show_transaction_details"),
             SettingsBackupEntry.StringEntry("message_sort_order"),
             SettingsBackupEntry.BooleanEntry("recycle_bin_enabled"),
+            // The inbox's pull-to-reveal Archived row (issue #184): a plain
+            // display choice, restored like the Unread switch.
+            SettingsBackupEntry.BooleanEntry("archived_inbox_row"),
             SettingsBackupEntry.BooleanEntry("mms_sending_enabled"),
             SettingsBackupEntry.BooleanEntry("delayed_send_enabled"),
             SettingsBackupEntry.StringEntry("delayed_send_delay"),
@@ -188,7 +191,13 @@ internal object SettingsBackupCatalog {
      *   device. Restoring true would either lie (a toggle reading ON with
      *   the permission ungranted) or silently re-enable one-click calling
      *   from a file; re-opting in on the new device is the one path that
-     *   requests the permission, so the user takes it again deliberately.
+     *   requests the permission, so the user takes it again deliberately;
+     * - `app_lock`, `app_relock_delay`, `hide_notification_text` - the app
+     *   lock (GitHub #192) and the two settings that tune it. Security-
+     *   sensitive for the same reason as `show_balance`: a restored file
+     *   must never switch the lock off, stretch how long it waits before
+     *   locking again, or bring message text back into the notification
+     *   shade. Each is set on the device that uses it.
      */
     val excludedKeys: Set<String> =
         setOf(
@@ -198,6 +207,9 @@ internal object SettingsBackupCatalog {
             "schedule_send_tip_shown",
             "last_sorted_version_code",
             "direct_call",
+            "app_lock",
+            "app_relock_delay",
+            "hide_notification_text",
         )
 }
 

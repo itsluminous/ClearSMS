@@ -22,6 +22,7 @@
     <string name="mute_applied">म्यूट किया गया। संदेश यहां आते रहेंगे, लेकिन कोई सूचना नहीं मिलेगी - OTP भी नहीं। धोखाधड़ी की चेतावनियां फिर भी दिखेंगी।</string>
     <string name="mute_removed">अनम्यूट किया गया। इस भेजने वाले की सूचनाएं फिर से चालू हैं।</string>
     <string name="action_change_category">श्रेणी बदलें</string>
+    <string name="action_delete_conversation">बातचीत हटाएं</string>
     <string name="action_always_sort_as">हमेशा इस श्रेणी में रखें…</string>
     <string name="action_copy_message">संदेश कॉपी करें</string>
     <string name="action_copy_selected_text">चुना हुआ टेक्स्ट कॉपी करें</string>
@@ -31,6 +32,7 @@
     <string name="inbox_empty_title">अभी कोई संदेश नहीं</string>
     <string name="inbox_empty_subtitle">आने वाले SMS यहां दिखेंगे, अपने आप श्रेणियों में व्यवस्थित।</string>
     <string name="inbox_empty_filtered">इस फ़िल्टर में कुछ नहीं है।</string>
+    <string name="inbox_empty_all_archived">सभी बातचीत संग्रहित हैं। उन्हें देखने के लिए नीचे खींचें।</string>
     <string name="inbox_row_actions">संदेश कार्रवाइयां</string>
     <string name="inbox_draft_preview">ड्राफ़्ट: %1$s</string>
     <string name="inbox_pinned">पिन किया गया</string>
@@ -193,7 +195,19 @@
     <string name="archived_title">संग्रहित</string>
     <string name="settings_section_messages">संदेश</string>
     <string name="settings_archived">संग्रहित संदेश</string>
-    <string name="settings_archived_summary">संग्रहित बातचीत देखें, संग्रह से निकालें या हटाएं</string>
+    <string name="settings_archived_summary_on">संग्रहित बातचीत देखने के लिए इनबॉक्स में सबसे ऊपर नीचे की ओर खींचें। खोलने के लिए टैप करें।</string>
+    <string name="settings_archived_summary_off">बंद: संग्रहित बातचीत सिर्फ़ यहां दिखती हैं। खोलने के लिए टैप करें।</string>
+    <string name="action_show_archived">संग्रहित दिखाएं</string>
+    <string name="inbox_archived_pull_hint">संग्रहित देखने के लिए खींचते रहें</string>
+    <string name="inbox_archived_release_hint">संग्रहित देखने के लिए छोड़ें</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s और %2$d अन्य</item>
+        <item quantity="other">%1$s और %2$d अन्य</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">संग्रहित, %d बातचीत</item>
+        <item quantity="other">संग्रहित, %d बातचीत</item>
+    </plurals>
     <string name="archived_empty_title">कुछ भी संग्रहित नहीं</string>
     <string name="archived_empty_subtitle">आपकी संग्रहित की गई बातचीत यहां दिखती हैं।</string>
     <string name="action_unarchive">संग्रह से निकालें</string>
@@ -385,6 +399,28 @@
     <string name="balance_no_lock_open_settings">सुरक्षा सेटिंग खोलें</string>
     <string name="balance_unavailable_title">अभी सत्यापित नहीं किया जा सकता</string>
     <string name="balance_unavailable_text">डिवाइस प्रमाणीकरण अस्थायी रूप से उपलब्ध नहीं है। बैलेंस छिपे रहेंगे - थोड़ी देर में पुनः प्रयास करें।</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">गोपनीयता</string>
+    <string name="settings_app_lock">ऐप लॉक करें</string>
+    <string name="settings_app_lock_summary">Clear SMS खोलते समय अपने स्क्रीन लॉक से अनलॉक करें। हाल के ऐप्स में इसका प्रीव्यू भी छिपा रहता है।</string>
+    <string name="settings_app_relock">फिर से लॉक करें</string>
+    <string name="settings_app_relock_immediately">हर बार जब आप ऐप छोड़ें</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">%1$d मिनट दूर रहने के बाद</item>
+        <item quantity="other">%1$d मिनट दूर रहने के बाद</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">जब स्क्रीन बंद हो</string>
+    <string name="settings_hide_notification_text">सूचनाओं में संदेश का टेक्स्ट छिपाएं</string>
+    <string name="settings_hide_notification_text_summary">"ऐप लॉक करें" चालू होने पर सूचनाएं बताती हैं कि किसने लिखा, यह नहीं कि क्या लिखा। OTP कोड फिर भी दिखते हैं।</string>
+    <string name="app_lock_no_lock_text">ऐप लॉक करने के लिए डिवाइस स्क्रीन लॉक (PIN, पैटर्न या पासवर्ड) चाहिए। पहले सिस्टम सेटिंग में एक सेट करें।</string>
+    <string name="app_lock_unavailable_text">डिवाइस प्रमाणीकरण अस्थायी रूप से उपलब्ध नहीं है। Clear SMS लॉक रहेगा - थोड़ी देर में पुनः प्रयास करें।</string>
+    <string name="app_lock_title">Clear SMS लॉक है</string>
+    <string name="app_lock_body">अपने संदेश पढ़ने के लिए अपने स्क्रीन लॉक से अनलॉक करें।</string>
+    <string name="app_lock_share_pending">शेयर पूरा करने के लिए अनलॉक करें</string>
+    <string name="app_lock_unlock">अनलॉक करें</string>
+    <string name="app_lock_prompt_title">Clear SMS अनलॉक करें</string>
+    <string name="app_lock_paused_banner">ऐप लॉक रुका हुआ है क्योंकि इस फ़ोन में कोई स्क्रीन लॉक नहीं है।</string>
+    <string name="notification_text_hidden">नया संदेश</string>
     <string name="action_ok">ठीक है</string>
     <string name="rule_saved_needs_resort_title">नियम सहेजा गया</string>
     <string name="rule_saved_show_me">मुझे वहां ले जाएं</string>

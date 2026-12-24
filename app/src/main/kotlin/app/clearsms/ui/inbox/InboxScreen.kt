@@ -1,9 +1,14 @@
 package app.clearsms.ui.inbox
 
 import android.Manifest
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,21 +72,38 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -94,6 +117,8 @@ import app.clearsms.domain.model.InboxPill
 import app.clearsms.domain.model.SwipeAction
 import app.clearsms.mms.MmsSnippet
 import app.clearsms.sms.DefaultSmsAppHelper
+import app.clearsms.ui.applock.LocalAppLockPaused
+import app.clearsms.ui.common.CrossScreenUndoEffect
 import app.clearsms.ui.common.DeleteConfirmationText
 import app.clearsms.ui.common.UndoUiEvent
 import app.clearsms.ui.components.AvatarDefaults
@@ -114,11 +139,15 @@ import app.clearsms.ui.components.awaitingFirstPage
 import app.clearsms.ui.components.defaultLabel
 import app.clearsms.ui.navigation.ScrollToTopTitle
 import app.clearsms.ui.navigation.SearchSettingsActions
+import app.clearsms.ui.navigation.bringItemIntoView
+import app.clearsms.ui.navigation.isFullyExpanded
+import app.clearsms.ui.navigation.scrollToTopShowing
 import app.clearsms.ui.rules.SenderRuleDialog
 import app.clearsms.ui.rules.senderRuleSavedMessage
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** Main inbox: OTP banner, category filter chips and latest-per-sender threads. */
@@ -131,6 +160,7 @@ fun InboxScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onCreateRule: (sender: String, body: String) -> Unit,
+    onOpenArchived: () -> Unit,
     viewModel: InboxViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -179,6 +209,9 @@ fun InboxScreen(
             if (result == SnackbarResult.ActionPerformed) viewModel.undo()
         }
     }
+    // The Undo for a conversation deleted from its own overflow menu, which
+    // closed and returned here (issue #184).
+    CrossScreenUndoEffect(snackbarHostState)
 
     // A mute must never be silent about itself: the confirmation names what
     // it covers (OTPs included, scam warnings kept) so nobody later wonders
@@ -202,6 +235,7 @@ fun InboxScreen(
     // provider gap) imports the messages that landed while another app was
     // default.
     val context = LocalContext.current
+    val appLockPaused = LocalAppLockPaused.current
     val defaultSmsBanner = remember { DefaultSmsBannerState() }
     val defaultSmsLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -213,6 +247,75 @@ fun InboxScreen(
         viewModel.onSmsRoleChecked(held, regained = defaultSmsBanner.onRoleChecked(held))
         onPauseOrDispose { }
     }
+
+    // The hidden Archived row (issue #184): folded to zero height between
+    // the pills and the first conversation until a finger pull at the top
+    // unfolds it. Only "open" is saved, so a return from a conversation keeps
+    // a revealed row revealed.
+    val reveal = rememberSaveable(saver = ArchivedRevealState.Saver) { ArchivedRevealState() }
+    val thresholdPx = with(LocalDensity.current) { ArchivedRevealState.THRESHOLD.toPx() }
+    SideEffect { reveal.thresholdPx = thresholdPx }
+    // Screen reader, Switch Access or keyboard: the row is always shown and
+    // there is no gesture to perform.
+    val assistive = rememberAssistiveNavigationActive()
+    val archivedRow = state.archivedRow.takeIf { state.loaded }
+    val gestureAllowed =
+        ArchivedRevealGesture.allowed(
+            rowExists = archivedRow != null,
+            selectionActive = selection.active,
+            assistiveNavigation = assistive,
+        )
+    val currentGestureAllowed by rememberUpdatedState(gestureAllowed)
+    val haptics = LocalHapticFeedback.current
+    val revealConnection =
+        remember(reveal, listState, scrollBehavior) {
+            ArchivedRevealConnection(
+                state = reveal,
+                gestureAllowed = { currentGestureAllowed },
+                listAtTop = { !listState.canScrollBackward },
+                barFullyOpen = { scrollBehavior.state.isFullyExpanded() },
+                onThresholdCrossed = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+            )
+        }
+    LaunchedEffect(gestureAllowed) { if (!gestureAllowed) reveal.cancelPull() }
+    // Nothing archived any more, or the Settings switch turned off: fold, so
+    // a later archive does not reappear already open.
+    LaunchedEffect(archivedRow == null, state.loaded) { if (state.loaded && archivedRow == null) reveal.fold() }
+    // "Folds again once scrolled out of view": the open row leaves the
+    // viewport (it can only leave upwards) and folds while nobody sees it -
+    // the list keeps its first visible conversation by key, so nothing jumps.
+    // The row's list index: the shown banners and the pill row come first.
+    // Read through rememberUpdatedState so the effects below see a banner
+    // appearing or leaving.
+    // The banners the list shows, in order - ONE answer for the list itself
+    // and for the Archived row's index below.
+    val shownBanners =
+        InboxBanners.shown(
+            otp = state.latestOtp != null,
+            defaultSms = defaultSmsBanner.visible,
+            contactsPermission = !contactsPermission.status.isGranted,
+            sorting = state.sortingBanner != null,
+            appLockPaused = appLockPaused,
+        )
+    val archivedRowIndex = InboxBanners.archivedRowIndex(shownBanners, pillRowShown = state.pills.showsRow)
+    val currentRowIndex by rememberUpdatedState(archivedRowIndex)
+    LaunchedEffect(reveal, listState) {
+        snapshotFlow { reveal.isScrolledAway(listState.firstVisibleItemIndex, currentRowIndex) }
+            .collect { scrolledAway -> if (scrolledAway) reveal.fold() }
+    }
+    // A pull that opens the row while banners fill a short window leaves it
+    // below the viewport: bring it up, so the reveal is never invisible.
+    LaunchedEffect(reveal, listState) {
+        // collectLatest: a newer open/fold cancels a scroll still running.
+        snapshotFlow { reveal.open }.collectLatest { open ->
+            if (open && !reveal.dragging) {
+                withFrameNanos { }
+                listState.bringItemIntoView(currentRowIndex, ARCHIVED_ROW_KEY)
+            }
+        }
+    }
+    val archivedRowFocus = remember { FocusRequester() }
+    val view = LocalView.current
 
     // "Always sort as…" is the one-step sender rule (issue #38): pick a
     // category, done. The full wizard stays one tap away inside the dialog.
@@ -257,8 +360,16 @@ fun InboxScreen(
                 .toDp()
         }
     val fabPlacement = InboxFabPlacement.placement(windowHeight)
+    val showArchivedLabel = stringResource(R.string.action_show_archived)
+    val archivedRowDescription =
+        archivedRow?.let { pluralStringResource(R.plurals.inbox_archived_row_description, it.count, it.count) }.orEmpty()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // The reveal sits OUTSIDE the bar's connection on purpose - see
+        // ArchivedRevealConnection for the ordering it relies on.
+        modifier =
+            Modifier
+                .nestedScroll(revealConnection)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SwipeDismissSnackbarHost(snackbarHostState) },
         topBar = {
             if (selection.active) {
@@ -317,6 +428,38 @@ fun InboxScreen(
                         ScrollToTopTitle(
                             scrollBehavior = scrollBehavior,
                             listState = listState,
+                            // The non-gesture way to the Archived row for a
+                            // screen reader: scroll up, unfold the row, focus it.
+                            accessibilityActions =
+                                if (archivedRow != null) {
+                                    listOf(
+                                        CustomAccessibilityAction(showArchivedLabel) {
+                                            scope.launch {
+                                                scrollToTopShowing(
+                                                    listState = listState,
+                                                    bar = scrollBehavior.state,
+                                                    index = archivedRowIndex,
+                                                    atTop = reveal::reveal,
+                                                    isVisible = {
+                                                        listState.layoutInfo.visibleItemsInfo.any { it.key == ARCHIVED_ROW_KEY }
+                                                    },
+                                                )
+                                                withFrameNanos { }
+                                                // Keyboard and Switch Access follow input
+                                                // focus; a screen reader also hears where
+                                                // it landed, focus or not.
+                                                runCatching { archivedRowFocus.requestFocus() }
+                                                if (archivedRowDescription.isNotEmpty()) {
+                                                    @Suppress("DEPRECATION")
+                                                    view.announceForAccessibility(archivedRowDescription)
+                                                }
+                                            }
+                                            true
+                                        },
+                                    )
+                                } else {
+                                    emptyList()
+                                },
                             expandedTrailing =
                                 if (!state.loaded) {
                                     null
@@ -371,7 +514,16 @@ fun InboxScreen(
         // recategorization inline, which hung the UI on large inboxes.
         // Re-sorting is available via Settings → Messages → Sort messages again, which
         // runs in a WorkManager worker with progress.
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    // Tells the reveal when a finger (or stylus) goes down
+                    // and lifts: only those gestures may pull. Observes on
+                    // the Initial pass and consumes nothing.
+                    .pointerInput(revealConnection) { observeFingers(revealConnection) },
+        ) {
             val emptyLoaded = items.loadState.refresh is LoadState.NotLoading && items.itemCount == 0
             // See PagedListRestore: a first measure without the threads would
             // clamp the restored scroll position to the banners and pill row.
@@ -393,7 +545,10 @@ fun InboxScreen(
             // already the moment the pills became the user's.
             if (!state.loaded) {
                 // Settings not read yet: the body stays quiet (see above).
-            } else if (emptyLoaded && state.filter == InboxFilterState()) {
+            } else if (emptyLoaded && state.filter == InboxFilterState() && archivedRow == null) {
+                // Nothing in the inbox and nothing archived. With an archive
+                // the list below stays, so the Archived row and its pull
+                // still exist when every conversation is archived.
                 EmptyState(
                     icon = Icons.Outlined.Inbox,
                     title = stringResource(R.string.inbox_empty_title),
@@ -404,7 +559,7 @@ fun InboxScreen(
                     // Top banners in the PINNED precedence order (OTP >
                     // default-SMS > contacts > sorting) - the enum order IS
                     // the on-screen order; see InboxBannerSlot.
-                    for (slot in InboxBannerSlot.entries) {
+                    for (slot in shownBanners) {
                         when (slot) {
                             InboxBannerSlot.OTP -> {
                                 state.latestOtp?.let { otp ->
@@ -426,27 +581,36 @@ fun InboxScreen(
                             }
 
                             InboxBannerSlot.DEFAULT_SMS -> {
-                                if (defaultSmsBanner.visible) {
-                                    item(key = "default_sms_banner") {
-                                        DefaultSmsBanner(
-                                            onSetDefault = {
-                                                defaultSmsLauncher.launch(DefaultSmsAppHelper.createRequestIntent(context))
-                                            },
-                                            onDismiss = defaultSmsBanner::dismiss,
-                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                        )
-                                    }
+                                item(key = "default_sms_banner") {
+                                    DefaultSmsBanner(
+                                        onSetDefault = {
+                                            defaultSmsLauncher.launch(DefaultSmsAppHelper.createRequestIntent(context))
+                                        },
+                                        onDismiss = defaultSmsBanner::dismiss,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+
+                            InboxBannerSlot.APP_LOCK_PAUSED -> {
+                                item(key = "app_lock_paused") {
+                                    AppLockPausedBanner(
+                                        onOpenSecuritySettings = {
+                                            // A restricted profile may hide this screen; the
+                                            // banner still says what is missing.
+                                            runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                                        },
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    )
                                 }
                             }
 
                             InboxBannerSlot.CONTACTS_PERMISSION -> {
-                                if (!contactsPermission.status.isGranted) {
-                                    item(key = "contacts_permission") {
-                                        ContactsPermissionBanner(
-                                            onGrant = { contactsPermission.launchPermissionRequest() },
-                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                        )
-                                    }
+                                item(key = "contacts_permission") {
+                                    ContactsPermissionBanner(
+                                        onGrant = { contactsPermission.launchPermissionRequest() },
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    )
                                 }
                             }
 
@@ -473,11 +637,33 @@ fun InboxScreen(
                             )
                         }
                     }
+                    // Always emitted, empty when there is no row to show, so
+                    // its presence never shifts the conversations' indices
+                    // (scroll restore saves an index, not a key).
+                    item(key = ARCHIVED_ROW_KEY, contentType = ARCHIVED_ROW_KEY) {
+                        archivedRow?.let { summary ->
+                            ArchivedRowSlot(
+                                summary = summary,
+                                reveal = reveal,
+                                alwaysShown = assistive,
+                                enabled = !selection.active,
+                                focusRequester = archivedRowFocus,
+                                onClick = onOpenArchived,
+                            )
+                        }
+                    }
                     if (emptyLoaded) {
                         item(key = "empty_filter") {
                             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = stringResource(R.string.inbox_empty_filtered),
+                                    text =
+                                        stringResource(
+                                            if (state.filter == InboxFilterState()) {
+                                                R.string.inbox_empty_all_archived
+                                            } else {
+                                                R.string.inbox_empty_filtered
+                                            },
+                                        ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -547,6 +733,21 @@ fun InboxScreen(
                     }
                 }
             }
+            // The pull's hint floats just below the unfolding row.
+            val pulling by remember(reveal) { derivedStateOf { reveal.dragging && !reveal.open } }
+            if (pulling && archivedRow != null) {
+                val armed by remember(reveal) { derivedStateOf { reveal.armed } }
+                ArchivedPullHint(
+                    armed = armed,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .offset {
+                                val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == ARCHIVED_ROW_KEY }
+                                IntOffset(0, (row?.let { it.offset + it.size } ?: 0) + 8.dp.roundToPx())
+                            },
+                )
+            }
         }
     }
 
@@ -565,6 +766,60 @@ fun InboxScreen(
             onDismiss = { confirmDelete = false },
         )
     }
+}
+
+/** Reports finger (or stylus) down and lift to [connection]; mouse and trackpad input never counts. */
+private suspend fun PointerInputScope.observeFingers(connection: ArchivedRevealConnection) {
+    awaitPointerEventScope {
+        var down = false
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val fingers = event.changes.any { it.pressed && (it.type == PointerType.Touch || it.type == PointerType.Stylus) }
+            if (fingers != down) {
+                down = fingers
+                if (fingers) connection.onFingerDown() else connection.onFingersUp()
+            }
+        }
+    }
+}
+
+/**
+ * The Archived row in its list slot: unfolds with the pull (snapping to the
+ * finger while dragging, springing open or shut on release) or, under a
+ * screen reader, Switch Access or keyboard, is simply always there. Fully
+ * folded it composes nothing, so it can be neither focused nor read.
+ */
+@Composable
+private fun ArchivedRowSlot(
+    summary: ArchivedRowSummary,
+    reveal: ArchivedRevealState,
+    alwaysShown: Boolean,
+    enabled: Boolean,
+    focusRequester: FocusRequester,
+    onClick: () -> Unit,
+) {
+    // Snaps to the finger while dragging and springs open or shut on
+    // release. Its value is read only in the row's layout phase, so a pull
+    // recomposes nothing frame by frame.
+    val fold = remember { Animatable(if (alwaysShown || reveal.open) 1f else 0f) }
+    val currentAlwaysShown by rememberUpdatedState(alwaysShown)
+    LaunchedEffect(reveal, fold) {
+        snapshotFlow { if (currentAlwaysShown) 1f to true else reveal.targetFraction to reveal.dragging }
+            .collectLatest { (target, follow) ->
+                if (follow) fold.snapTo(target) else fold.animateTo(target, spring(stiffness = Spring.StiffnessMediumLow))
+            }
+    }
+    val shown by remember(fold) { derivedStateOf { fold.value > 0f } }
+    if (!alwaysShown && !shown) return
+    val tinted by remember(reveal) { derivedStateOf { reveal.open || reveal.armed } }
+    ArchivedInboxRow(
+        summary = summary,
+        fraction = { if (currentAlwaysShown) 1f else fold.value },
+        tinted = tinted || alwaysShown,
+        enabled = enabled,
+        onClick = onClick,
+        focusRequester = focusRequester,
+    )
 }
 
 /**
@@ -768,6 +1023,45 @@ private fun DefaultSmsBanner(
                 icon = Icons.Outlined.Close,
                 tint = MaterialTheme.colorScheme.onErrorContainer,
             )
+        }
+    }
+}
+
+/**
+ * Lock app is on but paused: the phone has no screen lock, so there is
+ * nothing to unlock with (GitHub #192). Not dismissible - it goes away when
+ * a screen lock is set or Lock app is switched off.
+ */
+@Composable
+private fun AppLockPausedBanner(
+    onOpenSecuritySettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.app_lock_paused_banner),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                TextButton(onClick = onOpenSecuritySettings) {
+                    Text(stringResource(R.string.balance_no_lock_open_settings))
+                }
+            }
         }
     }
 }

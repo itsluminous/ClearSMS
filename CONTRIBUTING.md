@@ -81,6 +81,7 @@ Each file is a document with a `version` and a list of `rules`:
 | `match.body_must_contain` | no | All strings must be present (case-sensitive) |
 | `match.body_must_not_contain` | no | None of these strings may be present |
 | `match.guards_none` | no | Named guards that must NOT match the body - the rule does not apply if any listed guard fires. Ids come from `rules/guards.json` or `rules/rule_guards.json` (e.g. `otp_mention`, `settled_payment`); a rule naming an unknown id is skipped with a logged warning |
+| `match.regions` | no | Upper-case ISO 3166-1 alpha-2 codes of the countries the rule is written for (e.g. `["PK"]`). Left out, the rule runs for everyone. Set, it is skipped when the sender shows another country - see *Regional rules* below. New rules under a country folder other than `india` must set it to that folder's country |
 | `action.category` | yes | `important` \| `promotional` \| `personal` \| `otp` \| `unknown` \| `spam` |
 | `action.sub_category` | no | e.g. `transaction`, `otp`, `bill`, `bank_alert`, `delivery`, `offer`, `scam`, `recharge`, `government`, `investment` |
 
@@ -100,6 +101,58 @@ extracted transaction out of `spam` exactly as it does out of `promotional`.
 
 Keys are **snake_case**, exactly as shown.
 
+### Regional rules
+
+Every bundled rule is evaluated against every message on every phone, so a
+rule written for one country can misfile another country's messages. A
+reviewed rule set once matched the bare number `618` and moved an Indian
+`Rs.618.00 Dr.` debit to Promotional. Two things keep a country's rules to
+that country:
+
+1. **`match.regions` (runtime).** Rules under `rules/<country>/` declare the
+   folder's country, e.g. `"regions": ["VN"]`. The app skips such a rule when
+   the **sender** shows a different country:
+   - an Indian DLT header (`VM-HDFCBK-S`, any case, six-character header) is
+     India;
+   - an international number (`+92 300 ...`, `0084...`) is its calling code's
+     country, when that code names exactly one country (`+1`, `+7` and `+44`
+     are shared, so they show nothing).
+
+   A sender that shows nothing - a bare header (`HDFCBK`, `TPBank`), a short
+   code, a national number - runs every rule. The phone's SIM, network and
+   locale are deliberately **not** used: a dual-SIM phone or a traveller would
+   switch a country's rules on for the wrong messages or off for their own.
+   A rule without `regions` runs for everyone; India's rules, every
+   `generic-*` rule and the scam rules carry none (a test keeps it so). A rule that files `spam`
+   or flags `scam` is never skipped, whatever its `regions` say, because a
+   scammer chooses the sender.
+2. **`RegionalRulesContractTest` (merge time).** Because many senders show no
+   country, the build also rejects the risky shapes outright. A rule under a
+   country folder other than `india` must:
+   - declare exactly its folder's country in `regions` (the Pakistan and
+     Vietnam rules that predate the field are listed in the test and are
+     tagged in a follow-up; new ones must be tagged);
+   - not file `personal` (only the user's contacts grant it);
+   - not file `spam` or flag `scam`: such a rule is never gated, so in a
+     country folder it would run for everyone. Propose country scam wording
+     for the generic scam rules instead, where it is reviewed as a global
+     rule;
+   - sit at priority 500 or below, the top of the institution band;
+   - unless its `sender_pattern` names its own senders (`MEEZAN`, `^8079$`),
+     have no bare number as a pattern alternative or `body_must_contain`
+     term (`618|...`, `\\b12306\\b`): numbers appear in every country's
+     amounts, references and codes;
+   - not match any synthetic message from another country in the test's
+     cross-region corpus. Anchor on your sender (`^95588$`, not
+     `^95\\d{3}$`) and on your own language's words, never a bare number
+     or an English phrase.
+
+Keep a country's rules in its own folder: no test can tell a rule's country
+from its text, so a reviewer refuses another country's rules under `india/`.
+A new country needs its folder added to `FOLDER_COUNTRIES` in that test, and a
+few of its own synthetic messages added to the corpus so the next country's
+rules are checked against it.
+
 ### Typed extracts
 
 Every extracted value is resolved to a **typed** value exactly once by the
@@ -114,7 +167,7 @@ no annotations:
 |---|---|
 | `amount`, `balance`, `available_limit`, `total_due`, `min_due`, `total_limit` | `amount` - a written figure read under the message's currency convention: `1,23,456.78` (INR), `1.000` = one thousand for CLP, `1.000,50` for EUR. The currency comes from the marker in the message (`Rs`/`INR`/`₹`, an ISO code, `$`, `€`...), else the SIM/locale or the Settings override - see `AmountParser` / `CurrencyDetector` |
 | `due_date` | `date` - `DD-MM-YY(YY)`, `DD-MMM-YY(YY)` or `YYYY-MM-DD` |
-| `merchant` | `merchant` - cleaned of reference digits and trailing month/year noise |
+| `merchant` | `merchant` - cleaned of reference digits and trailing month/year noise; a capture that is exactly a payee UPI handle (`9123456789@ybl`, `gpay-1234567890@okaxis`) is kept verbatim, digits included, after a masked reference in front (`XXXX6894-`) is stripped. These are not treated as a handle and fall through to the generic cleanup, which drops them when they start with a digit or hold a run of 5+ digits: a 12+ digit run followed by a separator (`519876543210-...`), a long hex mandate number, an account handle (`...@<ifsc>.ifsc.npci`), a rail code followed by digits (`UPI-9123...@ybl`), and a dotted label that holds a digit or is a narration word (`...@ybl.Ref5123`, `...@ybl.RRN`) |
 | `type` | `transaction_type` - `debit` or `credit` |
 | anything else | `text` - kept verbatim |
 

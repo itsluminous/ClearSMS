@@ -22,6 +22,7 @@
     <string name="mute_applied">Звук отключён. Сообщения по-прежнему приходят сюда, но уведомлений не будет - в том числе для OTP. Предупреждения о мошенничестве показываются.</string>
     <string name="mute_removed">Звук включён. Уведомления от этого отправителя снова приходят.</string>
     <string name="action_change_category">Изменить категорию</string>
+    <string name="action_delete_conversation">Удалить переписку</string>
     <string name="action_always_sort_as">Всегда относить к…</string>
     <string name="action_copy_message">Копировать сообщение</string>
     <string name="action_copy_selected_text">Копировать выделенный текст</string>
@@ -31,6 +32,7 @@
     <string name="inbox_empty_title">Сообщений пока нет</string>
     <string name="inbox_empty_subtitle">Входящие SMS появятся здесь, автоматически разложенные по категориям.</string>
     <string name="inbox_empty_filtered">По этому фильтру ничего нет.</string>
+    <string name="inbox_empty_all_archived">Все переписки в архиве. Потяните вниз, чтобы показать их.</string>
     <string name="inbox_row_actions">Действия с сообщением</string>
     <string name="inbox_draft_preview">Черновик: %1$s</string>
     <string name="inbox_pinned">Закреплено</string>
@@ -197,7 +199,23 @@
     <string name="archived_title">Архив</string>
     <string name="settings_section_messages">Сообщения</string>
     <string name="settings_archived">Архивные сообщения</string>
-    <string name="settings_archived_summary">Просмотр, разархивирование и удаление архивных переписок</string>
+    <string name="settings_archived_summary_on">Потяните вниз в верхней части входящих, чтобы показать архивные переписки. Нажмите, чтобы открыть.</string>
+    <string name="settings_archived_summary_off">Выключено: архивные переписки видны только здесь. Нажмите, чтобы открыть.</string>
+    <string name="action_show_archived">Показать архив</string>
+    <string name="inbox_archived_pull_hint">Тяните дальше, чтобы показать архив</string>
+    <string name="inbox_archived_release_hint">Отпустите, чтобы показать архив</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s и ещё %2$d</item>
+        <item quantity="few">%1$s и ещё %2$d</item>
+        <item quantity="many">%1$s и ещё %2$d</item>
+        <item quantity="other">%1$s и ещё %2$d</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Архив, %d переписка</item>
+        <item quantity="few">Архив, %d переписки</item>
+        <item quantity="many">Архив, %d переписок</item>
+        <item quantity="other">Архив, %d переписки</item>
+    </plurals>
     <string name="archived_empty_title">Архив пуст</string>
     <string name="archived_empty_subtitle">Переписки, отправленные в архив, появятся здесь.</string>
     <string name="action_unarchive">Из архива</string>
@@ -391,6 +409,30 @@
     <string name="balance_no_lock_open_settings">Открыть настройки безопасности</string>
     <string name="balance_unavailable_title">Сейчас не удаётся проверить</string>
     <string name="balance_unavailable_text">Аутентификация на устройстве временно недоступна. Балансы остаются скрытыми - попробуйте чуть позже.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Конфиденциальность</string>
+    <string name="settings_app_lock">Блокировать приложение</string>
+    <string name="settings_app_lock_summary">Разблокируйте блокировкой экрана при открытии Clear SMS. Превью приложения также скрыто в списке недавних.</string>
+    <string name="settings_app_relock">Блокировать снова</string>
+    <string name="settings_app_relock_immediately">Каждый раз при выходе из приложения</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">Через %1$d минуту отсутствия</item>
+        <item quantity="few">Через %1$d минуты отсутствия</item>
+        <item quantity="many">Через %1$d минут отсутствия</item>
+        <item quantity="other">Через %1$d минуты отсутствия</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">При выключении экрана</string>
+    <string name="settings_hide_notification_text">Скрывать текст сообщений в уведомлениях</string>
+    <string name="settings_hide_notification_text_summary">Когда «Блокировать приложение» включено, уведомления показывают, кто написал, но не что. Коды OTP по-прежнему видны.</string>
+    <string name="app_lock_no_lock_text">Для блокировки приложения нужна блокировка экрана (PIN, графический ключ или пароль). Сначала настройте её в системных настройках.</string>
+    <string name="app_lock_unavailable_text">Аутентификация на устройстве временно недоступна. Clear SMS остаётся заблокированным - попробуйте чуть позже.</string>
+    <string name="app_lock_title">Clear SMS заблокирован</string>
+    <string name="app_lock_body">Разблокируйте блокировкой экрана, чтобы читать сообщения.</string>
+    <string name="app_lock_share_pending">Разблокируйте, чтобы поделиться</string>
+    <string name="app_lock_unlock">Разблокировать</string>
+    <string name="app_lock_prompt_title">Разблокировать Clear SMS</string>
+    <string name="app_lock_paused_banner">Блокировка приложения приостановлена: на этом телефоне нет блокировки экрана.</string>
+    <string name="notification_text_hidden">Новое сообщение</string>
     <string name="action_ok">ОК</string>
     <string name="rule_saved_needs_resort_title">Правило сохранено</string>
     <string name="rule_saved_show_me">Перейти</string>

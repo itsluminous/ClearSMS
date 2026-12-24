@@ -6,6 +6,7 @@ import app.clearsms.data.db.TransactionEntity
 import app.clearsms.data.prefs.SettingsRepository
 import app.clearsms.data.repository.FinanceRepository
 import app.clearsms.domain.model.AccountType
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.DelayedSendDelay
 import app.clearsms.domain.model.EnabledSections
@@ -305,6 +306,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setRecycleBinEnabled(value: Boolean) = Unit
 
+    override val archivedInboxRow = MutableStateFlow(true)
+
+    override suspend fun setArchivedInboxRow(value: Boolean) = Unit
+
     override val showBalance = MutableStateFlow(true)
 
     override suspend fun setShowBalance(value: Boolean) = Unit
@@ -370,6 +375,18 @@ private class FakeSettingsRepository : SettingsRepository {
     override val directCall = MutableStateFlow(false)
 
     override suspend fun setDirectCall(value: Boolean) = Unit
+
+    override val appLockEnabled = MutableStateFlow(false)
+
+    override suspend fun setAppLockEnabled(value: Boolean) = Unit
+
+    override val appRelockDelay = MutableStateFlow(AppRelockDelay.DEFAULT)
+
+    override suspend fun setAppRelockDelay(value: AppRelockDelay) = Unit
+
+    override val hideNotificationText = MutableStateFlow(false)
+
+    override suspend fun setHideNotificationText(value: Boolean) = Unit
 
     override val logoBackground = MutableStateFlow(LogoBackground.WHITE)
 

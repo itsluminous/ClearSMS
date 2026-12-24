@@ -25,6 +25,8 @@
     <string name="mute_applied">Muted. Messages still arrive here, but nothing will notify - OTPs included. Scam warnings still show.</string>
     <string name="mute_removed">Unmuted. Notifications are back on for this sender.</string>
     <string name="action_change_category">Change category</string>
+    <!-- Conversation screen overflow entry (issue #184): deletes the whole open conversation, with the inbox's confirmation and Undo. -->
+    <string name="action_delete_conversation">Delete conversation</string>
     <!-- Inbox selection overflow entry for the one-step sender rule; reads like the dialog it opens (sender_rule_title). -->
     <string name="action_always_sort_as">Always sort as…</string>
     <string name="action_copy_message">Copy message</string>
@@ -40,6 +42,7 @@
     <string name="inbox_empty_title">No messages yet</string>
     <string name="inbox_empty_subtitle">Incoming SMS will appear here, automatically organized into categories.</string>
     <string name="inbox_empty_filtered">Nothing here for this filter.</string>
+    <string name="inbox_empty_all_archived">Every conversation is archived. Pull down to show them.</string>
     <string name="inbox_row_actions">Message actions</string>
     <string name="inbox_draft_preview">Draft: %1$s</string>
     <string name="inbox_pinned">Pinned</string>
@@ -232,7 +235,19 @@
     <string name="archived_title">Archived</string>
     <string name="settings_section_messages">Messages</string>
     <string name="settings_archived">Archived messages</string>
-    <string name="settings_archived_summary">View, unarchive or delete archived conversations</string>
+    <string name="settings_archived_summary_on">Pull down at the top of the inbox to show archived conversations. Tap to open.</string>
+    <string name="settings_archived_summary_off">Off: archived conversations show only here. Tap to open.</string>
+    <string name="action_show_archived">Show archived</string>
+    <string name="inbox_archived_pull_hint">Keep pulling to show Archived</string>
+    <string name="inbox_archived_release_hint">Release to show Archived</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Archived, %d conversation</item>
+        <item quantity="other">Archived, %d conversations</item>
+    </plurals>
     <string name="archived_empty_title">Nothing archived</string>
     <string name="archived_empty_subtitle">Conversations you archive appear here.</string>
     <string name="action_unarchive">Unarchive</string>
@@ -439,6 +454,28 @@
     <string name="balance_no_lock_open_settings">Open security settings</string>
     <string name="balance_unavailable_title">Can’t verify right now</string>
     <string name="balance_unavailable_text">Device authentication is temporarily unavailable. Balances stay hidden - try again in a moment.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Privacy</string>
+    <string name="settings_app_lock">Lock app</string>
+    <string name="settings_app_lock_summary">Unlock with your screen lock when you open Clear SMS. Its preview also stays hidden in recent apps.</string>
+    <string name="settings_app_relock">Lock again</string>
+    <string name="settings_app_relock_immediately">Every time you leave the app</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">After %1$d minute away</item>
+        <item quantity="other">After %1$d minutes away</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">When the screen turns off</string>
+    <string name="settings_hide_notification_text">Hide message text in notifications</string>
+    <string name="settings_hide_notification_text_summary">With Lock app on, notifications show who wrote, not what they wrote. OTP codes still show.</string>
+    <string name="app_lock_no_lock_text">Locking the app needs a device screen lock (PIN, pattern or password). Set one up in system settings first.</string>
+    <string name="app_lock_unavailable_text">Device authentication is temporarily unavailable. Clear SMS stays locked - try again in a moment.</string>
+    <string name="app_lock_title">Clear SMS is locked</string>
+    <string name="app_lock_body">Unlock with your screen lock to read your messages.</string>
+    <string name="app_lock_share_pending">Unlock to finish sharing</string>
+    <string name="app_lock_unlock">Unlock</string>
+    <string name="app_lock_prompt_title">Unlock Clear SMS</string>
+    <string name="app_lock_paused_banner">App lock is paused because this phone has no screen lock.</string>
+    <string name="notification_text_hidden">New message</string>
     <string name="action_ok">OK</string>
     <string name="rule_saved_needs_resort_title">Rule saved</string>
     <string name="rule_saved_show_me">Take me there</string>

@@ -1,9 +1,11 @@
 package app.clearsms.ui.settings
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.biometric.BiometricManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -66,6 +68,8 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,6 +80,7 @@ import app.clearsms.BuildConfig
 import app.clearsms.R
 import app.clearsms.data.backup.BackupFileNames
 import app.clearsms.data.prefs.BlockedKeywords
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.CurrencyCatalog
 import app.clearsms.domain.model.DelayedSendDelay
@@ -92,9 +97,12 @@ import app.clearsms.domain.model.SwipeDeadZone
 import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.displayName
+import app.clearsms.ui.applock.LocalAppLockHandoff
+import app.clearsms.ui.applock.LocalAppLockPaused
 import app.clearsms.ui.common.BackupFrequency
 import app.clearsms.ui.common.HighlightTiming
 import app.clearsms.ui.components.DeleteConfirmationDialog
+import app.clearsms.ui.components.MessageTextKeyboardOptions
 import app.clearsms.ui.components.SenderAvatar
 import app.clearsms.ui.components.SwipeDismissSnackbarHost
 import app.clearsms.ui.components.TooltipIconButton
@@ -104,6 +112,8 @@ import app.clearsms.ui.components.otpPreviewFontSp
 import app.clearsms.ui.composemsg.ContactSuggestion
 import app.clearsms.ui.conversation.ConversationSelectionBarLayout
 import app.clearsms.ui.conversation.MessageSelectionAction
+import app.clearsms.ui.finance.BalanceUnlock
+import app.clearsms.ui.finance.UnlockDecision
 import app.clearsms.ui.finance.displayName
 import app.clearsms.ui.navigation.PillConfig
 import kotlinx.coroutines.delay
@@ -139,6 +149,9 @@ private enum class SettingsDialog {
     MUTED_SENDERS,
     BACKUP_FREQUENCY,
     SORT_CONFIRM,
+    APP_RELOCK_DELAY,
+    APP_LOCK_NO_SCREEN_LOCK,
+    APP_LOCK_UNAVAILABLE,
 }
 
 /**
@@ -515,11 +528,31 @@ private fun SettingsRowsHost(
             else -> callPermissionLauncher.launch(DirectCall.PERMISSION)
         }
     }
+    // Lock app (GitHub #192): switching ON first checks that the phone has
+    // a screen lock to unlock with - the same capability check, and the
+    // same two explanations, the balance lock uses. Without one the switch
+    // stays off. Switching off needs nothing.
+    val setAppLock: (Boolean) -> Unit = { on ->
+        if (!on) {
+            viewModel.setAppLockEnabled(false)
+        } else {
+            val canAuthenticate = BiometricManager.from(context).canAuthenticate(BalanceUnlock.AUTHENTICATORS)
+            when (BalanceUnlock.decide(canAuthenticate)) {
+                UnlockDecision.PROMPT -> viewModel.setAppLockEnabled(true)
+                UnlockDecision.NO_DEVICE_LOCK -> dialog = SettingsDialog.APP_LOCK_NO_SCREEN_LOCK
+                UnlockDecision.UNAVAILABLE -> dialog = SettingsDialog.APP_LOCK_UNAVAILABLE
+            }
+        }
+    }
     // First-time DAILY/WEEKLY selection with no directory yet: the ViewModel
     // parks the requested frequency and this launches the picker for it.
     val pendingBackupFrequency by viewModel.pendingBackupFrequency.collectAsStateWithLifecycle()
+    val lockHandoff = LocalAppLockHandoff.current
     LaunchedEffect(pendingBackupFrequency) {
-        if (pendingBackupFrequency != null) backupDirectoryLauncher.launch(null)
+        if (pendingBackupFrequency != null) {
+            lockHandoff.beforePicker()
+            backupDirectoryLauncher.launch(null)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -648,11 +681,27 @@ private fun SettingsRowsHost(
             state = state,
             viewModel = viewModel,
             openDialog = { dialog = it },
-            onBackupNow = { backupLauncher.launch(BackupFileNames.manualMessages(System.currentTimeMillis())) },
-            onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain")) },
-            onBackupSettings = { settingsBackupLauncher.launch(BackupFileNames.manualSettings(System.currentTimeMillis())) },
-            onRestoreSettings = { settingsRestoreLauncher.launch(arrayOf("application/json", "text/plain")) },
-            onPickBackupLocation = { backupDirectoryLauncher.launch(null) },
+            // The file pickers are the app's own hand-off (#192).
+            onBackupNow = {
+                lockHandoff.beforePicker()
+                backupLauncher.launch(BackupFileNames.manualMessages(System.currentTimeMillis()))
+            },
+            onRestore = {
+                lockHandoff.beforePicker()
+                restoreLauncher.launch(arrayOf("application/json", "text/plain"))
+            },
+            onBackupSettings = {
+                lockHandoff.beforePicker()
+                settingsBackupLauncher.launch(BackupFileNames.manualSettings(System.currentTimeMillis()))
+            },
+            onRestoreSettings = {
+                lockHandoff.beforePicker()
+                settingsRestoreLauncher.launch(arrayOf("application/json", "text/plain"))
+            },
+            onPickBackupLocation = {
+                lockHandoff.beforePicker()
+                backupDirectoryLauncher.launch(null)
+            },
             onManageRules = navigation.onManageRules,
             onArchived = navigation.onArchived,
             onRecycleBin = navigation.onRecycleBin,
@@ -663,11 +712,58 @@ private fun SettingsRowsHost(
             onOpenLink = openLink,
             onSystemNotificationSettings = openSystemNotificationSettings,
             onDirectCall = setDirectCall,
+            onAppLock = setAppLock,
         )
 
     content(rows, state.busy, snackbarHostState)
 
     when (dialog) {
+        SettingsDialog.APP_RELOCK_DELAY -> {
+            val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+            RadioDialog(
+                title = stringResource(R.string.settings_app_relock),
+                options = AppRelockDelay.entries.map { it to relockDelayLabel(it) },
+                selected = privacy.relockDelay,
+                onSelect = {
+                    viewModel.setAppRelockDelay(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
+        SettingsDialog.APP_LOCK_NO_SCREEN_LOCK -> {
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.balance_no_lock_title)) },
+                text = { Text(stringResource(R.string.app_lock_no_lock_text)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            // Some restricted profiles hide this screen; the
+                            // dialog text still explains what is needed.
+                            runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                            dialog = null
+                        },
+                    ) { Text(stringResource(R.string.balance_no_lock_open_settings)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) }
+                },
+            )
+        }
+
+        SettingsDialog.APP_LOCK_UNAVAILABLE -> {
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.balance_unavailable_title)) },
+                text = { Text(stringResource(R.string.app_lock_unavailable_text)) },
+                confirmButton = {
+                    TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_ok)) }
+                },
+            )
+        }
+
         SettingsDialog.THEME -> {
             RadioDialog(
                 title = stringResource(R.string.settings_theme),
@@ -1178,6 +1274,7 @@ private fun settingsRowEntries(
     onOpenLink: (String) -> Unit,
     onSystemNotificationSettings: () -> Unit,
     onDirectCall: (Boolean) -> Unit,
+    onAppLock: (Boolean) -> Unit,
 ): List<SettingsRowEntry> {
     // Both helpers forward the surface's leading icon, so a direct-entry
     // row (Default screen, Manage rules, Signature) shows its section icon
@@ -1211,14 +1308,26 @@ private fun settingsRowEntries(
         // can target one without each branch having to remember to say so.
         val entry =
             when (item) {
+                // Tap opens the Archived screen; the trailing switch turns the
+                // inbox's hidden Archived row and its pull gesture on or off
+                // (issue #184). Archiving itself works either way.
                 SettingsItem.ARCHIVED -> {
-                    val archivedSummary = stringResource(R.string.settings_archived_summary)
+                    val archivedSummary =
+                        stringResource(
+                            if (state.archivedInboxRow) {
+                                R.string.settings_archived_summary_on
+                            } else {
+                                R.string.settings_archived_summary_off
+                            },
+                        )
                     SettingsRowEntry(section, title, archivedSummary) {
-                        ActionRow(
+                        NavigableToggleRow(
                             icon = Icons.Outlined.Archive,
                             title = title,
                             subtitle = archivedSummary,
+                            checked = state.archivedInboxRow,
                             onClick = onArchived,
+                            onToggle = viewModel::setArchivedInboxRow,
                         )
                     }
                 }
@@ -1660,10 +1769,49 @@ private fun settingsRowEntries(
                     }
                 }
 
-                // Privacy, not Appearance: hiding balances behind the device lock is
-                // a confidentiality control, not a cosmetic one - living under
-                // Finance also keeps it visually distinct from the extracted-details
-                // verbosity toggle, which users previously conflated with it.
+                // Privacy (GitHub #192): Lock app. ON goes through the screen
+                // lock check in SettingsRowsHost; the summary says what the
+                // lock covers, recents included - or, while the phone has no
+                // screen lock, that the lock is paused (the inbox banner is
+                // not seen by someone who hides the Inbox tab).
+                SettingsItem.APP_LOCK -> {
+                    val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+                    val paused = privacy.appLockEnabled && LocalAppLockPaused.current
+                    toggle(
+                        section = section,
+                        title = title,
+                        summary =
+                            stringResource(
+                                if (paused) R.string.app_lock_paused_banner else R.string.settings_app_lock_summary,
+                            ),
+                        checked = privacy.appLockEnabled,
+                        onToggle = onAppLock,
+                    )
+                }
+
+                SettingsItem.APP_RELOCK_DELAY -> {
+                    val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+                    row(section, title, relockDelayLabel(privacy.relockDelay)) {
+                        openDialog(SettingsDialog.APP_RELOCK_DELAY)
+                    }
+                }
+
+                SettingsItem.HIDE_NOTIFICATION_TEXT -> {
+                    val privacy by viewModel.privacy.collectAsStateWithLifecycle()
+                    toggle(
+                        section = section,
+                        title = title,
+                        summary = stringResource(R.string.settings_hide_notification_text_summary),
+                        checked = privacy.hideNotificationText,
+                        onToggle = viewModel::setHideNotificationText,
+                    )
+                }
+
+                // A confidentiality control, not a cosmetic one, so it lives in
+                // Privacy beside the app lock (GitHub #192) - and stays apart
+                // from the extracted-details verbosity toggle, which users
+                // previously conflated with it. Independent of the app lock:
+                // unlocking the app never shows balances.
                 SettingsItem.SHOW_BALANCE -> {
                     toggle(
                         section = section,
@@ -2027,8 +2175,9 @@ private fun ToggleRow(
 
 /**
  * Row that both navigates (tap anywhere) and carries a trailing switch -
- * the Recycle bin row opens the bin like Archived while its switch flips
- * the delete behaviour.
+ * the Recycle bin row opens the bin while its switch flips the delete
+ * behaviour, and the Archived row opens the Archived screen while its
+ * switch turns the inbox's pull-to-reveal row on or off.
  */
 @Composable
 private fun NavigableToggleRow(
@@ -2050,7 +2199,16 @@ private fun NavigableToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onToggle) },
+        // The switch is its own focusable node (the row's tap navigates), so
+        // it carries the row's title: TalkBack reads "Recycle bin, switch,
+        // on" instead of an unnamed "switch, on".
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onToggle,
+                modifier = Modifier.semantics { contentDescription = title },
+            )
+        },
     )
 }
 
@@ -2264,6 +2422,9 @@ private fun SignatureDialog(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(stringResource(R.string.settings_signature_hint)) },
+                // The signature is message text: same keyboard request as the
+                // compose bar, so the keyboard's setting decides (GitHub #171).
+                keyboardOptions = MessageTextKeyboardOptions,
             )
         },
         confirmButton = {
@@ -2693,6 +2854,17 @@ private fun backupFrequencyLabel(frequency: BackupFrequency): String =
         BackupFrequency.DAILY -> stringResource(R.string.frequency_daily)
         BackupFrequency.WEEKLY -> stringResource(R.string.frequency_weekly)
     }
+
+@Composable
+private fun relockDelayLabel(delay: AppRelockDelay): String {
+    val minutes = delay.minutes
+    return when {
+        delay == AppRelockDelay.IMMEDIATELY -> stringResource(R.string.settings_app_relock_immediately)
+        delay == AppRelockDelay.SCREEN_OFF -> stringResource(R.string.settings_app_relock_screen_off)
+        minutes != null -> pluralStringResource(R.plurals.settings_app_relock_after_minutes, minutes, minutes)
+        else -> stringResource(R.string.settings_app_relock_immediately)
+    }
+}
 
 @Composable
 private fun delayedSendDelayLabel(delay: DelayedSendDelay): String = stringResource(R.string.settings_delayed_send_seconds, delay.seconds)

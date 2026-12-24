@@ -14,6 +14,7 @@ import app.clearsms.domain.categorizer.ContactLookup
 import app.clearsms.domain.categorizer.MessageCategorizer
 import app.clearsms.domain.categorizer.SenderIdLookup
 import app.clearsms.domain.model.AccountType
+import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.TransactionType
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
@@ -185,6 +186,38 @@ class PluxeeWalletIngestionTest {
             )
             assertThat(db.transactionDao().getAll()).isEmpty()
             assertThat(db.accountDao().getAll()).isEmpty()
+        }
+
+    @Test
+    fun `pluxee transaction otp is stored as an OTP and never becomes a transaction`() =
+        runBlocking {
+            repository.insertIncoming(
+                "VM-PLUXEE-S",
+                "The OTP for your transaction amount of Rs. 71 at COMPASS IN is 731905. Pluxee",
+                1_000L,
+            )
+            val message = db.messageDao().getAll().single()
+            assertThat(message.category).isEqualTo(Category.OTP)
+            assertThat(message.extractedOtp).isEqualTo("731905")
+            assertThat(db.transactionDao().getAll()).isEmpty()
+            assertThat(db.accountDao().getAll()).isEmpty()
+        }
+
+    @Test
+    fun `a meal card spend that quotes an otp still records the debit and no code`() =
+        runBlocking {
+            repository.insertIncoming(
+                "VD-PLUXEE-S",
+                "Rs.180.00 was spent from your Meal A/c 5919 at COMPASS IND on 07-08-2026. " +
+                    "Meal A/c bal is Rs.2020.00. Your OTP is 482913, never share it.",
+                1_000L,
+            )
+            val message = db.messageDao().getAll().single()
+            assertThat(message.category).isEqualTo(Category.IMPORTANT)
+            assertThat(message.extractedOtp).isNull()
+            val tx = db.transactionDao().getAll().single()
+            assertThat(tx.type).isEqualTo(TransactionType.DEBIT)
+            assertThat(tx.amount).isEqualTo(180.0)
         }
 
     private object NoopDataStore : DataStore<Preferences> {

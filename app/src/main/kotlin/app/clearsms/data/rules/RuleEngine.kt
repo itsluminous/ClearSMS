@@ -26,7 +26,12 @@ import java.util.concurrent.ConcurrentHashMap
  * - no guard named in `guards_none` matches the body ([RuleGuards]): a rule
  *   can veto itself declaratively against the shared negative-knowledge
  *   library instead of restating the patterns. A rule referencing an unknown
- *   guard id is skipped and logged - never applied without its veto.
+ *   guard id is skipped and logged - never applied without its veto,
+ * - the region gate allows it: a rule scoped by `regions` is skipped when
+ *   the SENDER shows another country ([SenderCountry]). A rule without
+ *   `regions` - every rule written before the field existed - runs for
+ *   everyone, and so does every rule for a sender that shows no country.
+ *   Spam and scam rules are never gated ([SenderCountry.isGated]).
  *
  * Regexes are compiled once and cached; rules with invalid patterns are skipped
  * (and reported through [log]) so one bad community rule cannot break the engine.
@@ -73,6 +78,8 @@ class RuleEngine(
      * assumption for callers that wire nothing (tests, previews).
      */
     private val currencyOf: (String) -> String = { CurrencyCatalog.INR_CODE },
+    /** Countries a sender shows ([SenderCountry.of]); the region gate's only input. */
+    private val senderCountriesOf: (String) -> Set<String> = SenderCountry::of,
 ) {
     private val regexCache = ConcurrentHashMap<String, Any>()
 
@@ -94,7 +101,10 @@ class RuleEngine(
     ): CategorizationResult? {
         val ordered = rules.sortedByDescending { it.priority }
         val start = nanoTime()
+        // Computed at most once per message, and only when a scoped rule is reached.
+        val senderCountries by lazy(LazyThreadSafetyMode.NONE) { senderCountriesOf(sender) }
         for (rule in ordered) {
+            if (SenderCountry.isGated(rule) && !SenderCountry.allows(rule.match.regions, senderCountries)) continue
             val result = evaluateRule(rule, sender, body, anchor)
             if (result != null) return result
             if (nanoTime() - start > evaluationBudgetNanos) {
