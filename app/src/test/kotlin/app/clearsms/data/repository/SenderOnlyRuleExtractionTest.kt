@@ -160,7 +160,7 @@ class SenderOnlyRuleExtractionTest {
         }
 
     @Test
-    fun `a sender with no rule of its own keeps its category and the parser still records the debit`() =
+    fun `a bank with only generic rules keeps its transaction tag`() =
         runBlocking {
             rules.addUserRule(SenderRule.definition("VM-DEMOBK", "important", id = "user_demo"))
             val entity =
@@ -169,10 +169,8 @@ class SenderOnlyRuleExtractionTest {
                     "Rs.2,500.00 debited from A/c XX1234 on 12-07-26 to VPA shop@upi. Avl Bal Rs.10,000.00",
                     1_000L,
                 )
-            // Generic rules that name no sender are not borrowed, so no
-            // sub-category comes from a rule. The parser still reads the debit.
             assertThat(entity.category).isEqualTo(Category.IMPORTANT)
-            assertThat(entity.subCategory).isNull()
+            assertThat(entity.subCategory).isEqualTo(SubCategory.TRANSACTION)
             assertThat(
                 db
                     .transactionDao()
@@ -180,6 +178,50 @@ class SenderOnlyRuleExtractionTest {
                     .single()
                     .amount,
             ).isEqualTo(2500.0)
+        }
+
+    @Test
+    fun `body-matched brand rules still supply details under a sender rule`() =
+        runBlocking {
+            val cashback = "Cashback of Rs 25.00 for NoRush Cashback added to your Amazon Pay balance. Total balance: Rs 90.0."
+            rules.addUserRule(SenderRule.definition("AX-AMAZON", "promotional", id = "user_amazon"))
+            val lifted = repository.insertIncoming("AX-AMAZON", cashback, 1_000L)
+            assertThat(lifted.category).isEqualTo(Category.IMPORTANT)
+            assertThat(lifted.subCategory).isEqualTo(SubCategory.TRANSACTION)
+            assertThat(
+                db
+                    .transactionDao()
+                    .getAll()
+                    .single()
+                    .amount,
+            ).isEqualTo(25.0)
+
+            rules.addUserRule(SenderRule.definition("VM-ICICIB", "important", id = "user_icici"))
+            val mandate =
+                repository.insertIncoming(
+                    "VM-ICICIB",
+                    "Mandate towards Netflix has been successfully created for Rs 649.00 via UPI on your ICICI Bank account.",
+                    200_000_000L,
+                )
+            assertThat(mandate.category).isEqualTo(Category.IMPORTANT)
+            assertThat(mandate.subCategory).isEqualTo(SubCategory.BANK_ALERT)
+            assertThat(db.transactionDao().getAll()).hasSize(1)
+        }
+
+    @Test
+    fun `a higher scam verdict still vetoes the borrow`() =
+        runBlocking {
+            rules.addUserRule(SenderRule.definition("VM-HDFCBK", "important", id = "user_hdfc"))
+            val entity =
+                repository.insertIncoming(
+                    "VM-HDFCBK",
+                    "Dear customer your KYC will expire today and your account will be suspended. " +
+                        "Update now at http://kyc-demo.example to avoid block.",
+                    1_000L,
+                )
+            assertThat(entity.category).isEqualTo(Category.IMPORTANT)
+            assertThat(entity.subCategory).isNull()
+            assertThat(db.transactionDao().getAll()).isEmpty()
         }
 
     @Test
@@ -204,6 +246,7 @@ class SenderOnlyRuleExtractionTest {
                     1_000L,
                 )
             assertThat(entity.category).isEqualTo(Category.IMPORTANT)
+            assertThat(entity.subCategory).isNull()
         }
 
     @Test

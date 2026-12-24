@@ -1,5 +1,6 @@
 package app.clearsms.domain.categorizer
 
+import app.clearsms.data.repository.SenderNormalizer
 import app.clearsms.data.rules.RuleDefinition
 import app.clearsms.data.rules.RuleEngine
 import app.clearsms.domain.model.CategorizationResult
@@ -305,8 +306,9 @@ class MessageCategorizer(
      * debits never reached Finance.
      *
      * The user's choice stays in charge: only details of a bundled rule
-     * that names a sender and itself files the message IMPORTANT are
-     * borrowed, never an OTP, scam, offer or general tag. Nothing is
+     * that itself files the message IMPORTANT are borrowed, never an OTP,
+     * scam, offer or general tag, and for a phone-number sender only from a
+     * rule that names a sender. Nothing is
      * borrowed for a user category of OTP, and no TRANSACTION when the body
      * carries an anchored OTP (so the category can never turn into OTP). Under PROMOTIONAL or SPAM only money details are
      * borrowed, and they lift the message to IMPORTANT: a financial message
@@ -320,13 +322,14 @@ class MessageCategorizer(
         anchor: LocalDate,
     ): CategorizationResult {
         if (userResult.category == Category.OTP) return userResult
-        // Only the sender's OWN rules: a rule that names no sender (a generic
-        // debit or recharge shape) would otherwise act on a person's number
-        // the user filed as Personal.
-        val senderRules = builtinRules.filter { it.match.senderPattern != null }
-        val detail = ruleEngine.evaluate(senderRules, sender, evalBody, anchor) ?: return userResult
+        // The whole bundled set decides, so priorities hold: a higher scam,
+        // offer or OTP verdict wins and vetoes the borrow.
+        val detail = ruleEngine.evaluate(builtinRules, sender, evalBody, anchor) ?: return userResult
         val sub = detail.subCategory ?: return userResult
         if (detail.category != Category.IMPORTANT || sub !in BORROWABLE_SUBCATEGORIES) return userResult
+        // A person's number: a generic rule that names no sender (a debit or
+        // recharge shape) must not act on what they text the user.
+        if (SenderNormalizer.isPhoneNumber(sender) && !winnerNamesSender(detail, builtinRules)) return userResult
         // A borrowed TRANSACTION beside an anchored OTP would let the OTP
         // invariant turn the user's category into OTP.
         if (sub == SubCategory.TRANSACTION && otpParser.parseAnchored(evalBody) != null) return userResult
@@ -340,6 +343,11 @@ class MessageCategorizer(
             detailRuleId = detail.matchedRuleId,
         )
     }
+
+    private fun winnerNamesSender(
+        detail: CategorizationResult,
+        builtinRules: List<RuleDefinition>,
+    ): Boolean = builtinRules.firstOrNull { it.id == detail.matchedRuleId }?.match?.senderPattern != null
 
     /** Sub-category refinement for directory-matched senders. */
     private fun contentSubCategory(
