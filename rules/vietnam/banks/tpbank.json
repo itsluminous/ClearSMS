@@ -13,6 +13,9 @@
         "body_pattern": "(?i)TK:\\s*[*Xx]*\\d*(\\d{4})\\b[\\s\\S]{0,40}?\\bPS:\\s*-\\s*([\\d.,]+)\\s*([A-Z]{3})",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -37,6 +40,9 @@
         "body_pattern": "(?i)TK(?:\\s*TT)?:?\\s*[*Xx]*\\d*(\\d{4})\\b[\\s\\S]{0,120}?(?:PS|So tien PS):\\s*\\+\\s*([\\d.,]+)\\s*([A-Z]{3})",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -64,6 +70,9 @@
         "body_pattern": "(?i)THE\\s+TIN\\s+DUNG\\s+SO\\s+[\\d*Xx]*[*Xx]+(\\d{4})\\b[\\s\\S]{0,60}?\\bPS:\\s*-\\s*([\\d.,]+)\\s*([A-Z]{3})",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -89,7 +98,10 @@
           "Du no:",
           "Ngay den han TT:"
         ],
-        "body_pattern": "(?i)The\\s+TD\\s+[\\d*Xx]*[*Xx]+(\\d{4})\\b[\\s\\S]{0,60}?Du\\s+no:\\s*([\\d.,]+)\\s*VND[\\s\\S]{0,120}?Ngay\\s+den\\s+han\\s+TT:\\s*(\\d{1,2}/\\d{1,2}/\\d{2,4})"
+        "body_pattern": "(?i)The\\s+TD\\s+[\\d*Xx]*[*Xx]+(\\d{4})\\b[\\s\\S]{0,60}?Du\\s+no:\\s*([\\d.,]+)\\s*VND[\\s\\S]{0,120}?Ngay\\s+den\\s+han\\s+TT:\\s*(\\d{1,2}/\\d{1,2}/\\d{2,4})",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -110,7 +122,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)TPBank",
-        "body_pattern": "(?i)(?:Ma\\s+OTP(?:\\s+de\\s+xac\\s+thuc)?\\s*(?:la|:)|Su\\s+dung\\s+OTP)\\s*(\\d{4,8})"
+        "body_pattern": "(?i)(?:Ma\\s+OTP(?:\\s+de\\s+xac\\s+thuc)?\\s*(?:la|:)|Su\\s+dung\\s+OTP)\\s*(\\d{4,8})",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -128,7 +143,10 @@
       "priority": 250,
       "match": {
         "sender_pattern": "(?i)TPBank",
-        "body_pattern": "(?i)eToken\\+|DANG\\s+NHAP\\s+TK|tang\\s+han\\s+muc|tra\\s+gop"
+        "body_pattern": "(?i)eToken\\+|DANG\\s+NHAP\\s+TK|tang\\s+han\\s+muc|tra\\s+gop",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",

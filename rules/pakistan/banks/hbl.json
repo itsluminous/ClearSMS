@@ -7,7 +7,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)(?:^1?4250$|^HBL(?:\\s*PAY)?$)",
-        "body_pattern": "(?i)\\b(\\d{4,8})\\s+is\\s+your\\s+(?:OTP|On\\s+Time\\s+Password)"
+        "body_pattern": "(?i)\\b(\\d{4,8})\\s+is\\s+your\\s+(?:OTP|On\\s+Time\\s+Password)",
+        "regions": [
+          "PK"
+        ]
       },
       "action": {
         "category": "otp",
@@ -29,6 +32,9 @@
         "body_pattern": "(?i)\\b(?:cheque\\s+book|has\\s+been\\s+(?:successfully\\s+)?activated|TPIN\\s+has\\s+been|RAAST\\s+ID|CNIC\\s+expiry|successfully\\s+registered|bill\\s+payment\\s+request\\s+has\\s+been\\s+processed|Direct\\s+Transfer\\s+service)",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {

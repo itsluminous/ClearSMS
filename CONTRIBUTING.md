@@ -81,7 +81,7 @@ Each file is a document with a `version` and a list of `rules`:
 | `match.body_must_contain` | no | All strings must be present (case-sensitive) |
 | `match.body_must_not_contain` | no | None of these strings may be present |
 | `match.guards_none` | no | Named guards that must NOT match the body - the rule does not apply if any listed guard fires. Ids come from `rules/guards.json` or `rules/rule_guards.json` (e.g. `otp_mention`, `settled_payment`); a rule naming an unknown id is skipped with a logged warning |
-| `match.regions` | no | Upper-case ISO 3166-1 alpha-2 codes of the countries the rule is written for (e.g. `["PK"]`). Left out, the rule runs for everyone. Set, it is skipped when the sender shows another country - see *Regional rules* below. New rules under a country folder other than `india` must set it to that folder's country |
+| `match.regions` | no | Upper-case ISO 3166-1 alpha-2 codes of the countries the rule is written for (e.g. `["PK"]`). Left out, the rule runs for everyone. Set, it is skipped when the sender shows another country - see *Regional rules* below. Every rule under a country folder other than `india` must set it to that folder's country |
 | `action.category` | yes | `important` \| `promotional` \| `personal` \| `otp` \| `unknown` \| `spam` |
 | `action.sub_category` | no | e.g. `transaction`, `otp`, `bill`, `bank_alert`, `delivery`, `offer`, `scam`, `recharge`, `government`, `investment` |
 
@@ -129,9 +129,8 @@ that country:
 2. **`RegionalRulesContractTest` (merge time).** Because many senders show no
    country, the build also rejects the risky shapes outright. A rule under a
    country folder other than `india` must:
-   - declare exactly its folder's country in `regions` (the Pakistan and
-     Vietnam rules that predate the field are listed in the test and are
-     tagged in a follow-up; new ones must be tagged);
+   - declare exactly its folder's country in `regions` (every Pakistan and
+     Vietnam rule does; there are no exceptions);
    - not file `personal` (only the user's contacts grant it);
    - not file `spam` or flag `scam`: such a rule is never gated, so in a
      country folder it would run for everyone. Propose country scam wording
@@ -149,6 +148,10 @@ that country:
 
 Keep a country's rules in its own folder: no test can tell a rule's country
 from its text, so a reviewer refuses another country's rules under `india/`.
+Wording that fits every country's messages (an English `OTP for login: 4821`)
+belongs in a generic rule, not a country one: `generic-otp-06` took that
+wording over from the Vietnamese OTP rule when the Vietnamese rules were
+tagged, so Indian OTPs kept their codes.
 A new country needs its folder added to `FOLDER_COUNTRIES` in that test, and a
 few of its own synthetic messages added to the corpus so the next country's
 rules are checked against it.

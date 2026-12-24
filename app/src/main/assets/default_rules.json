@@ -7110,6 +7110,26 @@
       "created_at": "2026-07-27T00:00:00Z"
     },
     {
+      "id": "generic-otp-06",
+      "name": "Generic OTP Extraction (keyword, colon, code)",
+      "priority": 47,
+      "match": {
+        "body_pattern": "(?i)\\bOTP\\b(?:[^.!?\\n]|\\.(?=\\d)){0,35}?:\\s*(\\d{4,8})(?!\\d)",
+        "guards_none": [
+          "completed_money_movement"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "clearsms",
+      "created_at": "2026-12-24T00:00:00Z"
+    },
+    {
       "id": "generic-itops-alert-01",
       "name": "IT Monitoring / Pager Alert",
       "priority": 45,
@@ -9132,6 +9152,9 @@
         "body_pattern": "(?i)TK\\s+[\\d*Xx]*?(\\d{4})\\s+tai\\s+BIDV\\s+-([\\d.,]+)\\s*VND",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9160,6 +9183,9 @@
         "body_pattern": "(?i)TK\\s+[\\d*Xx]*?(\\d{4})\\s+tai\\s+BIDV\\s+\\+([\\d.,]+)\\s*VND",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9181,7 +9207,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)BIDV",
-        "body_pattern": "(?i)nhap\\s+OTP\\s+(\\d{4,8})"
+        "body_pattern": "(?i)nhap\\s+OTP\\s+(\\d{4,8})",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9199,7 +9228,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)BIDV",
-        "body_pattern": "(?i)SmartBanking[\\s\\S]{0,50}?nhap\\s+(\\d{4,8})\\s+de\\s+xac\\s+thuc"
+        "body_pattern": "(?i)SmartBanking[\\s\\S]{0,50}?nhap\\s+(\\d{4,8})\\s+de\\s+xac\\s+thuc",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9223,6 +9255,9 @@
         "body_pattern": "(?i)TK:\\s*[*Xx]*\\d*(\\d{4})\\b[\\s\\S]{0,40}?\\bPS:\\s*-\\s*([\\d.,]+)\\s*([A-Z]{3})",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9247,6 +9282,9 @@
         "body_pattern": "(?i)TK(?:\\s*TT)?:?\\s*[*Xx]*\\d*(\\d{4})\\b[\\s\\S]{0,120}?(?:PS|So tien PS):\\s*\\+\\s*([\\d.,]+)\\s*([A-Z]{3})",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9274,6 +9312,9 @@
         "body_pattern": "(?i)THE\\s+TIN\\s+DUNG\\s+SO\\s+[\\d*Xx]*[*Xx]+(\\d{4})\\b[\\s\\S]{0,60}?\\bPS:\\s*-\\s*([\\d.,]+)\\s*([A-Z]{3})",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9299,7 +9340,10 @@
           "Du no:",
           "Ngay den han TT:"
         ],
-        "body_pattern": "(?i)The\\s+TD\\s+[\\d*Xx]*[*Xx]+(\\d{4})\\b[\\s\\S]{0,60}?Du\\s+no:\\s*([\\d.,]+)\\s*VND[\\s\\S]{0,120}?Ngay\\s+den\\s+han\\s+TT:\\s*(\\d{1,2}/\\d{1,2}/\\d{2,4})"
+        "body_pattern": "(?i)The\\s+TD\\s+[\\d*Xx]*[*Xx]+(\\d{4})\\b[\\s\\S]{0,60}?Du\\s+no:\\s*([\\d.,]+)\\s*VND[\\s\\S]{0,120}?Ngay\\s+den\\s+han\\s+TT:\\s*(\\d{1,2}/\\d{1,2}/\\d{2,4})",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9320,7 +9364,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)TPBank",
-        "body_pattern": "(?i)(?:Ma\\s+OTP(?:\\s+de\\s+xac\\s+thuc)?\\s*(?:la|:)|Su\\s+dung\\s+OTP)\\s*(\\d{4,8})"
+        "body_pattern": "(?i)(?:Ma\\s+OTP(?:\\s+de\\s+xac\\s+thuc)?\\s*(?:la|:)|Su\\s+dung\\s+OTP)\\s*(\\d{4,8})",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9338,7 +9385,10 @@
       "priority": 250,
       "match": {
         "sender_pattern": "(?i)TPBank",
-        "body_pattern": "(?i)eToken\\+|DANG\\s+NHAP\\s+TK|tang\\s+han\\s+muc|tra\\s+gop"
+        "body_pattern": "(?i)eToken\\+|DANG\\s+NHAP\\s+TK|tang\\s+han\\s+muc|tra\\s+gop",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9352,7 +9402,10 @@
       "name": "Vietnamese Generic OTP (prefix: ma xac thuc / OTP la)",
       "priority": 50,
       "match": {
-        "body_pattern": "(?i)(?:ma\\s+xac\\s+(?:thuc|minh|nhan)|ma\\s+OTP|OTP)[\\s\\S]{0,35}?(?:la\\s*:?|:)\\s*(\\d{4,8})"
+        "body_pattern": "(?i)(?:ma\\s+xac\\s+(?:thuc|minh|nhan)|ma\\s+OTP|OTP)[\\s\\S]{0,35}?(?:la\\s*:?|:)\\s*(\\d{4,8})",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9369,7 +9422,10 @@
       "name": "Vietnamese Generic OTP (digits first: ... la ma OTP / xac thuc)",
       "priority": 49,
       "match": {
-        "body_pattern": "(?i)(?<!\\d)(\\d{4,8})\\s*(?:la\\s+ma\\s+(?:xac\\s+(?:thuc|minh|nhan)|OTP)|\\(ma\\s+OTP|l[àa]\\s+m[ãa]\\s+x[áa]c\\s+nh[ậa]n)"
+        "body_pattern": "(?i)(?<!\\d)(\\d{4,8})\\s*(?:la\\s+ma\\s+(?:xac\\s+(?:thuc|minh|nhan)|OTP)|\\(ma\\s+OTP|l[àa]\\s+m[ãa]\\s+x[áa]c\\s+nh[ậa]n)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9386,7 +9442,10 @@
       "name": "Vietnamese Generic OTP (Ma OTP co hieu luc / login OTP)",
       "priority": 48,
       "match": {
-        "body_pattern": "(?i)(?:OTP\\s+dang\\s+nhap:\\s*|Ma\\s+OTP\\s+)(\\d{4,8})\\s+(?:co\\s+hieu\\s+luc|dung\\s+de\\s+xac\\s+thuc)"
+        "body_pattern": "(?i)(?:OTP\\s+dang\\s+nhap:\\s*|Ma\\s+OTP\\s+)(\\d{4,8})\\s+(?:co\\s+hieu\\s+luc|dung\\s+de\\s+xac\\s+thuc)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9404,7 +9463,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)(?:DVCBOCONGAN|BO\\s*CONG\\s*AN)",
-        "body_pattern": "(?i)Cong\\s+DVC\\s+Bo\\s+Cong\\s+an\\s+Ho\\s+so\\s+(\\S+)[\\s\\S]{0,60}?(?:da\\s+co\\s+ket\\s+qua|da\\s+duoc\\s+tiep\\s+nhan)"
+        "body_pattern": "(?i)Cong\\s+DVC\\s+Bo\\s+Cong\\s+an\\s+Ho\\s+so\\s+(\\S+)[\\s\\S]{0,60}?(?:da\\s+co\\s+ket\\s+qua|da\\s+duoc\\s+tiep\\s+nhan)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9421,7 +9483,10 @@
       "name": "Vietnam Public Security and Safety Notice",
       "priority": 280,
       "match": {
-        "sender_pattern": "(?i)(?:BO\\s*CONG\\s*AN|BOCONGAN|CATP_HaNoi|BCD\\s*QUOCGIA|BCD\\s*PTDSQG|UBND_HaNoi|CHINH\\s*PHU|CUC_CSGT)"
+        "sender_pattern": "(?i)(?:BO\\s*CONG\\s*AN|BOCONGAN|CATP_HaNoi|BCD\\s*QUOCGIA|BCD\\s*PTDSQG|UBND_HaNoi|CHINH\\s*PHU|CUC_CSGT)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9436,7 +9501,10 @@
       "priority": 250,
       "match": {
         "sender_pattern": "(?i)(?:VinaPhone|^(?:888|900)$)",
-        "body_pattern": "(?i)Dung\\s+luong\\s+Data\\s+con\\s+lai\\s+cua\\s+goi\\s+(\\w+):\\s*([\\d.]+)\\s*(MB|GB)"
+        "body_pattern": "(?i)Dung\\s+luong\\s+Data\\s+con\\s+lai\\s+cua\\s+goi\\s+(\\w+):\\s*([\\d.]+)\\s*(MB|GB)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9459,6 +9527,9 @@
         "body_pattern": "(?i)(?:\\(CSKH\\)|\\(TB\\)\\s+CHI\\s+[\\d.,]+d/ngay|\\(TB\\)\\s+NHAN\\s+NGAY|Moi\\s+thue\\s+bao|VinaPhone\\s+Plus|u\\s+dai)",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9476,6 +9547,9 @@
         "sender_pattern": "(?i)(?:VinaPhone|^(?:888|900|1539)$)",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9491,7 +9565,10 @@
       "priority": 280,
       "match": {
         "sender_pattern": "(?i)(?:TRAVELOKA|VTRAirlines)",
-        "body_pattern": "(?i)(?:khởi\\s+hành\\s+sớm|THAY\\s+DOI|Chuyen\\s+bay)[\\s\\S]{0,60}?(?:Xem:|HK|ly\\s+do)"
+        "body_pattern": "(?i)(?:khởi\\s+hành\\s+sớm|THAY\\s+DOI|Chuyen\\s+bay)[\\s\\S]{0,60}?(?:Xem:|HK|ly\\s+do)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9509,6 +9586,9 @@
         "body_pattern": "(?i)Traveloka\\s+thong\\s+bao",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9524,7 +9604,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)Generali-VN",
-        "body_pattern": "(?i)dong\\s+phi\\s+BH\\s+([\\d.,]+)\\s*VND\\s+cho\\s+HD\\s+(\\d+)"
+        "body_pattern": "(?i)dong\\s+phi\\s+BH\\s+([\\d.,]+)\\s*VND\\s+cho\\s+HD\\s+(\\d+)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9546,6 +9629,9 @@
         "sender_pattern": "(?i)Generali-VN",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -9561,7 +9647,10 @@
       "priority": 200,
       "match": {
         "sender_pattern": "(?i)(?:ShopBack|GOTIT\\.VN|Mediplus)",
-        "body_pattern": "(?i)(?:t[aà]i\\s+kho[aả]n|thong\\s+tin|c[aậ]p\\s+nh[aậ]t)"
+        "body_pattern": "(?i)(?:t[aà]i\\s+kho[aả]n|thong\\s+tin|c[aậ]p\\s+nh[aậ]t)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -9576,7 +9665,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)(?:^1?4250$|^HBL(?:\\s*PAY)?$)",
-        "body_pattern": "(?i)\\b(\\d{4,8})\\s+is\\s+your\\s+(?:OTP|On\\s+Time\\s+Password)"
+        "body_pattern": "(?i)\\b(\\d{4,8})\\s+is\\s+your\\s+(?:OTP|On\\s+Time\\s+Password)",
+        "regions": [
+          "PK"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9598,6 +9690,9 @@
         "body_pattern": "(?i)\\b(?:cheque\\s+book|has\\s+been\\s+(?:successfully\\s+)?activated|TPIN\\s+has\\s+been|RAAST\\s+ID|CNIC\\s+expiry|successfully\\s+registered|bill\\s+payment\\s+request\\s+has\\s+been\\s+processed|Direct\\s+Transfer\\s+service)",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9622,6 +9717,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+charged\\s+at\\s+([^\\s\\n][^\\n]{0,29}?)\\s+(?:as\\s+internet\\s+purchase|for\\s+card\\s+used),\\s+from\\s+A/C\\s+[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9650,6 +9748,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:is\\s+)?debited\\s+as\\s+([A-Za-z][A-Za-z .&-]{1,30}?)\\s+(?:[\\d/]{3,20}\\s+)?(?:FROM\\s+[A-Z]{2}\\s+)?from\\s+your\\s+A/C\\s+[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9678,6 +9779,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+sent\\s+to\\s+([A-Za-z][A-Za-z .]{1,45}?)\\s*(?:\\(|\\b[A-Z0-9]{1,20}-|\\bAC#|from\\s+your)[^\\n]{0,60}?from\\s+your\\s+A/?C#?\\s*[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9706,6 +9810,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+received\\s+from\\s+([A-Za-z][A-Za-z .]{1,45}?)\\s*(?:\\(|\\b[A-Z0-9]{1,20}-|\\bAC#)[^\\n]{0,80}?\\bto\\s+(?:your\\s+)?A/?C#?\\s*[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9734,6 +9841,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+cash\\s+withdrawn\\s+from\\s+[^\\s\\n][^\\n]{0,29}?\\s+from\\s+A/C\\s+[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9762,6 +9872,9 @@
         "body_pattern": "(?i)MUDARBA\\s+PFT\\s+DST:\\s*PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+WHT:\\s*[\\d,.]{1,15}\\s+A/C\\s*[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9790,6 +9903,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+credited\\s+as\\s+(?:\\d{1,8}-)?([A-Za-z][A-Za-z .&-]{1,40}?)\\s+(?:to|in)\\b[^\\n]{0,60}?A/C\\s+[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9818,6 +9934,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+reversed\\s+into\\s+your\\s+A/C\\s+[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9846,6 +9965,9 @@
         "body_pattern": "(?i)PKR\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+CASH\\s+DEPOSIT[^\\n]{0,60}?\\bin\\s+A/C\\s+[Xx*]*\\d{0,12}?(\\d{4})\\b",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9868,7 +9990,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)(?:^8079$|MEEZAN)",
-        "body_pattern": "(?i)OTP\\s+is\\s+(\\d{4,8})\\b"
+        "body_pattern": "(?i)OTP\\s+is\\s+(\\d{4,8})\\b",
+        "regions": [
+          "PK"
+        ]
       },
       "action": {
         "category": "otp",
@@ -9890,6 +10015,9 @@
         "body_pattern": "(?i)\\b(?:Zakat\\s+Declaration|complaints?@meezanbank|Push\\s+Notification|activated\\s+for\\s+Google\\s+Pay|T&Cs\\s+and\\s+Schedule|Schedule\\s+of\\s+Charges|card\\s+is\\s+suspended|device\\s+[^\\n]{1,40}?has\\s+been\\s+(?:registered|deleted)|ATM\\s+transaction\\s+charges|Funds\\s+Transfer\\s+and\\s+ATM|transaction\\s+was\\s+declined|Your\\s+username\\s+is|Request\\s+\\S{1,20}\\s+against\\s+transaction)",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {
@@ -9920,6 +10048,9 @@
           "due on",
           "credited",
           "deducted"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {

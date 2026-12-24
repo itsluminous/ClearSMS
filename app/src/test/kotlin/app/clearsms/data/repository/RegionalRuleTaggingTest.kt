@@ -1,0 +1,140 @@
+package app.clearsms.data.repository
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.clearsms.data.db.ClearSmsDatabase
+import app.clearsms.data.rules.BundledRuleLoader
+import app.clearsms.data.rules.RuleEngine
+import app.clearsms.domain.categorizer.ContactLookup
+import app.clearsms.domain.categorizer.MessageCategorizer
+import app.clearsms.domain.categorizer.SenderIdLookup
+import app.clearsms.domain.model.Category
+import app.clearsms.domain.model.SubCategory
+import app.clearsms.testing.InMemoryPreferencesDataStore
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/**
+ * The bundled Pakistan and Vietnam rules carry `regions`, so a message whose
+ * sender shows India (a DLT header, or a `+91` number) no longer reaches
+ * them. Before the tags, the body-only `vn-generic-otp-01` read any "OTP
+ * ... : <digits>" as a code, so an Indian debit that warns about OTPs became
+ * an OTP holding its balance, and a helpline number became a code.
+ *
+ * Runs the real bundled asset through [MessageRepositoryImpl] on both the
+ * receive path and the full re-sort. Every message and value is invented.
+ */
+@RunWith(RobolectricTestRunner::class)
+class RegionalRuleTaggingTest {
+    private lateinit var db: ClearSmsDatabase
+    private lateinit var repository: MessageRepositoryImpl
+    private val json = Json { ignoreUnknownKeys = true }
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, ClearSmsDatabase::class.java).allowMainThreadQueries().build()
+        repository =
+            MessageRepositoryImpl(
+                database = db,
+                categorizer =
+                    MessageCategorizer(
+                        ruleEngine = RuleEngine(),
+                        senderIdLookup = SenderIdLookup { null },
+                        contactLookup = ContactLookup { false },
+                    ),
+                bundledRuleLoader = BundledRuleLoader(context, db.ruleDao(), json, InMemoryPreferencesDataStore()),
+                json = json,
+            )
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    private val debitWarningOtp = "Rs.500.00 debited from A/c XX1234 on 03-12-26. Never share OTP/PIN. Avl Bal: 12000.00"
+    private val helplineNotice = "Your Debit Card XX1234 is blocked as requested. Never share your OTP with anyone. Helpline: 18002586"
+
+    @Test
+    fun `an Indian debit that warns about OTPs keeps its transaction`() =
+        runBlocking<Unit> {
+            val m = repository.insertIncoming("AX-UNKBNK-S", debitWarningOtp, 1_796_000_000_000L)
+            assertThat(m.category).isEqualTo(Category.IMPORTANT)
+            assertThat(m.subCategory).isEqualTo(SubCategory.TRANSACTION)
+            assertThat(m.extractedOtp).isNull()
+            assertThat(db.transactionDao().getAll().map { it.amount }).containsExactly(500.0)
+        }
+
+    @Test
+    fun `an Indian helpline number is not read as a code`() =
+        runBlocking<Unit> {
+            val m = repository.insertIncoming("VM-UNKBNK-S", helplineNotice, 1_796_000_000_000L)
+            assertThat(m.category).isNotEqualTo(Category.OTP)
+            assertThat(m.extractedOtp).isNull()
+        }
+
+    @Test
+    fun `an Indian number's chat is not read as a code`() =
+        runBlocking<Unit> {
+            val m = repository.insertIncoming("+919800000000", "Bhai OTP aaya kya? Call me at: 1830", 1_796_000_000_000L)
+            assertThat(m.category).isNotEqualTo(Category.OTP)
+            assertThat(m.extractedOtp).isNull()
+        }
+
+    @Test
+    fun `an Indian English OTP keeps its code`() =
+        runBlocking<Unit> {
+            val m = repository.insertIncoming("AX-UNKBNK-S", "Your OTP for login: 4821. Do not share.", 1_796_000_000_000L)
+            assertThat(m.category).isEqualTo(Category.OTP)
+            assertThat(m.extractedOtp).isEqualTo("4821")
+        }
+
+    @Test
+    fun `the full re-sort gives the same answers`() =
+        runBlocking<Unit> {
+            repository.insertIncoming("AX-UNKBNK-S", debitWarningOtp, 1_796_000_000_000L)
+            repository.insertIncoming("VM-UNKBNK-S", helplineNotice, 1_796_000_060_000L)
+            repository.insertIncoming("AX-UNKBNK-S", "Your OTP for login: 4821. Do not share.", 1_796_000_120_000L)
+            repository.recategorizeAll(null) { _, _ -> }
+            val byBody = db.messageDao().getAll().associateBy { it.body }
+            assertThat(byBody.getValue(debitWarningOtp).subCategory).isEqualTo(SubCategory.TRANSACTION)
+            assertThat(byBody.getValue(helplineNotice).extractedOtp).isNull()
+            assertThat(byBody.getValue("Your OTP for login: 4821. Do not share.").extractedOtp).isEqualTo("4821")
+            assertThat(db.transactionDao().getAll().map { it.amount }).containsExactly(500.0)
+        }
+
+    /** Pakistani and Vietnamese senders show no country, or their own, so their rules still run. */
+    @Test
+    fun `Pakistani and Vietnamese senders keep their rules`() =
+        runBlocking<Unit> {
+            val meezan = repository.insertIncoming("MEEZAN", "Your OTP is 482913 for e-commerce purchase.", 1_796_000_000_000L)
+            assertThat(meezan.extractedOtp).isEqualTo("482913")
+            val pkNumber =
+                repository.insertIncoming(
+                    "8079",
+                    "PKR 1,250.00 charged at DARAZ PK as internet purchase, from A/C XXXX1234 on 03-Dec-26.",
+                    1_796_000_060_000L,
+                )
+            assertThat(pkNumber.subCategory).isEqualTo(SubCategory.TRANSACTION)
+            val bidv = repository.insertIncoming("BIDV", "Quy khach vui long nhap OTP 482913 de xac thuc giao dich.", 1_796_000_120_000L)
+            assertThat(bidv.extractedOtp).isEqualTo("482913")
+            val vnNumber = repository.insertIncoming("+84901234567", "Ma xac thuc cua ban la: 482913", 1_796_000_180_000L)
+            assertThat(vnNumber.extractedOtp).isEqualTo("482913")
+            val tpbank =
+                repository.insertIncoming(
+                    "TPBank",
+                    "TK: xxxx1234 luc 03/12/26 10:11 PS:-150,000 VND SD: 1,000,000 VND ND: Thanh toan",
+                    1_796_000_240_000L,
+                )
+            assertThat(tpbank.subCategory).isEqualTo(SubCategory.TRANSACTION)
+            assertThat(db.transactionDao().getAll().map { it.currency }).containsExactly("PKR", "VND")
+        }
+}

@@ -14,6 +14,9 @@
         "body_pattern": "(?i)TK\\s+[\\d*Xx]*?(\\d{4})\\s+tai\\s+BIDV\\s+-([\\d.,]+)\\s*VND",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -42,6 +45,9 @@
         "body_pattern": "(?i)TK\\s+[\\d*Xx]*?(\\d{4})\\s+tai\\s+BIDV\\s+\\+([\\d.,]+)\\s*VND",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -63,7 +69,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)BIDV",
-        "body_pattern": "(?i)nhap\\s+OTP\\s+(\\d{4,8})"
+        "body_pattern": "(?i)nhap\\s+OTP\\s+(\\d{4,8})",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
@@ -81,7 +90,10 @@
       "priority": 350,
       "match": {
         "sender_pattern": "(?i)BIDV",
-        "body_pattern": "(?i)SmartBanking[\\s\\S]{0,50}?nhap\\s+(\\d{4,8})\\s+de\\s+xac\\s+thuc"
+        "body_pattern": "(?i)SmartBanking[\\s\\S]{0,50}?nhap\\s+(\\d{4,8})\\s+de\\s+xac\\s+thuc",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "otp",
