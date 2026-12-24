@@ -7,6 +7,9 @@
       "priority": 390,
       "match": {
         "body_pattern": "(?:铁路12306|车票|列车|高铁|动车|候补购票|改签|退票)",
+        "body_must_not_contain": [
+          "http"
+        ],
         "regions": [
           "CN"
         ]
@@ -24,6 +27,9 @@
       "priority": 388,
       "match": {
         "body_pattern": "(?:航班|机票|值机|登机口|登机牌|行李转盘|航班延误|航班取消)",
+        "body_must_not_contain": [
+          "http"
+        ],
         "regions": [
           "CN"
         ]

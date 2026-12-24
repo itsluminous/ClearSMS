@@ -250,6 +250,76 @@ class ChinaRulesTest {
         assertThat(result.subCategory).isEqualTo(SubCategory.GOVERNMENT)
     }
 
+    @Test
+    fun `a spend at a red-packet merchant or with an opt-out footer stays a transaction`() {
+        for (body in listOf(
+            "您尾号1234卡12月3日支出(财付通-微信红包)200.00元，余额1,000.00元。",
+            "【某银行】您尾号1234信用卡12月3日消费人民币500.00元，该笔可分期，回复TD退订",
+        )) {
+            val result = categorize("95588", body)
+            assertThat(result.category).isEqualTo(Category.IMPORTANT)
+            assertThat(result.extracted["type"]).isEqualTo("debit")
+        }
+    }
+
+    @Test
+    fun `a balance or limit in another clause is never the amount`() {
+        for (body in listOf(
+            "您尾号1234卡12月03日支出128.00元，余额人民币1,000.00元",
+            "您尾号1234卡12月03日消费128.00元，可用额度人民币8,872.00元。",
+        )) {
+            assertThat(categorize("95588", body).extracted["amount"]).isEqualTo("128.00")
+        }
+    }
+
+    @Test
+    fun `a minimum due written first is not the total due`() {
+        val wordy = categorize("95555", "您信用卡12月账单已出，最低应还额￥128.00，本期应还总额￥1,280.00")
+        assertThat(wordy.extracted["total_due"]).isEqualTo("1,280.00")
+        val short = categorize("95555", "本期最低应还128.00元，全额应还1,280.00元")
+        assertThat(short.extracted["total_due"]).isEqualTo("1,280.00")
+    }
+
+    @Test
+    fun `the verb nearest the card decides the sign`() {
+        assertThat(categorize("95588", "您尾号1234卡12月3日支出(余额宝转入)1,000.00元").extracted["type"]).isEqualTo("debit")
+        assertThat(categorize("1069000015", "【微信支付】付款成功，收款方某商店，付款金额￥128.00").extracted["type"]).isEqualTo("debit")
+        assertThat(categorize("95588", "您尾号1234卡12月3日消费撤销人民币128.00元").extracted["type"]).isEqualTo("credit")
+    }
+
+    @Test
+    fun `a card tail after the amount skips a masked prefix and a date`() {
+        assertThat(categorize("95588", "消费人民币500.00元，卡号6222****1234").extracted["account_last4"]).isEqualTo("1234")
+        assertThat(categorize("95588", "您的账户于2026-12-03支出人民币500.00元").extracted["account_last4"]).isNull()
+    }
+
+    @Test
+    fun `hotlines, card tails and durations are not read as codes`() {
+        for (body in listOf(
+            "动态密码用于尾号1234卡支付，密码482913",
+            "验证码已发送至手机尾号1234，请查收",
+            "请勿泄露验证码（客服95588）",
+            "请勿泄露验证码并拨打95588",
+            "95588提醒您验证码切勿告知他人",
+            "登录验证24小时内有效",
+        )) {
+            val code = categorize("1069000016", body).extracted["otp_code"]
+            assertThat(code).isNotIn(listOf("1234", "95588", "24"))
+        }
+    }
+
+    @Test
+    fun `an anti-fraud warning that says do not click links is still a warning`() {
+        val result = categorize("1069000017", "【全民反诈】警方提示：不要点击陌生链接，谨防电信网络诈骗。")
+        assertThat(result.matchedRuleId).isEqualTo("cn-gov-02")
+    }
+
+    @Test
+    fun `a carrier low-balance notice is not promotional, carrier marketing is`() {
+        assertThat(categorize("10086", "您话费余额不足10元，请及时充值。充值享优惠").category).isEqualTo(Category.IMPORTANT)
+        assertThat(categorize("10086", "话费充值优惠！充100送20，退订回T").category).isEqualTo(Category.PROMOTIONAL)
+    }
+
     // ---- Parcels, carriers, travel, civic ----
 
     @Test

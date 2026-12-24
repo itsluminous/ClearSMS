@@ -7,6 +7,9 @@
       "priority": 420,
       "match": {
         "body_pattern": "(?:电费|水费|燃气费|暖气费|物业费|取暖费)[^。\\n]{0,30}(?:欠费|缴费|余额|提醒|账单)",
+        "body_must_not_contain": [
+          "http"
+        ],
         "regions": [
           "CN"
         ]
@@ -24,6 +27,9 @@
       "priority": 418,
       "match": {
         "body_pattern": "(?:停电|停水|停气|停暖|抢修|恢复供电|管网维修)",
+        "body_must_not_contain": [
+          "http"
+        ],
         "regions": [
           "CN"
         ]
@@ -41,6 +47,9 @@
       "priority": 416,
       "match": {
         "body_pattern": "(?:国家电网|供电公司|自来水公司|燃气公司|热力公司)",
+        "body_must_not_contain": [
+          "http"
+        ],
         "regions": [
           "CN"
         ]
