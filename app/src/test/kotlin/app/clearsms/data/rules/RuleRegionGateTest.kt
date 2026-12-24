@@ -43,7 +43,6 @@ class RuleRegionGateTest {
         assertThat(winner("+919800000000", cn)).isNull()
         assertThat(winner("00923001234567", cn)).isNull()
         assertThat(winner("+84 912 345 678", cn)).isNull()
-        assertThat(winner("+1 (415) 555-0100", cn)).isNull()
     }
 
     @Test
@@ -74,17 +73,37 @@ class RuleRegionGateTest {
     @Test
     fun `sender countries come from the header shape and the calling code only`() {
         assertThat(SenderCountry.of("VM-HDFCBK-S")).containsExactly("IN")
-        assertThat(SenderCountry.of("jd-bses-s")).containsExactly("IN")
+        assertThat(SenderCountry.of("jd-tatapw-s")).containsExactly("IN")
         assertThat(SenderCountry.of("+92 300 1234567")).containsExactly("PK")
         assertThat(SenderCountry.of("0084912345678")).containsExactly("VN")
         assertThat(SenderCountry.of("+8613800000000")).containsExactly("CN")
-        assertThat(SenderCountry.of("+14155550100")).contains("US")
+        // Shared calling codes and odd header lengths show nothing: a wrong country would
+        // switch a home user's rules off, while "nothing" only keeps today's behaviour.
+        assertThat(SenderCountry.of("+14155550100")).isEmpty()
+        assertThat(SenderCountry.of("+447700900123")).isEmpty()
+        assertThat(SenderCountry.of("+79161234567")).isEmpty()
+        assertThat(SenderCountry.of("AB-CDEFGHIJ")).isEmpty()
+        assertThat(SenderCountry.of("jd-bses-s")).isEmpty()
         assertThat(SenderCountry.of("HDFCBK")).isEmpty()
         assertThat(SenderCountry.of("Generali-VN")).isEmpty()
         assertThat(SenderCountry.of("8079")).isEmpty()
         assertThat(SenderCountry.of("9198000000")).isEmpty()
         assertThat(SenderCountry.of("+12")).isEmpty()
         assertThat(SenderCountry.of("+999123456789")).isEmpty()
+    }
+
+    @Test
+    fun `spam and scam rules are never gated`() {
+        val scam =
+            RuleDefinition(
+                id = "cn-scam",
+                priority = 500,
+                match = RuleMatch(bodyPattern = "618", regions = listOf("CN")),
+                action = RuleAction(category = "important", subCategory = "scam"),
+            )
+        val spam = scam.copy(id = "cn-spam", action = RuleAction(category = "spam"))
+        assertThat(winner("AX-UNKBNK-S", scam)).isEqualTo("cn-scam")
+        assertThat(winner("+919800000000", spam)).isEqualTo("cn-spam")
     }
 
     @Test

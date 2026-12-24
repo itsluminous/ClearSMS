@@ -90,11 +90,18 @@ class RuleImporterTest {
     }
 
     @Test
-    fun `a country name or a lower-case code is rejected`() {
-        for (bad in listOf("""["Pakistan"]""", """["pk"]""", """["XX"]""", """[""]""")) {
+    fun `a country name or an unknown code is rejected`() {
+        for (bad in listOf("""["Pakistan"]""", """["XX"]""", """[""]""")) {
             val e = assertThrows(IllegalArgumentException::class.java) { importer.import(document(scoped(bad))) }
             assertThat(e).hasMessageThat().contains("country code")
         }
+    }
+
+    @Test
+    fun `lower-case codes are stored upper case`() {
+        val rows = importer.import(document(scoped("""["pk"]""")))
+        val definition = rows.single().toDefinition(Json { ignoreUnknownKeys = true })
+        assertThat(definition?.match?.regions).containsExactly("PK")
     }
 
     @Test

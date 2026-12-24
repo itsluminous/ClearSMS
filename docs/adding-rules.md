@@ -62,8 +62,8 @@ for a genuinely new institution.
 (`rules/pakistan/`, `rules/vietnam/`, or a new one) and add
 `"regions": ["<ISO code>"]` inside `match`. The app then skips the rule for
 senders that show another country, and a unit test rejects regional rules that
-file Personal, sit at the scam priority (600) or above, or match another
-country's sample messages. *Regional rules* in CONTRIBUTING.md has the details.
+file Personal, sit above priority 500, use a bare number as a body pattern, or
+match another country's sample messages. *Regional rules* in CONTRIBUTING.md has the details.
 
 Put institution-specific rules in the institution's file, not in `generic/`. The
 `generic-*` rules are a deliberate last-resort safety net; every message they

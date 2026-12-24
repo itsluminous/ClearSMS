@@ -14,8 +14,9 @@ import java.util.Locale
  * redundant, since the engine already searches anywhere in the body) are
  * rejected with a descriptive error before anything reaches the database.
  * A rule's `regions` list must hold at most [MAX_REGIONS_PER_RULE] ISO
- * 3166-1 alpha-2 codes; a typo such as `"Pakistan"` would otherwise scope
- * the rule to a country no sender can ever show.
+ * 3166-1 alpha-2 codes (any case; stored upper case); a typo such as
+ * `"Pakistan"` would otherwise scope the rule to a country no sender can
+ * ever show.
  */
 class RuleImporter(
     private val json: Json,
@@ -41,7 +42,9 @@ class RuleImporter(
             validatePattern(rule.id, rule.match.bodyPattern)
             validateRegions(rule.id, rule.match.regions)
         }
-        return document.rules.map { it.toEntity(json, RuleSources.USER) }
+        return document.rules
+            .map { it.copy(match = it.match.copy(regions = it.match.regions.map(String::uppercase))) }
+            .map { it.toEntity(json, RuleSources.USER) }
     }
 
     private fun validatePattern(
@@ -67,7 +70,7 @@ class RuleImporter(
             "Rule '$ruleId': ${regions.size} regions (maximum $MAX_REGIONS_PER_RULE)"
         }
         for (code in regions) {
-            require(isCountryCode(code)) {
+            require(isCountryCode(code.uppercase())) {
                 "Rule '$ruleId': '$code' is not a two-letter country code such as \"PK\""
             }
         }

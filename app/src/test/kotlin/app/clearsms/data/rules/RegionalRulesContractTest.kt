@@ -14,19 +14,28 @@ import java.io.File
  * The runtime region gate ([SenderCountry]) only sees a country when the
  * sender's shape shows one. Many senders show none (`HDFCBK`, `MCB`,
  * `TPBank`), so a country's rules still meet other countries' messages from
- * those senders. These checks keep the rule SHAPES that did the damage in a
+ * those senders. These checks catch the rules that did the damage in a
  * reviewed contribution (bare-number promo rules, English-only OTP rules
  * above the scam band, a mobile-number rule filing strangers as Personal)
- * out of the build, whatever the sender:
+ * before they ship:
  *
- * 1. a folder's rules declare its country in `match.regions` (folders
- *    listed in [UNTAGGED_FOLDERS] are being tagged in a follow-up);
- * 2. no regional rule files Personal (only the user's contacts grant it),
- *    or sits at the generic scam rules' priority ([SCAM_PRIORITY]) or
- *    above, where it would outrank the scam net everyone relies on. A
- *    country's own scam rules are welcome below that band;
- * 3. no regional rule matches a synthetic message from ANOTHER country in
+ * 1. rule documents live in a known country folder (or `india`), and a
+ *    folder's rules declare exactly its country in `match.regions`. The
+ *    rules in [UNTAGGED_RULE_IDS] predate the field and are tagged in a
+ *    follow-up; a rule added there now must be tagged;
+ * 2. no regional rule files Personal (only the user's contacts grant it)
+ *    or sits above [MAX_REGIONAL_PRIORITY], the top of the institution
+ *    band, where it would outrank other countries' bank rules and the
+ *    generic scam rules;
+ * 3. no body-only regional rule has a bare number as a pattern
+ *    alternative (`618|...`, `12306`): a number is in every country's
+ *    amounts, references and codes;
+ * 4. no regional rule matches a synthetic message from ANOTHER country in
  *    [CROSS_REGION_CORPUS], evaluated by the real engine, gate included.
+ *    This only catches what the corpus happens to contain, so checks 2 and
+ *    3 carry the general shapes.
+ *
+ * Every bundled rule, India's included, must use valid country codes.
  *
  * Adding a country: add its folder to [FOLDER_COUNTRIES], tag its rules, and
  * add a few of its own synthetic messages to the corpus so the next
@@ -37,37 +46,51 @@ class RegionalRulesContractTest {
 
     private fun rulesRoot(): File = listOf(File("../rules"), File("rules")).first { it.isDirectory }
 
-    /** Every rule under a non-India country folder, with that folder's name. */
-    private fun regionalRules(): List<Pair<String, RuleDefinition>> {
+    /** Every rules document under `rules/`, with the first path segment (empty for a file directly under it). */
+    private fun ruleDocuments(): List<Pair<String, RuleDocument>> {
         val root = rulesRoot()
         return root
             .walkTopDown()
             .filter { it.isFile && it.extension == "json" }
             .filter { json.parseToJsonElement(it.readText()).jsonObject.containsKey("rules") }
-            .mapNotNull { file ->
-                val folder = file.relativeTo(root).invariantSeparatorsPath.substringBefore('/', missingDelimiterValue = "")
-                if (folder.isEmpty() || folder == "india") return@mapNotNull null
-                json.decodeFromString(RuleDocument.serializer(), file.readText()).rules.map { folder to it }
-            }.flatten()
-            .toList()
+            .map { file ->
+                val path = file.relativeTo(root).invariantSeparatorsPath
+                val folder = if ('/' in path) path.substringBefore('/') else ""
+                folder to json.decodeFromString(RuleDocument.serializer(), file.readText())
+            }.toList()
+    }
+
+    /** Every rule under a non-India country folder, with that folder's name. */
+    private fun regionalRules(): List<Pair<String, RuleDefinition>> =
+        ruleDocuments()
+            .filter { (folder, _) -> folder.isNotEmpty() && folder != INDIA_FOLDER }
+            .flatMap { (folder, doc) -> doc.rules.map { folder to it } }
+
+    @Test
+    fun `rule documents live in a known country folder`() {
+        val folders = ruleDocuments().map { it.first }.toSet()
+        assertThat(folders - FOLDER_COUNTRIES.keys - INDIA_FOLDER).isEmpty()
     }
 
     @Test
-    fun `every country folder is known`() {
-        val unknown = regionalRules().map { it.first }.toSet() - FOLDER_COUNTRIES.keys
-        assertThat(unknown).isEmpty()
+    fun `every bundled rule uses valid country codes`() {
+        val bad =
+            ruleDocuments()
+                .flatMap { it.second.rules }
+                .filter { rule -> rule.match.regions.any { !RuleImporter.isCountryCode(it) } }
+                .map { "${it.id}: ${it.match.regions}" }
+        assertThat(bad).isEmpty()
     }
 
     @Test
-    fun `regional rules declare their folder's country`() {
+    fun `regional rules declare exactly their folder's country`() {
         val problems =
             regionalRules().mapNotNull { (folder, rule) ->
-                val country = FOLDER_COUNTRIES[folder] ?: return@mapNotNull null
+                val country = FOLDER_COUNTRIES.getValue(folder)
                 val regions = rule.match.regions
                 when {
-                    regions.any { !RuleImporter.isCountryCode(it) } -> "${rule.id}: invalid code in $regions"
-                    regions.isEmpty() && folder in UNTAGGED_FOLDERS -> null
-                    country !in regions -> "${rule.id}: regions $regions must include $country"
+                    regions.isEmpty() && rule.id in UNTAGGED_RULE_IDS -> null
+                    regions != listOf(country) -> "${rule.id}: regions $regions must be [$country]"
                     else -> null
                 }
             }
@@ -75,7 +98,13 @@ class RegionalRulesContractTest {
     }
 
     @Test
-    fun `regional rules never file Personal and stay below the scam band`() {
+    fun `the untagged list only shrinks`() {
+        val present = regionalRules().map { it.second.id }.toSet()
+        assertThat(UNTAGGED_RULE_IDS - present).isEmpty()
+    }
+
+    @Test
+    fun `regional rules never file Personal and stay inside the institution band`() {
         assertThat(regionalRules().flatMap { (_, rule) -> shapeProblems(rule) }).isEmpty()
     }
 
@@ -122,29 +151,15 @@ class RegionalRulesContractTest {
         assertThat(caught.map { it.id }).containsExactlyElementsIn(fixture.map { it.id })
     }
 
-    /**
-     * `generic-otp-06` must already catch the English wording only
-     * `vn-generic-otp-01` catches today, so scoping that rule to Vietnam
-     * can never cost anyone else an OTP code.
-     */
-    @Test
-    fun `generic-otp-06 covers the English OTP wording without the Vietnamese rules`() {
-        val asset = listOf(File("src/main/assets/default_rules.json"), File("app/src/main/assets/default_rules.json")).first { it.exists() }
-        val withoutVietnamese =
-            json
-                .decodeFromString(RuleDocument.serializer(), asset.readText())
-                .rules
-                .filterNot { it.id in CROSS_REGION_EXEMPT }
-        val result = RuleEngine().evaluate(withoutVietnamese, "AX-UNKBNK-S", "Your OTP for login: 4821. Do not share.")
-        assertThat(result?.matchedRuleId).isEqualTo("generic-otp-06")
-        assertThat(result?.extracted?.get("otp_code")).isEqualTo("4821")
-    }
-
     private fun shapeProblems(rule: RuleDefinition): List<String> =
         buildList {
-            val category = rule.action.category.lowercase()
-            if (category == "personal") add("${rule.id}: files Personal")
-            if (rule.priority >= SCAM_PRIORITY) add("${rule.id}: priority ${rule.priority} >= $SCAM_PRIORITY")
+            if (rule.action.category.equals("personal", ignoreCase = true)) add("${rule.id}: files Personal")
+            if (rule.priority > MAX_REGIONAL_PRIORITY) add("${rule.id}: priority ${rule.priority} > $MAX_REGIONAL_PRIORITY")
+            val body = rule.match.bodyPattern
+            if (rule.match.senderPattern == null && body != null) {
+                val bare = body.split('|').map { it.replace(PATTERN_SYNTAX, "") }.filter { it.isNotEmpty() && it.all(Char::isDigit) }
+                if (bare.isNotEmpty()) add("${rule.id}: body-only pattern has bare number alternative(s) $bare")
+            }
         }
 
     private fun crossRegionMatches(
@@ -170,21 +185,70 @@ class RegionalRulesContractTest {
         /** `rules/<folder>/` -> ISO 3166-1 alpha-2 code its rules are for. */
         val FOLDER_COUNTRIES = mapOf("pakistan" to "PK", "vietnam" to "VN", "china" to "CN")
 
-        /**
-         * Folders whose rules shipped before `regions` existed. Their tags
-         * land in a follow-up change; until then an untagged rule there
-         * runs for everyone, as it always has.
-         */
-        val UNTAGGED_FOLDERS = setOf("pakistan", "vietnam")
+        const val INDIA_FOLDER = "india"
 
-        /** The generic scam rules' priority; only those may sit this high. */
-        const val SCAM_PRIORITY = 600
+        /**
+         * Rules that shipped before `regions` existed. Their tags land in a
+         * follow-up change; until then each runs for everyone, as it always
+         * has. The list may only shrink: a new rule must be tagged.
+         */
+        val UNTAGGED_RULE_IDS =
+            setOf(
+                "hbl-otp-01",
+                "hbl-service-notice-01",
+                "meezan-card-purchase-01",
+                "meezan-bill-payment-01",
+                "meezan-transfer-out-01",
+                "meezan-transfer-in-01",
+                "meezan-atm-withdrawal-01",
+                "meezan-profit-credit-01",
+                "meezan-credit-01",
+                "meezan-reversal-01",
+                "meezan-cash-deposit-01",
+                "meezan-ecommerce-otp-01",
+                "meezan-service-notice-01",
+                "jazzcash-loan-offer-01",
+                "bidv-debit-01",
+                "bidv-credit-01",
+                "bidv-otp-01",
+                "bidv-otp-02",
+                "tpbank-debit-01",
+                "tpbank-credit-01",
+                "tpbank-creditcard-debit-01",
+                "tpbank-statement-bill-01",
+                "tpbank-otp-01",
+                "tpbank-alert-01",
+                "vn-generic-otp-01",
+                "vn-generic-otp-02",
+                "vn-generic-otp-03",
+                "vn-gov-public-service-01",
+                "vn-gov-public-advisory-01",
+                "vn-generali-insurance-due-01",
+                "vn-generali-insurance-notice-01",
+                "vn-service-account-notice-01",
+                "vinaphone-data-balance-01",
+                "vinaphone-promo-offer-01",
+                "vinaphone-service-notice-01",
+                "vn-flight-schedule-change-01",
+                "vn-travel-account-notice-01",
+            )
+
+        /**
+         * Top of the institution band (docs/adding-rules.md: institution
+         * rules 100-500, scam checks about 600). Higher outranks every other
+         * country's bank rules, and from 600 the generic scam rules too.
+         */
+        const val MAX_REGIONAL_PRIORITY = 500
+
+        /** Regex syntax stripped before asking whether a pattern alternative is just a number. */
+        val PATTERN_SYNTAX = Regex("""\(\?[a-zA-Z:]*\)?|[()\\^$?]""")
 
         /**
          * Body-only Vietnamese OTP rules that already catch English OTP
-         * wording from other countries. They predate this contract. Once
-         * the follow-up tags them `VN`, `generic-otp-06` carries that
-         * English wording for everyone else and this list can empty.
+         * wording from other countries ("Your OTP for login: 4821"). They
+         * predate this contract. The follow-up that tags them `VN` must
+         * first give that English wording a generic rule of its own, so no
+         * other country's OTP loses its code; then this list empties.
          */
         val CROSS_REGION_EXEMPT = setOf("vn-generic-otp-01", "vn-generic-otp-02", "vn-generic-otp-03")
 
@@ -211,6 +275,7 @@ class RegionalRulesContractTest {
                 ),
                 Sample("IN", "ICICIB", "412306 is your OTP to login. Do not share."),
                 Sample("IN", "ANSHBL", "Your OTP is 955981. Do not share it."),
+                Sample("IN", "UNKBNK", "Your OTP for login: 4821. Do not share."),
                 Sample("IN", "HDFCBK", "482913 is your OTP to add your card ending 1234 to Apple Pay"),
                 Sample(
                     "IN",

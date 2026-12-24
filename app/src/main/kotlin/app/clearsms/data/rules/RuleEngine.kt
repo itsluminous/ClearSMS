@@ -31,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
  *   the SENDER shows another country ([SenderCountry]). A rule without
  *   `regions` - every rule written before the field existed - runs for
  *   everyone, and so does every rule for a sender that shows no country.
+ *   Spam and scam rules are never gated ([SenderCountry.isGated]).
  *
  * Regexes are compiled once and cached; rules with invalid patterns are skipped
  * (and reported through [log]) so one bad community rule cannot break the engine.
@@ -103,7 +104,7 @@ class RuleEngine(
         // Computed at most once per message, and only when a scoped rule is reached.
         val senderCountries by lazy(LazyThreadSafetyMode.NONE) { senderCountriesOf(sender) }
         for (rule in ordered) {
-            if (rule.match.regions.isNotEmpty() && !SenderCountry.allows(rule.match.regions, senderCountries)) continue
+            if (SenderCountry.isGated(rule) && !SenderCountry.allows(rule.match.regions, senderCountries)) continue
             val result = evaluateRule(rule, sender, body, anchor)
             if (result != null) return result
             if (nanoTime() - start > evaluationBudgetNanos) {

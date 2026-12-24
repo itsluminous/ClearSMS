@@ -81,7 +81,7 @@ Each file is a document with a `version` and a list of `rules`:
 | `match.body_must_contain` | no | All strings must be present (case-sensitive) |
 | `match.body_must_not_contain` | no | None of these strings may be present |
 | `match.guards_none` | no | Named guards that must NOT match the body - the rule does not apply if any listed guard fires. Ids come from `rules/guards.json` or `rules/rule_guards.json` (e.g. `otp_mention`, `settled_payment`); a rule naming an unknown id is skipped with a logged warning |
-| `match.regions` | no | Upper-case ISO 3166-1 alpha-2 codes of the countries the rule is written for (e.g. `["PK"]`). Left out, the rule runs for everyone. Set, it is skipped when the sender shows another country - see *Regional rules* below. Required for rules under a country folder other than `india` |
+| `match.regions` | no | Upper-case ISO 3166-1 alpha-2 codes of the countries the rule is written for (e.g. `["PK"]`). Left out, the rule runs for everyone. Set, it is skipped when the sender shows another country - see *Regional rules* below. New rules under a country folder other than `india` must set it to that folder's country |
 | `action.category` | yes | `important` \| `promotional` \| `personal` \| `otp` \| `unknown` \| `spam` |
 | `action.sub_category` | no | e.g. `transaction`, `otp`, `bill`, `bank_alert`, `delivery`, `offer`, `scam`, `recharge`, `government`, `investment` |
 
@@ -111,22 +111,32 @@ that country:
 
 1. **`match.regions` (runtime).** Rules under `rules/<country>/` declare the
    folder's country, e.g. `"regions": ["VN"]`. The app skips such a rule when
-   the **sender** shows a different country: an Indian DLT header
-   (`VM-HDFCBK-S`, any case) is India, and an international number
-   (`+92 300 ...`, `0084...`) is its calling code's country. A sender that
-   shows nothing - a bare header (`HDFCBK`, `TPBank`), a short code, a
-   national number - runs every rule. The phone's SIM, network and locale
-   are deliberately **not** used: a dual-SIM phone or a traveller would switch
-   a country's rules on for the wrong messages or off for their own. A rule
-   without `regions` runs for everyone; India's rules, every `generic-*` rule
-   and the scam rules carry none.
+   the **sender** shows a different country:
+   - an Indian DLT header (`VM-HDFCBK-S`, any case, six-character header) is
+     India;
+   - an international number (`+92 300 ...`, `0084...`) is its calling code's
+     country, when that code names exactly one country (`+1`, `+7` and `+44`
+     are shared, so they show nothing).
+
+   A sender that shows nothing - a bare header (`HDFCBK`, `TPBank`), a short
+   code, a national number - runs every rule. The phone's SIM, network and
+   locale are deliberately **not** used: a dual-SIM phone or a traveller would
+   switch a country's rules on for the wrong messages or off for their own.
+   A rule without `regions` runs for everyone; India's rules, every
+   `generic-*` rule and the scam rules carry none. A rule that files `spam`
+   or flags `scam` is never skipped, whatever its `regions` say, because a
+   scammer chooses the sender.
 2. **`RegionalRulesContractTest` (merge time).** Because many senders show no
    country, the build also rejects the risky shapes outright. A rule under a
    country folder other than `india` must:
-   - declare its folder's country in `regions` (Pakistan and Vietnam rules
-     are being tagged in a follow-up);
+   - declare exactly its folder's country in `regions` (the Pakistan and
+     Vietnam rules that predate the field are listed in the test and are
+     tagged in a follow-up; new ones must be tagged);
    - not file `personal` (only the user's contacts grant it);
-   - sit below priority 600, where the generic scam rules live;
+   - sit at priority 500 or below, the top of the institution band;
+   - if it has no `sender_pattern`, have no bare number as a pattern
+     alternative (`618|...`, `12306`): numbers appear in every country's
+     amounts, references and codes;
    - not match any synthetic message from another country in the test's
      cross-region corpus. Anchor on your sender (`^95588$`, not
      `^95\\d{3}$`) and on your own language's words, never a bare number

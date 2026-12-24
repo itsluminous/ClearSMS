@@ -43,7 +43,8 @@ data class RuleMatch(
      * field existed. A non-empty list scopes the rule: it is skipped for a
      * message whose SENDER shows it comes from another country (an Indian
      * `XX-ABCDEF` header, or an international `+`/`00` number) - see
-     * [SenderCountry]. A sender that shows no country runs every rule.
+     * [SenderCountry]. A sender that shows no country runs every rule, and
+     * a rule that files Spam or flags a scam is never skipped.
      */
     val regions: List<String> = emptyList(),
 )
