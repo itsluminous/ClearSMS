@@ -11,7 +11,7 @@ import java.io.File
  * the inbox-preview bug - the newest ROW is the newest MESSAGE only while
  * insert order happens to match message order, which old threads break -
  * and it had been copy-pasted into seven queries that could drift apart
- * (nine now, with the launcher-shortcut reads).
+ * (eleven now, with the launcher-shortcut reads and the inbox's Archived row).
  */
 class LatestPerThreadContractTest {
     private val daoSource = File("src/main/kotlin/app/clearsms/data/db/MessageDao.kt").readText()
@@ -32,12 +32,14 @@ class LatestPerThreadContractTest {
     }
 
     @Test
-    fun `the nine per-thread lists all join through the shared fragment`() {
+    fun `the eleven per-thread lists all join through the shared fragment`() {
         val uses = Regex("""\$\{LatestPerThreadSql\.JOIN_BY_(RECEIVED|SENT)}""").findAll(daoSource).toList()
-        // Seven inbox/archive lists plus the two launcher-shortcut reads
-        // (candidates + the per-thread pinned re-check, issue #81).
-        assertThat(uses).hasSize(9)
-        // Eight canonical (received-key) joins; exactly one sent-key join, the sent-ordered inbox pager.
+        // Nine inbox/archive lists (the archived count and senders behind the
+        // inbox's Archived row, issue #184, among them) plus the two
+        // launcher-shortcut reads (candidates + the per-thread pinned
+        // re-check, issue #81).
+        assertThat(uses).hasSize(11)
+        // Ten canonical (received-key) joins; exactly one sent-key join, the sent-ordered inbox pager.
         assertThat(uses.count { it.groupValues[1] == "SENT" }).isEqualTo(1)
         val sentPager = daoSource.substringAfter("JOIN_BY_SENT}").substringBefore("fun ")
         assertThat(sentPager).contains("COALESCE(m.dateSent, m.timestamp) DESC, m.id DESC")

@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">अभी कोई संदेश नहीं</string>
     <string name="inbox_empty_subtitle">आने वाले SMS यहां दिखेंगे, अपने आप श्रेणियों में व्यवस्थित।</string>
     <string name="inbox_empty_filtered">इस फ़िल्टर में कुछ नहीं है।</string>
+    <string name="inbox_empty_all_archived">सभी बातचीत संग्रहित हैं। उन्हें देखने के लिए नीचे खींचें।</string>
     <string name="inbox_row_actions">संदेश कार्रवाइयां</string>
     <string name="inbox_draft_preview">ड्राफ़्ट: %1$s</string>
     <string name="inbox_pinned">पिन किया गया</string>
@@ -193,7 +194,19 @@
     <string name="archived_title">संग्रहित</string>
     <string name="settings_section_messages">संदेश</string>
     <string name="settings_archived">संग्रहित संदेश</string>
-    <string name="settings_archived_summary">संग्रहित बातचीत देखें, संग्रह से निकालें या हटाएं</string>
+    <string name="settings_archived_summary_on">संग्रहित बातचीत देखने के लिए इनबॉक्स में सबसे ऊपर नीचे की ओर खींचें। खोलने के लिए टैप करें।</string>
+    <string name="settings_archived_summary_off">बंद: संग्रहित बातचीत सिर्फ़ यहां दिखती हैं। खोलने के लिए टैप करें।</string>
+    <string name="action_show_archived">संग्रहित दिखाएं</string>
+    <string name="inbox_archived_pull_hint">संग्रहित देखने के लिए खींचते रहें</string>
+    <string name="inbox_archived_release_hint">संग्रहित देखने के लिए छोड़ें</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s और %2$d अन्य</item>
+        <item quantity="other">%1$s और %2$d अन्य</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">संग्रहित, %d बातचीत</item>
+        <item quantity="other">संग्रहित, %d बातचीत</item>
+    </plurals>
     <string name="archived_empty_title">कुछ भी संग्रहित नहीं</string>
     <string name="archived_empty_subtitle">आपकी संग्रहित की गई बातचीत यहां दिखती हैं।</string>
     <string name="action_unarchive">संग्रह से निकालें</string>

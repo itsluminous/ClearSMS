@@ -294,7 +294,10 @@ class InboxColdStartTest {
         val list = inbox.indexOf("LazyColumn(state = listState")
         val empty = inbox.indexOf("icon = Icons.Outlined.Inbox,")
         assertThat(gate).isGreaterThan(-1)
-        assertThat(inbox.indexOf("} else if (emptyLoaded && state.filter == InboxFilterState()) {", gate)).isGreaterThan(gate)
+        // The empty state also needs an empty archive (issue #184): with one,
+        // the list stays so the Archived row and its pull still exist.
+        assertThat(inbox.indexOf("} else if (emptyLoaded && state.filter == InboxFilterState() && archivedRow == null) {", gate))
+            .isGreaterThan(gate)
         assertThat(empty).isGreaterThan(gate)
         assertThat(list).isGreaterThan(gate)
         assertThat(pills).isGreaterThan(gate)

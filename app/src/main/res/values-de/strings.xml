@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">Noch keine Nachrichten</string>
     <string name="inbox_empty_subtitle">Eingehende SMS erscheinen hier, automatisch in Kategorien sortiert.</string>
     <string name="inbox_empty_filtered">Für diesen Filter gibt es nichts.</string>
+    <string name="inbox_empty_all_archived">Alle Unterhaltungen sind archiviert. Nach unten ziehen, um sie anzuzeigen.</string>
     <string name="inbox_row_actions">Nachrichtenaktionen</string>
     <string name="inbox_draft_preview">Entwurf: %1$s</string>
     <string name="inbox_pinned">Angepinnt</string>
@@ -193,7 +194,19 @@
     <string name="archived_title">Archiviert</string>
     <string name="settings_section_messages">Nachrichten</string>
     <string name="settings_archived">Archivierte Nachrichten</string>
-    <string name="settings_archived_summary">Archivierte Unterhaltungen anzeigen, aus dem Archiv holen oder löschen</string>
+    <string name="settings_archived_summary_on">Oben im Posteingang nach unten ziehen, um archivierte Unterhaltungen anzuzeigen. Zum Öffnen tippen.</string>
+    <string name="settings_archived_summary_off">Aus: Archivierte Unterhaltungen erscheinen nur hier. Zum Öffnen tippen.</string>
+    <string name="action_show_archived">Archivierte anzeigen</string>
+    <string name="inbox_archived_pull_hint">Weiter ziehen, um Archiviert anzuzeigen</string>
+    <string name="inbox_archived_release_hint">Loslassen, um Archiviert anzuzeigen</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s und %2$d weitere</item>
+        <item quantity="other">%1$s und %2$d weitere</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Archiviert, %d Unterhaltung</item>
+        <item quantity="other">Archiviert, %d Unterhaltungen</item>
+    </plurals>
     <string name="archived_empty_title">Nichts archiviert</string>
     <string name="archived_empty_subtitle">Unterhaltungen, die Sie archivieren, erscheinen hier.</string>
     <string name="action_unarchive">Aus Archiv holen</string>

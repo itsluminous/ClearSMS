@@ -1,0 +1,72 @@
+package app.clearsms.data.db
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.clearsms.data.prefs.SettingsRepositoryImpl
+import app.clearsms.domain.model.Category
+import app.clearsms.testing.InMemoryPreferencesDataStore
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The Settings switch for the inbox's Archived row is on by default, and the DAO feeds the row one sender per thread. */
+@RunWith(RobolectricTestRunner::class)
+class ArchivedInboxRowDataTest {
+    @Test
+    fun `the Archived row switch is on by default`() =
+        runBlocking {
+            val repo = SettingsRepositoryImpl(InMemoryPreferencesDataStore())
+            assertThat(repo.archivedInboxRow.first()).isTrue()
+            repo.setArchivedInboxRow(false)
+            assertThat(repo.archivedInboxRow.first()).isFalse()
+        }
+
+    @Test
+    fun `archived senders are one per archived thread, newest first, live rows only`() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db =
+                Room
+                    .inMemoryDatabaseBuilder(context, ClearSmsDatabase::class.java)
+                    .allowMainThreadQueries()
+                    .build()
+            try {
+                val dao = db.messageDao()
+
+                fun msg(
+                    id: Long,
+                    thread: Long,
+                    archived: Boolean,
+                    deletedAt: Long? = null,
+                ) = MessageEntity(
+                    id = id,
+                    threadId = thread,
+                    sender = "SENDER$thread",
+                    normalizedSender = "SENDER$thread",
+                    body = "synthetic $id",
+                    timestamp = id,
+                    category = Category.PERSONAL,
+                    isArchived = archived,
+                    deletedAt = deletedAt,
+                )
+                dao.insert(msg(1, thread = 1, archived = true))
+                dao.insert(msg(2, thread = 1, archived = true))
+                dao.insert(msg(3, thread = 2, archived = true))
+                // Thread 3's newest message is not archived: the thread is back in the inbox.
+                dao.insert(msg(4, thread = 3, archived = true))
+                dao.insert(msg(5, thread = 3, archived = false))
+                // Thread 4 is binned entirely: it represents nothing.
+                dao.insert(msg(6, thread = 4, archived = true, deletedAt = 10L))
+
+                assertThat(dao.observeArchivedSenders(limit = 20).first()).containsExactly("SENDER2", "SENDER1").inOrder()
+                assertThat(dao.observeArchivedSenders(limit = 1).first()).containsExactly("SENDER2")
+                assertThat(dao.observeArchivedCount().first()).isEqualTo(2)
+            } finally {
+                db.close()
+            }
+        }
+}

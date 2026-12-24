@@ -41,6 +41,7 @@
     <string name="inbox_empty_title">Abhi koi message nahi hai</string>
     <string name="inbox_empty_subtitle">Aane wale SMS yahan dikhenge, apne aap categories me sort hoke.</string>
     <string name="inbox_empty_filtered">Is filter me kuch nahi hai.</string>
+    <string name="inbox_empty_all_archived">Saari conversations archived hain. Dekhne ke liye neeche kheenchein.</string>
     <string name="inbox_row_actions">Message actions</string>
     <string name="inbox_draft_preview">Draft: %1$s</string>
     <string name="inbox_pinned">Pinned</string>
@@ -203,7 +204,19 @@
     <string name="archived_title">Archived</string>
     <string name="settings_section_messages">Messages</string>
     <string name="settings_archived">Archived messages</string>
-    <string name="settings_archived_summary">Archived conversations dekhein, unarchive karein ya delete karein</string>
+    <string name="settings_archived_summary_on">Archived conversations dekhne ke liye inbox ke top par neeche kheenchein. Kholne ke liye tap karein.</string>
+    <string name="settings_archived_summary_off">Off: archived conversations sirf yahan dikhti hain. Kholne ke liye tap karein.</string>
+    <string name="action_show_archived">Archived dikhayein</string>
+    <string name="inbox_archived_pull_hint">Archived dekhne ke liye kheenchte rahein</string>
+    <string name="inbox_archived_release_hint">Archived dekhne ke liye chhodein</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s aur %2$d more</item>
+        <item quantity="other">%1$s aur %2$d more</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Archived, %d conversation</item>
+        <item quantity="other">Archived, %d conversations</item>
+    </plurals>
     <string name="archived_empty_title">Kuch bhi archived nahi</string>
     <string name="archived_empty_subtitle">Jo conversations aap archive karte hain, woh yahan dikhti hain.</string>
     <string name="action_unarchive">Unarchive karein</string>

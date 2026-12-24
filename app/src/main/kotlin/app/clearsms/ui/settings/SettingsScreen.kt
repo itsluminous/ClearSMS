@@ -66,6 +66,8 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1212,14 +1214,26 @@ private fun settingsRowEntries(
         // can target one without each branch having to remember to say so.
         val entry =
             when (item) {
+                // Tap opens the Archived screen; the trailing switch turns the
+                // inbox's hidden Archived row and its pull gesture on or off
+                // (issue #184). Archiving itself works either way.
                 SettingsItem.ARCHIVED -> {
-                    val archivedSummary = stringResource(R.string.settings_archived_summary)
+                    val archivedSummary =
+                        stringResource(
+                            if (state.archivedInboxRow) {
+                                R.string.settings_archived_summary_on
+                            } else {
+                                R.string.settings_archived_summary_off
+                            },
+                        )
                     SettingsRowEntry(section, title, archivedSummary) {
-                        ActionRow(
+                        NavigableToggleRow(
                             icon = Icons.Outlined.Archive,
                             title = title,
                             subtitle = archivedSummary,
+                            checked = state.archivedInboxRow,
                             onClick = onArchived,
+                            onToggle = viewModel::setArchivedInboxRow,
                         )
                     }
                 }
@@ -2028,8 +2042,9 @@ private fun ToggleRow(
 
 /**
  * Row that both navigates (tap anywhere) and carries a trailing switch -
- * the Recycle bin row opens the bin like Archived while its switch flips
- * the delete behaviour.
+ * the Recycle bin row opens the bin while its switch flips the delete
+ * behaviour, and the Archived row opens the Archived screen while its
+ * switch turns the inbox's pull-to-reveal row on or off.
  */
 @Composable
 private fun NavigableToggleRow(
@@ -2051,7 +2066,16 @@ private fun NavigableToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onToggle) },
+        // The switch is its own focusable node (the row's tap navigates), so
+        // it carries the row's title: TalkBack reads "Recycle bin, switch,
+        // on" instead of an unnamed "switch, on".
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onToggle,
+                modifier = Modifier.semantics { contentDescription = title },
+            )
+        },
     )
 }
 

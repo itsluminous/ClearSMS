@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">Сообщений пока нет</string>
     <string name="inbox_empty_subtitle">Входящие SMS появятся здесь, автоматически разложенные по категориям.</string>
     <string name="inbox_empty_filtered">По этому фильтру ничего нет.</string>
+    <string name="inbox_empty_all_archived">Все переписки в архиве. Потяните вниз, чтобы показать их.</string>
     <string name="inbox_row_actions">Действия с сообщением</string>
     <string name="inbox_draft_preview">Черновик: %1$s</string>
     <string name="inbox_pinned">Закреплено</string>
@@ -197,7 +198,23 @@
     <string name="archived_title">Архив</string>
     <string name="settings_section_messages">Сообщения</string>
     <string name="settings_archived">Архивные сообщения</string>
-    <string name="settings_archived_summary">Просмотр, разархивирование и удаление архивных переписок</string>
+    <string name="settings_archived_summary_on">Потяните вниз в верхней части входящих, чтобы показать архивные переписки. Нажмите, чтобы открыть.</string>
+    <string name="settings_archived_summary_off">Выключено: архивные переписки видны только здесь. Нажмите, чтобы открыть.</string>
+    <string name="action_show_archived">Показать архив</string>
+    <string name="inbox_archived_pull_hint">Тяните дальше, чтобы показать архив</string>
+    <string name="inbox_archived_release_hint">Отпустите, чтобы показать архив</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s и ещё %2$d</item>
+        <item quantity="few">%1$s и ещё %2$d</item>
+        <item quantity="many">%1$s и ещё %2$d</item>
+        <item quantity="other">%1$s и ещё %2$d</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Архив, %d переписка</item>
+        <item quantity="few">Архив, %d переписки</item>
+        <item quantity="many">Архив, %d переписок</item>
+        <item quantity="other">Архив, %d переписки</item>
+    </plurals>
     <string name="archived_empty_title">Архив пуст</string>
     <string name="archived_empty_subtitle">Переписки, отправленные в архив, появятся здесь.</string>
     <string name="action_unarchive">Из архива</string>

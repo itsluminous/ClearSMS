@@ -31,6 +31,7 @@
     <string name="inbox_empty_title">Brak wiadomości</string>
     <string name="inbox_empty_subtitle">Przychodzące SMS-y pojawią się tutaj, automatycznie posortowane w kategorie.</string>
     <string name="inbox_empty_filtered">Nic tu nie ma dla tego filtra.</string>
+    <string name="inbox_empty_all_archived">Wszystkie rozmowy są zarchiwizowane. Pociągnij w dół, aby je pokazać.</string>
     <string name="inbox_row_actions">Akcje wiadomości</string>
     <string name="inbox_draft_preview">Szkic: %1$s</string>
     <string name="inbox_pinned">Przypięte</string>
@@ -197,7 +198,23 @@
     <string name="archived_title">Zarchiwizowane</string>
     <string name="settings_section_messages">Wiadomości</string>
     <string name="settings_archived">Zarchiwizowane wiadomości</string>
-    <string name="settings_archived_summary">Przeglądaj, przywracaj z archiwum lub usuwaj zarchiwizowane rozmowy</string>
+    <string name="settings_archived_summary_on">Pociągnij w dół na górze skrzynki odbiorczej, aby pokazać zarchiwizowane rozmowy. Dotknij, aby otworzyć.</string>
+    <string name="settings_archived_summary_off">Wyłączone: zarchiwizowane rozmowy są widoczne tylko tutaj. Dotknij, aby otworzyć.</string>
+    <string name="action_show_archived">Pokaż zarchiwizowane</string>
+    <string name="inbox_archived_pull_hint">Ciągnij dalej, aby pokazać Zarchiwizowane</string>
+    <string name="inbox_archived_release_hint">Puść, aby pokazać Zarchiwizowane</string>
+    <plurals name="inbox_archived_row_more">
+        <item quantity="one">%1$s i jeszcze %2$d</item>
+        <item quantity="few">%1$s i jeszcze %2$d</item>
+        <item quantity="many">%1$s i jeszcze %2$d</item>
+        <item quantity="other">%1$s i jeszcze %2$d</item>
+    </plurals>
+    <plurals name="inbox_archived_row_description">
+        <item quantity="one">Zarchiwizowane, %d rozmowa</item>
+        <item quantity="few">Zarchiwizowane, %d rozmowy</item>
+        <item quantity="many">Zarchiwizowane, %d rozmów</item>
+        <item quantity="other">Zarchiwizowane, %d rozmowy</item>
+    </plurals>
     <string name="archived_empty_title">Brak zarchiwizowanych</string>
     <string name="archived_empty_subtitle">Tutaj pojawią się zarchiwizowane rozmowy.</string>
     <string name="action_unarchive">Przywróć z archiwum</string>

@@ -63,6 +63,16 @@ interface SettingsRepository {
     suspend fun setRecycleBinEnabled(value: Boolean)
 
     /**
+     * Whether the inbox carries the hidden Archived row that a pull at the
+     * top of the list unfolds (issue #184). Default ON. It only decides
+     * whether the inbox offers the row and the pull gesture: archiving
+     * itself, and the Archived screen in Settings, work either way.
+     */
+    val archivedInboxRow: Flow<Boolean>
+
+    suspend fun setArchivedInboxRow(value: Boolean)
+
+    /**
      * Privacy gate for the Finance tab: when false, balances (account
      * balances, card outstanding, the month summary) are masked until the
      * user authenticates with the device screen lock. Default FALSE -

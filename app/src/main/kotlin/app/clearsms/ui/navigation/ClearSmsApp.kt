@@ -464,6 +464,7 @@ private fun MainScaffold(
                         onSearch = { navController.navigate(Routes.SEARCH) },
                         onSettings = { navController.navigate(Routes.SETTINGS) },
                         onCreateRule = { sender, body -> navController.navigate(Routes.ruleWizard(sender, body)) },
+                        onOpenArchived = { navController.navigate(Routes.ARCHIVED) },
                     )
                 }
             }

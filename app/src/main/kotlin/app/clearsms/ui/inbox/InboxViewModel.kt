@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -185,6 +186,12 @@ data class InboxUiState(
      * permanent.
      */
     val recycleBinEnabled: Boolean = true,
+    /**
+     * What the inbox's hidden Archived row shows (issue #184), or null when
+     * the row must not exist at all: the Settings switch is off, or nothing
+     * is archived. Null also means no pull gesture.
+     */
+    val archivedRow: ArchivedRowSummary? = null,
     /**
      * False only for the placeholder the StateFlow starts on, before the
      * first settings + counts emission; true on every real state. The
@@ -395,6 +402,34 @@ class InboxViewModel
                 .getWorkInfosForUniqueWorkFlow(RecategorizeWorker.WORK_NAME)
                 .map { infos -> SortingBannerPolicy.select(infos) }
 
+        /** Bumped when contacts become readable, so the Archived row re-resolves its names. */
+        private val contactsVersion = MutableStateFlow(0)
+
+        /**
+         * The Archived row's count and newest names (issue #184). With the
+         * Settings switch off the archive is not even queried, so the row and
+         * its gesture cost nothing; with it on, a count and the sender column
+         * of the newest few archived threads are read - never the full rows
+         * the Archived screen loads.
+         */
+        private val archivedRow: Flow<ArchivedRowSummary?> =
+            settings.archivedInboxRow
+                .distinctUntilChanged()
+                .flatMapLatest { enabled ->
+                    if (!enabled) {
+                        flowOf(null)
+                    } else {
+                        combine(
+                            messageRepository.observeArchivedCount(),
+                            messageRepository.observeArchivedSenders(ArchivedRowSummary.NAME_SCAN_LIMIT),
+                            contactsVersion,
+                        ) { count, senders, _ ->
+                            ArchivedRowSummary.from(count, senders) { resolveDisplay(it).name }
+                        }
+                    }
+                }.distinctUntilChanged()
+                .flowOn(ioDispatcher)
+
         private data class Chrome(
             val richAvatars: Boolean,
             val otpDisplaySize: OtpDisplaySize,
@@ -406,6 +441,7 @@ class InboxViewModel
             val showUnreadToggle: Boolean = true,
             val mutedSenders: Set<String> = emptySet(),
             val recycleBinEnabled: Boolean = true,
+            val archivedRow: ArchivedRowSummary? = null,
         )
 
         private val chrome =
@@ -420,6 +456,7 @@ class InboxViewModel
                 .combine(settings.inboxUnreadToggle) { chrome, shown -> chrome.copy(showUnreadToggle = shown) }
                 .combine(settings.mutedSenders) { chrome, muted -> chrome.copy(mutedSenders = muted) }
                 .combine(settings.recycleBinEnabled) { chrome, bin -> chrome.copy(recycleBinEnabled = bin) }
+                .combine(archivedRow) { chrome, archived -> chrome.copy(archivedRow = archived) }
 
         val uiState: StateFlow<InboxUiState> =
             combine(
@@ -444,6 +481,7 @@ class InboxViewModel
                     sortingBanner = sorting,
                     mutedSenders = chromeState.mutedSenders,
                     recycleBinEnabled = chromeState.recycleBinEnabled,
+                    archivedRow = chromeState.archivedRow,
                     // Every input above has emitted at least once, so these
                     // are the user's values, not the defaults (issue #63).
                     loaded = true,
@@ -478,6 +516,7 @@ class InboxViewModel
             contactsSource.invalidate()
             displayCache.clear()
             activePagingSource?.invalidate()
+            contactsVersion.update { it + 1 }
         }
 
         // Deliberately no refresh()/recategorize entry point here: the inbox

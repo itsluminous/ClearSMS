@@ -263,6 +263,10 @@ class MessageRepositoryImpl(
 
     override suspend fun archivedThreadIds(): List<Long> = messageDao.archivedThreadIds()
 
+    override fun observeArchivedSenders(limit: Int): Flow<List<String>> = messageDao.observeArchivedSenders(limit)
+
+    override fun observeArchivedCount(): Flow<Int> = messageDao.observeArchivedCount()
+
     override suspend fun markRead(
         messageId: Long,
         read: Boolean,
