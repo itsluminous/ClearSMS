@@ -8,30 +8,33 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/** The 25 -> 26 AutoMigration only adds the cash table; existing rows are untouched. */
 @RunWith(RobolectricTestRunner::class)
 class CashOnHandMigrationTest {
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), ClearSmsDatabase::class.java)
 
     @Test
-    fun `migrate 24 to 25 creates additive cash tables`() {
-        helper.createDatabase(TEST_DB, 24).apply { close() }
+    fun `migrate 25 to 26 adds an empty cash table and keeps existing rows`() {
+        helper.createDatabase(TEST_DB, 25).apply {
+            execSQL("INSERT INTO thread_pins (normalizedSender, pinnedAt) VALUES ('BANK', 1)")
+            close()
+        }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 25, true, CASH_ON_HAND_MIGRATION)
+        val db = helper.runMigrationsAndValidate(TEST_DB, 26, true)
 
-        db.execSQL(
-            "INSERT INTO cash_entries (amount, kind, currency, category, note, timestamp, createdAt, sourceMessageId) " +
-                "VALUES (100.0, 'IN', 'INR', 'OTHER', 'test', 1, 1, 9)",
-        )
-        db.execSQL("INSERT INTO cash_atm_dismissed (messageId, dismissedAt) VALUES (10, 1)")
+        db.query("SELECT COUNT(*) FROM thread_pins").use { cursor ->
+            assertThat(cursor.moveToFirst()).isTrue()
+            assertThat(cursor.getInt(0)).isEqualTo(1)
+        }
         db.query("SELECT COUNT(*) FROM cash_entries").use { cursor ->
             assertThat(cursor.moveToFirst()).isTrue()
-            assertThat(cursor.getInt(0)).isEqualTo(1)
+            assertThat(cursor.getInt(0)).isEqualTo(0)
         }
-        db.query("SELECT COUNT(*) FROM cash_atm_dismissed").use { cursor ->
-            assertThat(cursor.moveToFirst()).isTrue()
-            assertThat(cursor.getInt(0)).isEqualTo(1)
-        }
+        db.execSQL(
+            "INSERT INTO cash_entries (amount, kind, currency, category, note, timestamp, createdAt) " +
+                "VALUES (100.0, 'IN', 'INR', 'OTHER', 'test', 1, 1)",
+        )
     }
 
     private companion object {

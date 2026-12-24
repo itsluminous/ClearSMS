@@ -13,7 +13,6 @@ import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.db.AccountDao
 import app.clearsms.data.db.AttachmentDao
 import app.clearsms.data.db.BackfillMessageDirections
-import app.clearsms.data.db.CASH_ON_HAND_MIGRATION
 import app.clearsms.data.db.CashEntryDao
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.MessageDao
@@ -22,6 +21,7 @@ import app.clearsms.data.db.ReminderDao
 import app.clearsms.data.db.RuleDao
 import app.clearsms.data.db.TransactionDao
 import app.clearsms.data.prefs.DeviceCurrency
+import app.clearsms.data.prefs.HomeCurrency
 import app.clearsms.data.prefs.SettingsRepository
 import app.clearsms.data.prefs.SettingsRepositoryImpl
 import app.clearsms.data.repository.CashRepository
@@ -165,7 +165,6 @@ object DataModule {
         SenderRegion.install(context)
         return Room
             .databaseBuilder(context, ClearSmsDatabase::class.java, ClearSmsDatabase.NAME)
-            .addMigrations(CASH_ON_HAND_MIGRATION)
             .build()
     }
 
@@ -238,6 +237,14 @@ object DataModule {
         val override = settingsRepository.financeCurrency.stateIn(appScope, SharingStarted.Eagerly, null)
         return TransactionParser { CurrencyContext(deviceCurrency = deviceCurrency, override = override.value) }
     }
+
+    /** The Finance home currency (override, else SIM / locale): cash uses it like the parser. */
+    @Provides
+    @Singleton
+    fun provideHomeCurrency(
+        @ApplicationContext context: Context,
+        settingsRepository: SettingsRepository,
+    ): HomeCurrency = HomeCurrency.of(settingsRepository, DeviceCurrency.detect(context))
 
     @Provides
     @Singleton

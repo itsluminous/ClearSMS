@@ -3,7 +3,6 @@ package app.clearsms.data.backup
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.clearsms.data.db.CashAtmDismissedEntity
 import app.clearsms.data.db.CashEntryEntity
 import app.clearsms.data.db.CashEntryKind
 import app.clearsms.data.db.ClearSmsDatabase
@@ -79,68 +78,40 @@ class BackupRestoreSafetyTest {
         }
 
     @Test
-    fun `cash entries and ATM dismissals survive the backup and restore cycle`() =
-        runBlocking {
+    fun `cash entries survive the backup and restore cycle`() =
+        runBlocking<Unit> {
             db.cashEntryDao().insert(
                 CashEntryEntity(
                     amount = 500.0,
                     kind = CashEntryKind.IN,
-                    currency = "INR",
-                    category = MerchantCategory.OTHER,
-                    note = "ATM",
+                    currency = "EUR",
+                    category = MerchantCategory.FOOD,
+                    note = "Market",
                     timestamp = 10L,
-                    sourceMessageId = 77L,
+                    createdAt = 11L,
                 ),
             )
-            db.cashEntryDao().dismiss(CashAtmDismissedEntity(88L, 11L))
+            val original = db.cashEntryDao().getAll().single()
             val bytes = ByteArrayOutputStream().also { manager.exportTo(it) }.toByteArray()
 
             val context = ApplicationProvider.getApplicationContext<Context>()
             val target = Room.inMemoryDatabaseBuilder(context, ClearSmsDatabase::class.java).allowMainThreadQueries().build()
             try {
-                target.cashEntryDao().insert(
-                    CashEntryEntity(
-                        amount = 999.0,
-                        kind = CashEntryKind.OUT,
-                        timestamp = 9L,
-                        sourceMessageId = 999L,
-                    ),
-                )
-                target.cashEntryDao().dismiss(CashAtmDismissedEntity(999L, 9L))
+                target.cashEntryDao().insert(CashEntryEntity(amount = 999.0, kind = CashEntryKind.OUT, timestamp = 9L))
                 val result = BackupManager(target, json).importFrom(ByteArrayInputStream(bytes))
+
                 assertThat(result.cashEntries).isEqualTo(1)
-                assertThat(target.cashEntryDao().getAll()).hasSize(1)
-                assertThat(
-                    target
-                        .cashEntryDao()
-                        .getAll()
-                        .single()
-                        .sourceMessageId,
-                ).isEqualTo(77L)
-                assertThat(
-                    target
-                        .cashEntryDao()
-                        .getDismissed()
-                        .single()
-                        .messageId,
-                ).isEqualTo(88L)
+                assertThat(target.cashEntryDao().getAll()).containsExactly(original)
             } finally {
                 target.close()
             }
         }
 
     @Test
-    fun `an old backup without cash leaves existing entries and ATM dismissals untouched`() =
-        runBlocking {
-            val existing =
-                CashEntryEntity(
-                    amount = 250.0,
-                    kind = CashEntryKind.OUT,
-                    timestamp = 20L,
-                    sourceMessageId = 55L,
-                )
-            db.cashEntryDao().insert(existing)
-            db.cashEntryDao().dismiss(CashAtmDismissedEntity(66L, 21L))
+    fun `an old backup without cash leaves existing entries untouched`() =
+        runBlocking<Unit> {
+            db.cashEntryDao().insert(CashEntryEntity(amount = 250.0, kind = CashEntryKind.OUT, timestamp = 20L))
+            val existing = db.cashEntryDao().getAll().single()
 
             manager.importFrom(
                 document(
@@ -151,37 +122,33 @@ class BackupRestoreSafetyTest {
                 ),
             )
 
-            val restored = db.cashEntryDao().getAll().single()
-            assertThat(restored.amount).isEqualTo(existing.amount)
-            assertThat(restored.kind).isEqualTo(existing.kind)
-            assertThat(restored.sourceMessageId).isEqualTo(existing.sourceMessageId)
-            assertThat(
-                db
-                    .cashEntryDao()
-                    .getDismissed()
-                    .single()
-                    .messageId,
-            ).isEqualTo(66L)
+            assertThat(db.cashEntryDao().getAll()).containsExactly(existing)
         }
 
     @Test
-    fun `restore skips nonpositive cash amounts and unknown cash kinds`() =
-        runBlocking {
+    fun `restore skips invalid cash rows and normalizes the currency code`() =
+        runBlocking<Unit> {
             val backup =
                 """
                 {"formatVersion":1,"createdAt":1,
                  "cashEntries":{"entries":[
                    {"id":1,"amount":0.0,"kind":"IN","currency":"INR","category":"OTHER","timestamp":1,"createdAt":1},
                    {"id":2,"amount":-2.0,"kind":"OUT","currency":"INR","category":"OTHER","timestamp":2,"createdAt":2},
-                   {"id":3,"amount":10.0,"kind":"SIDEWAYS","currency":"INR","category":"OTHER","timestamp":3,"createdAt":3}
-                 ],"dismissedAtmMessageIds":[]}}
+                   {"id":3,"amount":10.0,"kind":"SIDEWAYS","currency":"INR","category":"OTHER","timestamp":3,"createdAt":3},
+                   {"id":4,"amount":1.0E300,"kind":"IN","currency":"INR","category":"OTHER","timestamp":4,"createdAt":4},
+                   {"id":5,"amount":10.0,"kind":"IN","currency":"rupees","category":"OTHER","timestamp":5,"createdAt":5},
+                   {"id":6,"amount":10.0,"kind":"IN","currency":"eur","category":"OTHER","timestamp":6,"createdAt":6},
+                   {"id":6,"amount":20.0,"kind":"IN","currency":"EUR","category":"OTHER","timestamp":7,"createdAt":7}
+                 ]}}
                 """.trimIndent()
 
             val result = manager.importFrom(document(backup))
 
-            assertThat(result.cashEntries).isEqualTo(0)
-            assertThat(result.skippedRows).isEqualTo(3)
-            assertThat(db.cashEntryDao().getAll()).isEmpty()
+            assertThat(result.cashEntries).isEqualTo(1)
+            assertThat(result.skippedRows).isEqualTo(6)
+            val restored = db.cashEntryDao().getAll().single()
+            assertThat(restored.currency).isEqualTo("EUR")
+            assertThat(restored.amount).isEqualTo(10.0)
         }
 
     @Test

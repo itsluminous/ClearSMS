@@ -1,7 +1,6 @@
 package app.clearsms.data.backup
 
 import androidx.room.withTransaction
-import app.clearsms.data.db.CashAtmDismissedEntity
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.ThreadRekeyer
 import app.clearsms.data.rules.RuleSources
@@ -75,11 +74,7 @@ class BackupManager(
                 rules = database.ruleDao().getBySource(RuleSources.USER).map { it.toBackup() },
                 reminders = database.reminderDao().getAll().map { it.toBackup() },
                 pins = database.threadPinDao().getAll().map { it.toBackup() },
-                cashEntries =
-                    CashBackup(
-                        entries = database.cashEntryDao().getAll().map { it.toBackup() },
-                        dismissedAtmMessageIds = database.cashEntryDao().getDismissed().map { it.messageId },
-                    ),
+                cashEntries = CashBackup(entries = database.cashEntryDao().getAll().map { it.toBackup() }),
             )
         json.encodeToStream(BackupDocument.serializer(), document, output)
         Diag.i(
@@ -146,7 +141,13 @@ class BackupManager(
                 ?.entries
                 ?.mapNotNull { it.toEntityOrNull(issues) }
                 .orEmpty()
-        val dismissedAtmIds = cashBackup?.dismissedAtmMessageIds.orEmpty()
+                // One row per id: a duplicate in a hand-edited file would be
+                // replaced silently, so it is counted as skipped instead.
+                .let { rows ->
+                    val unique = rows.distinctBy { it.id }
+                    issues.skippedRows += rows.size - unique.size
+                    unique
+                }
 
         database.withTransaction {
             database.messageDao().deleteAll()
@@ -158,7 +159,6 @@ class BackupManager(
             database.threadPinDao().deleteAll()
             if (cashBackup != null) {
                 database.cashEntryDao().deleteAll()
-                database.cashEntryDao().deleteDismissed()
             }
 
             database.messageDao().insertAll(messages)
@@ -171,7 +171,6 @@ class BackupManager(
             database.threadPinDao().upsertAll(pins)
             if (cashBackup != null) {
                 database.cashEntryDao().insertAll(cashEntries)
-                database.cashEntryDao().insertDismissed(dismissedAtmIds.map(::CashAtmDismissedEntity))
             }
             // The file carries the keys and thread ids of the app that WROTE
             // it - possibly the pre-#42 ten-digit key that split one person

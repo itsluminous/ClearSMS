@@ -28,37 +28,38 @@ class CashEntryDaoTest {
     }
 
     @Test
-    fun `entries are ordered and source transaction can be found once`() =
+    fun `entries come back newest first and an update keeps the row`() =
         runBlocking {
             val dao = database.cashEntryDao()
-            dao.insert(entry(timestamp = 1L, sourceMessageId = 42L))
+            val first = dao.insert(entry(timestamp = 1L))
             dao.insert(entry(timestamp = 2L))
 
             assertThat(dao.getAll().map { it.timestamp }).containsExactly(2L, 1L).inOrder()
-            assertThat(dao.findBySourceMessageId(42L)?.timestamp).isEqualTo(1L)
 
-            dao.insert(entry(timestamp = 3L, sourceMessageId = 42L))
-            assertThat(dao.getAll().filter { it.sourceMessageId == 42L }).hasSize(1)
+            dao.update(entry(timestamp = 1L).copy(id = first, amount = 42.0))
+            assertThat(dao.getAll().single { it.id == first }.amount).isEqualTo(42.0)
         }
 
     @Test
-    fun `dismissed ATM ids are persisted independently`() =
+    fun `a deleted entry can be put back with its own id`() =
         runBlocking {
             val dao = database.cashEntryDao()
-            dao.dismiss(CashAtmDismissedEntity(messageId = 7L, dismissedAt = 9L))
+            val id = dao.insert(entry(timestamp = 5L))
+            val stored = dao.getAll().single()
 
-            assertThat(dao.getDismissed().single().messageId).isEqualTo(7L)
+            dao.delete(stored)
+            assertThat(dao.getAll()).isEmpty()
+            dao.insert(stored)
+
+            assertThat(dao.getAll().single().id).isEqualTo(id)
         }
 
-    private fun entry(
-        timestamp: Long,
-        sourceMessageId: Long? = null,
-    ) = CashEntryEntity(
-        amount = 100.0,
-        kind = CashEntryKind.IN,
-        currency = "INR",
-        category = MerchantCategory.OTHER,
-        timestamp = timestamp,
-        sourceMessageId = sourceMessageId,
-    )
+    private fun entry(timestamp: Long) =
+        CashEntryEntity(
+            amount = 100.0,
+            kind = CashEntryKind.IN,
+            currency = "INR",
+            category = MerchantCategory.OTHER,
+            timestamp = timestamp,
+        )
 }

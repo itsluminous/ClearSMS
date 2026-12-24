@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -46,6 +47,7 @@ class FinanceDefaultFilterTest {
         FinanceViewModel(
             financeRepository = NoDataFinanceRepository(),
             cashRepository = EmptyCashRepository(),
+            homeCurrency = { flowOf("INR") },
             settingsRepository = settings,
             messageLookup = { null },
             balanceVisibility = BalanceVisibility(),
@@ -88,7 +90,7 @@ class FinanceDefaultFilterTest {
         }
 }
 
-private class NoDataFinanceRepository : FinanceRepository {
+internal class NoDataFinanceRepository : FinanceRepository {
     override fun observeTransactions(): Flow<List<TransactionEntity>> = MutableStateFlow(emptyList())
 
     override fun observeLatestTransactions(limit: Int): Flow<List<TransactionEntity>> = MutableStateFlow(emptyList())

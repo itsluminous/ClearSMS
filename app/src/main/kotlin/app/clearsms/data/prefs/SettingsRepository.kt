@@ -231,6 +231,16 @@ interface SettingsRepository {
     suspend fun setConversationShortcuts(value: Boolean)
 
     /**
+     * Track cash on hand (PR #191): a hand-entered cash wallet shown as one
+     * row in Finance > Accounts. Default OFF - Finance is built from bank SMS,
+     * and nothing about it changes until the user opts in. Turning it off
+     * only hides the row and the screen; recorded entries are kept.
+     */
+    val trackCash: Flow<Boolean>
+
+    suspend fun setTrackCash(value: Boolean)
+
+    /**
      * Direct call: the Call button (conversation title bar AND the
      * notification's Call action) PLACES the call (ACTION_CALL) instead of
      * opening the dialer prefilled (ACTION_DIAL). Default OFF - the

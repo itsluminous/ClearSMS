@@ -169,6 +169,7 @@ class SettingsBackupManagerTest {
         repo.setDefaultInboxFilter(null)
         repo.setDefaultFinanceFilter(FinanceTab.CREDIT_CARDS)
         repo.setFinanceCurrency("CLP")
+        repo.setTrackCash(true)
         repo.setTransactionNotifications(false)
         repo.setConversationShortcuts(false)
         repo.setLogoBackground(LogoBackground.WHITE)
@@ -202,6 +203,7 @@ class SettingsBackupManagerTest {
         assertThat(repo.showRichAvatars.first()).isFalse()
         assertThat(repo.conversationShortcuts.first()).isFalse()
         assertThat(repo.financeCurrency.first()).isEqualTo("CLP")
+        assertThat(repo.trackCash.first()).isTrue()
         assertThat(repo.notificationActions.first())
             .isEqualTo(setOf(NotificationAction.SHARE, NotificationAction.COPY_OTP))
         assertThat(repo.swipeActionStart.first()).isEqualTo(SwipeAction.TOGGLE_READ)
@@ -310,6 +312,13 @@ class SettingsBackupManagerTest {
             assertThat(claimed).containsAtLeastElementsIn(storedKeys)
             // Every stored key came from exactly one setter, so sizes match too.
             assertThat(storedKeys).hasSize(setters.size)
+        }
+
+    @Test
+    fun `track cash is off on a fresh install`() =
+        runBlocking {
+            val repo = SettingsRepositoryImpl(newDataStore("track-cash-default"))
+            assertThat(repo.trackCash.first()).isFalse()
         }
 
     @Test

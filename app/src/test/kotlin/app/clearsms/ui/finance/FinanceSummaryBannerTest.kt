@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -70,6 +71,7 @@ class FinanceSummaryBannerTest {
         FinanceViewModel(
             financeRepository = finance,
             cashRepository = EmptyCashRepository(),
+            homeCurrency = { flowOf("INR") },
             settingsRepository = settings,
             messageLookup = { null },
             balanceVisibility = BalanceVisibility(),
@@ -369,6 +371,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override val transactionNotifications = MutableStateFlow(true)
 
     override suspend fun setTransactionNotifications(value: Boolean) = Unit
+
+    override val trackCash = MutableStateFlow(false)
+
+    override suspend fun setTrackCash(value: Boolean) = Unit
 
     override val conversationShortcuts = MutableStateFlow(true)
 

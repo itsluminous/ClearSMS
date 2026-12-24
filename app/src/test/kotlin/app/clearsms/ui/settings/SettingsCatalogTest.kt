@@ -221,8 +221,14 @@ class SettingsCatalogTest {
         // Finance and Alerts get the Inbox's pill visibility, right under
         // the pill order it refines - the same presentation on all three.
         assertThat(bySection["Finance"])
-            .containsExactly("Show Finance tab", "Pill order", "Visible pills", "Default Finance filter", "Currency")
-            .inOrder()
+            .containsExactly(
+                "Show Finance tab",
+                "Pill order",
+                "Visible pills",
+                "Track cash",
+                "Default Finance filter",
+                "Currency",
+            ).inOrder()
         assertThat(bySection["Alerts"]).containsExactly("Show Alerts tab", "Pill order", "Visible pills").inOrder()
         assertThat(bySection["Startup"]).containsExactly("Default screen")
         assertThat(bySection["Backup & restore"])
@@ -311,6 +317,8 @@ class SettingsCatalogTest {
         val newRows =
             listOf(
                 "Default Finance filter",
+                // Finance, after Visible pills: opt-in cash wallet (PR #191).
+                "Track cash",
                 "Source code",
                 "Paypal",
                 "UPI",

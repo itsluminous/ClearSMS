@@ -5,26 +5,15 @@ import app.clearsms.data.repository.CashRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
+/** A cash repository for Finance tests; [entries] can be set to give the wallet rows. */
 class EmptyCashRepository : CashRepository {
-    private val entries = MutableStateFlow<List<CashEntryEntity>>(emptyList())
-    private val dismissed = MutableStateFlow<Set<Long>>(emptySet())
+    val entries = MutableStateFlow<List<CashEntryEntity>>(emptyList())
 
     override fun observeEntries(): Flow<List<CashEntryEntity>> = entries
-
-    override fun observeEntriesBetween(
-        from: Long,
-        to: Long,
-    ): Flow<List<CashEntryEntity>> = entries
-
-    override fun observeDismissedTransactionIds(): Flow<Set<Long>> = dismissed
 
     override suspend fun insert(entry: CashEntryEntity): Long = 0L
 
     override suspend fun update(entry: CashEntryEntity) = Unit
 
     override suspend fun delete(entry: CashEntryEntity) = Unit
-
-    override suspend fun findBySourceMessageId(messageId: Long): CashEntryEntity? = null
-
-    override suspend fun dismissAtm(messageId: Long) = Unit
 }

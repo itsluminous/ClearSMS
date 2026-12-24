@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.clearsms.data.db.AccountEntity
 import app.clearsms.data.db.TransactionEntity
+import app.clearsms.data.prefs.HomeCurrency
 import app.clearsms.data.prefs.SettingsRepository
 import app.clearsms.data.repository.CashRepository
 import app.clearsms.data.repository.FinanceRepository
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -83,6 +85,9 @@ data class FinanceUiState(
     val balanceGated: Boolean = false,
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
+    /** Settings → Finance → Track cash. Off by default: Finance shows no cash at all. */
+    val trackCash: Boolean = false,
+    /** The cash wallet's figures; only meaningful while [trackCash] is on. */
     val cashSummary: CashSummary = CashSummary(0.0, 0.0, 0.0, 0),
     val cashCurrency: String = CurrencyCatalog.INR_CODE,
     val loaded: Boolean = false,
@@ -95,6 +100,7 @@ class FinanceViewModel
     constructor(
         private val financeRepository: FinanceRepository,
         private val cashRepository: CashRepository,
+        private val homeCurrency: HomeCurrency,
         private val settingsRepository: SettingsRepository,
         private val messageLookup: MessageLookup,
         private val balanceVisibility: BalanceVisibility,
@@ -198,15 +204,30 @@ class FinanceViewModel
                 )
             }.flowOn(ioDispatcher)
 
+        /**
+         * The cash wallet, read only while Track cash is on: a user who never
+         * turns it on never touches the cash table and gets no cash state.
+         */
+        private val cashState: Flow<CashWallet?> =
+            settingsRepository.trackCash.flatMapLatest { enabled ->
+                if (!enabled) {
+                    flowOf(null)
+                } else {
+                    combine(cashRepository.observeEntries(), homeCurrency.observe()) { entries, home ->
+                        val currency = CashBalanceMath.walletCurrency(entries, home)
+                        CashWallet(currency, CashBalanceMath.summary(entries, currency, Instant.now(), ZoneId.systemDefault()))
+                    }.flowOn(ioDispatcher)
+                }
+            }
+
         val uiState: StateFlow<FinanceUiState> =
             baseUiState
-                .combine(cashRepository.observeEntries()) { state, entries -> state to entries }
-                .combine(settingsRepository.financeCurrency) { (state, entries), override ->
-                    val currency = override ?: CurrencyCatalog.INR_CODE
-                    state.copy(
-                        cashCurrency = currency,
-                        cashSummary = CashBalanceMath.summary(entries, currency, Instant.now(), ZoneId.systemDefault()),
-                    )
+                .combine(cashState) { state, wallet ->
+                    if (wallet == null) {
+                        state.copy(trackCash = false)
+                    } else {
+                        state.copy(trackCash = true, cashCurrency = wallet.currency, cashSummary = wallet.summary)
+                    }
                 }.combine(pillConfig) { state, pills -> state.copy(pills = pills) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinanceUiState())
 
@@ -327,3 +348,8 @@ class FinanceViewModel
         /** Re-masks immediately (eye tap while revealed); no auth needed to hide. */
         fun concealBalances() = balanceVisibility.conceal()
     }
+
+private data class CashWallet(
+    val currency: String,
+    val summary: CashSummary,
+)

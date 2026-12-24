@@ -29,9 +29,8 @@ import java.time.ZoneId
         ThreadPinEntity::class,
         AttachmentEntity::class,
         CashEntryEntity::class,
-        CashAtmDismissedEntity::class,
     ],
-    version = 25,
+    version = 26,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -161,6 +160,11 @@ import java.time.ZoneId
         // Pure addition: no stored row changes, existing rows read false
         // (never paired) until the re-sort re-derives them from their text.
         AutoMigration(from = 24, to = 25),
+        // v25 -> v26: adds the cash_entries table (Settings > Finance >
+        // Track cash, PR #191) - hand-entered cash movements, kept apart
+        // from every SMS-derived table. Pure addition; nothing is tracked
+        // until the user turns the feature on.
+        AutoMigration(from = 25, to = 26),
     ],
 )
 @TypeConverters(Converters::class)

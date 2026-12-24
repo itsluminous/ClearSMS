@@ -9,6 +9,7 @@ import app.clearsms.data.db.RuleEntity
 import app.clearsms.data.db.ThreadPinEntity
 import app.clearsms.data.db.TransactionEntity
 import app.clearsms.data.rules.RuleSources
+import app.clearsms.domain.cash.CashAmountInput
 import app.clearsms.domain.model.AccountType
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.CurrencyCatalog
@@ -133,7 +134,6 @@ data class PinBackup(
 @Serializable
 data class CashBackup(
     val entries: List<CashEntryBackup> = emptyList(),
-    val dismissedAtmMessageIds: List<Long> = emptyList(),
 )
 
 @Serializable
@@ -146,7 +146,6 @@ data class CashEntryBackup(
     val note: String? = null,
     val timestamp: Long,
     val createdAt: Long,
-    val sourceMessageId: Long? = null,
 )
 
 /**
@@ -306,11 +305,16 @@ internal fun ThreadPinEntity.toBackup() = PinBackup(normalizedSender, pinnedAt)
 
 internal fun PinBackup.toEntity() = ThreadPinEntity(normalizedSender = normalizedSender, pinnedAt = pinnedAt)
 
-internal fun CashEntryEntity.toBackup() =
-    CashEntryBackup(id, amount, kind.name, currency, category.name, note, timestamp, createdAt, sourceMessageId)
+internal fun CashEntryEntity.toBackup() = CashEntryBackup(id, amount, kind.name, currency, category.name, note, timestamp, createdAt)
+
+/** Largest cash amount a restore accepts: the same limit as typing; a figure past it is dropped, never summed to Infinity. */
+private const val MAX_CASH_AMOUNT = CashAmountInput.MAX_AMOUNT
+
+private val CURRENCY_CODE = Regex("[A-Z]{3}")
 
 internal fun CashEntryBackup.toEntityOrNull(issues: RestoreIssues): CashEntryEntity? {
-    if (!amount.isFinite() || amount <= 0.0) {
+    val code = currency.trim().uppercase()
+    if (!amount.isFinite() || amount <= 0.0 || amount > MAX_CASH_AMOUNT || !CURRENCY_CODE.matches(code) || timestamp <= 0L) {
         issues.skippedRows++
         return null
     }
@@ -323,12 +327,11 @@ internal fun CashEntryBackup.toEntityOrNull(issues: RestoreIssues): CashEntryEnt
         id = id,
         amount = amount,
         kind = resolvedKind,
-        currency = currency,
+        currency = code,
         category = issues.enumOrDefault(category, MerchantCategory.OTHER),
         note = note,
         timestamp = timestamp,
         createdAt = createdAt,
-        sourceMessageId = sourceMessageId,
     )
 }
 

@@ -1829,6 +1829,16 @@ private fun settingsRowEntries(
                     )
                 }
 
+                SettingsItem.TRACK_CASH -> {
+                    toggle(
+                        section = section,
+                        title = title,
+                        summary = stringResource(R.string.settings_track_cash_summary),
+                        checked = state.trackCash,
+                        onToggle = viewModel::setTrackCash,
+                    )
+                }
+
                 SettingsItem.DEFAULT_FINANCE_FILTER -> {
                     row(section, title, state.defaultFinanceFilter.displayName()) {
                         openDialog(SettingsDialog.DEFAULT_FINANCE_FILTER)

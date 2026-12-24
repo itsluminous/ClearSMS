@@ -921,41 +921,61 @@
     <string name="extract_key_tracking_id">Tracking ID</string>
     <string name="transaction_type_debit">Debit</string>
     <string name="transaction_type_credit">Credit</string>
+    <!-- Track cash (Settings > Finance, PR #191) -->
+    <string name="settings_track_cash">Track cash</string>
+    <string name="settings_track_cash_summary">Keep a cash balance you enter yourself, shown last in Accounts. Off by default.</string>
     <string name="cash_on_hand">Cash on hand</string>
-    <string name="cash_open_screen">Open cash on hand</string>
-    <string name="cash_add">Add</string>
+    <string name="cash_wallet_name">Cash</string>
+    <string name="cash_wallet_subtitle">Entered by you</string>
+    <string name="cash_open_screen">Open cash</string>
     <string name="cash_balance">Cash balance</string>
-    <string name="cash_in">IN</string>
-    <string name="cash_out">OUT</string>
+    <string name="cash_in">In</string>
+    <string name="cash_out">Out</string>
+    <string name="cash_adjustment">Adjustment</string>
     <string name="cash_in_this_month">In this month</string>
     <string name="cash_out_this_month">Out this month</string>
     <string name="cash_day_total">Day total</string>
-    <string name="cash_other_currency_count">%1$d entries in another currency</string>
+    <!-- Spoken label and amount, e.g. "Out −₹250". -->
+    <string name="cash_amount_description">%1$s %2$s</string>
+    <plurals name="cash_other_currency_count">
+        <item quantity="one">%1$d entry in another currency</item>
+        <item quantity="other">%1$d entries in another currency</item>
+    </plurals>
     <string name="cash_other_currency">Other currency</string>
     <string name="cash_count_cash">Count cash</string>
+    <string name="cash_count_explainer">Enter the cash you have now. The difference from the balance is saved as an adjustment, not as spending.</string>
     <string name="cash_count_note">Cash count</string>
-    <string name="cash_atm_suggestions">ATM withdrawals</string>
-    <string name="cash_atm_suggestion">Withdrew %1$s at %2$s - add to cash?</string>
-    <string name="cash_atm">ATM</string>
-    <string name="cash_dismiss">Dismiss</string>
+    <string name="cash_count_error">Enter the cash you have as a number, zero or more.</string>
     <string name="cash_filter_all">All</string>
-    <string name="cash_filter_out">Out</string>
-    <string name="cash_filter_in">In</string>
-    <string name="cash_empty">No cash entries yet.</string>
-    <string name="cash_edit">Edit cash entry</string>
+    <string name="cash_empty">No cash entries yet. Tap Count cash to set how much you have now.</string>
     <string name="cash_add_entry">Add cash entry</string>
     <string name="cash_edit_entry">Edit cash entry</string>
     <string name="cash_amount">Amount</string>
     <string name="cash_amount_error">Enter an amount greater than zero.</string>
+    <!-- %1$s: an example amount in the entry's currency, such as 12.50 or 1250. -->
+    <string name="cash_amount_error_number">Enter a number, like %1$s.</string>
+    <!-- %1$s: an example amount without decimals, such as 1250. -->
+    <string name="cash_amount_error_no_decimals">This currency has no decimal places. Enter it like %1$s.</string>
+    <!-- %1$d: decimal places the currency allows, %2$s: an example amount. -->
+    <plurals name="cash_amount_error_decimals">
+        <item quantity="one">Use at most %1$d decimal place, like %2$s.</item>
+        <item quantity="other">Use at most %1$d decimal places, like %2$s.</item>
+    </plurals>
+    <!-- %1$s: an example amount, such as 1.250. -->
+    <string name="cash_amount_error_ambiguous">That could be thousands or decimals. Enter it without a thousands separator, like %1$s.</string>
+    <string name="cash_amount_error_large">That amount is too large.</string>
+    <string name="cash_edit_adjustment">Edit adjustment</string>
+    <!-- %1$s: the currency cash is recorded in, %2$s: the Finance currency. -->
+    <string name="cash_wallet_currency_notice">Cash is recorded in %1$s. Your Finance currency is %2$s.</string>
     <string name="cash_category">Category</string>
     <string name="cash_note_optional">Note (optional)</string>
-    <string name="cash_date_time">%1$s</string>
+    <string name="cash_date_time">Date and time: %1$s</string>
     <string name="cash_save_add_another">Save &amp; add another</string>
     <string name="cash_deleted">Cash entry deleted</string>
     <string name="cash_delete_entry_desc">Delete cash entry</string>
     <string name="cash_pick_time">Pick time</string>
-    <string name="cash_amount_in_hand">Amount in hand</string>
-    <string name="cash_count">Count</string>
+    <string name="cash_amount_in_hand">Cash in hand</string>
+    <string name="cash_count">Save count</string>
     <string name="category_food">Food</string>
     <string name="category_transport">Transport</string>
     <string name="category_shopping">Shopping</string>

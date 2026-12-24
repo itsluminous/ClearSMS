@@ -206,6 +206,11 @@ enum class SettingsItem(
 
     // Same pill visibility the Inbox has, right under the order it refines.
     FINANCE_VISIBLE_PILLS(SettingsSection.FINANCE, R.string.settings_inbox_visible_pills),
+
+    // Track cash (PR #191): opt-in hand-entered cash wallet, shown as one row
+    // in Finance > Accounts. Off by default, so Finance is unchanged for
+    // everyone who never turns it on.
+    TRACK_CASH(SettingsSection.FINANCE, R.string.settings_track_cash),
     DEFAULT_FINANCE_FILTER(SettingsSection.FINANCE, R.string.settings_default_finance_filter),
 
     // Currency override (issue #65): the safety net when detection from the
