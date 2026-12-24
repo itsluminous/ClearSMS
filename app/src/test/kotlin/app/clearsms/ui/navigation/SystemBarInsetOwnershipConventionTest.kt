@@ -93,6 +93,9 @@ class SystemBarInsetOwnershipConventionTest {
             setOf(
                 "ui/components/MessageComposerBar.kt",
                 "ui/navigation/ClearSmsApp.kt",
+                // The app lock screen (GitHub #192) is drawn OVER the shell,
+                // outside every scaffold and bar, so it owns its insets.
+                "ui/applock/AppLockGate.kt",
             )
         val forbidden =
             listOf(

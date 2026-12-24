@@ -19,6 +19,7 @@ class ReminderNotifier
     constructor(
         @ApplicationContext private val context: Context,
         private val sectionGate: NotificationSectionGate,
+        private val textPrivacy: NotificationTextPrivacy = NotificationTextPrivacy { false },
     ) {
         /**
          * The bill-due reminder is the Alerts section's voice, so it follows
@@ -34,6 +35,27 @@ class ReminderNotifier
         ) {
             if (!sectionGate.allows(StartDestination.ALERTS)) return
             Channels.ensureCreated(context)
+            val notification = build(reminderId, bankName, accountLast4, totalDue, hideDetails = textPrivacy.hideMessageText())
+            try {
+                NotificationManagerCompat.from(context).notify(REMINDER_NOTIFICATION_ID_BASE + (reminderId % 1000).toInt(), notification)
+            } catch (_: SecurityException) {
+                // POST_NOTIFICATIONS not granted; onboarding asks for it.
+            }
+        }
+
+        /**
+         * Builds the reminder; internal so tests can inspect it. With
+         * [hideDetails] (Hide message text in notifications, GitHub #192)
+         * only the title shows: the bank, card digits and amount come from
+         * a message, so they stay inside the locked app.
+         */
+        internal fun build(
+            reminderId: Long,
+            bankName: String?,
+            accountLast4: String?,
+            totalDue: Double?,
+            hideDetails: Boolean = false,
+        ): android.app.Notification {
             val title = context.getString(R.string.bill_due_title)
             val source =
                 listOfNotNull(
@@ -55,21 +77,15 @@ class ReminderNotifier
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
-            val notification =
-                NotificationCompat
-                    .Builder(context, Channels.SUMMARY)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(title)
-                    .setContentText(text)
-                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                    .setContentIntent(contentIntent)
-                    .setAutoCancel(true)
-                    .build()
-            try {
-                NotificationManagerCompat.from(context).notify(REMINDER_NOTIFICATION_ID_BASE + (reminderId % 1000).toInt(), notification)
-            } catch (_: SecurityException) {
-                // POST_NOTIFICATIONS not granted; onboarding asks for it.
-            }
+            return NotificationCompat
+                .Builder(context, Channels.SUMMARY)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .apply { if (!hideDetails) setContentText(text) }
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setContentIntent(contentIntent)
+                .setAutoCancel(true)
+                .build()
         }
 
         private companion object {

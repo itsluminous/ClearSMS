@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.CurrencyCatalog
 import app.clearsms.domain.model.DelayedSendDelay
@@ -281,6 +282,27 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_DIRECT_CALL] = value }
     }
 
+    override val appLockEnabled: Flow<Boolean> =
+        dataStore.data.map { it[KEY_APP_LOCK] ?: false }
+
+    override suspend fun setAppLockEnabled(value: Boolean) {
+        dataStore.edit { it[KEY_APP_LOCK] = value }
+    }
+
+    override val appRelockDelay: Flow<AppRelockDelay> =
+        dataStore.data.map { it[KEY_APP_RELOCK_DELAY].toEnum(AppRelockDelay.DEFAULT) }
+
+    override suspend fun setAppRelockDelay(value: AppRelockDelay) {
+        dataStore.edit { it[KEY_APP_RELOCK_DELAY] = value.name }
+    }
+
+    override val hideNotificationText: Flow<Boolean> =
+        dataStore.data.map { it[KEY_HIDE_NOTIFICATION_TEXT] ?: false }
+
+    override suspend fun setHideNotificationText(value: Boolean) {
+        dataStore.edit { it[KEY_HIDE_NOTIFICATION_TEXT] = value }
+    }
+
     override val logoBackground: Flow<LogoBackground> =
         dataStore.data.map { it[KEY_LOGO_BACKGROUND].toEnum(LogoBackground.NONE) }
 
@@ -471,6 +493,9 @@ class SettingsRepositoryImpl(
         val KEY_TRANSACTION_NOTIFICATIONS = booleanPreferencesKey("transaction_notifications")
         val KEY_CONVERSATION_SHORTCUTS = booleanPreferencesKey("conversation_shortcuts")
         val KEY_DIRECT_CALL = booleanPreferencesKey("direct_call")
+        val KEY_APP_LOCK = booleanPreferencesKey("app_lock")
+        val KEY_APP_RELOCK_DELAY = stringPreferencesKey("app_relock_delay")
+        val KEY_HIDE_NOTIFICATION_TEXT = booleanPreferencesKey("hide_notification_text")
         val KEY_LOGO_BACKGROUND = stringPreferencesKey("logo_background")
         val KEY_MESSAGE_TEXT_SIZE = stringPreferencesKey("message_text_size")
         val KEY_TIME_FORMAT = stringPreferencesKey("time_format")

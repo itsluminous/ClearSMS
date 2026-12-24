@@ -409,6 +409,28 @@
     <string name="balance_no_lock_open_settings">Security settings kholein</string>
     <string name="balance_unavailable_title">Abhi verify nahi ho saka</string>
     <string name="balance_unavailable_text">Device authentication abhi available nahi hai. Balance hidden rahega - thodi der me phir se try karein.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Privacy</string>
+    <string name="settings_app_lock">App lock karein</string>
+    <string name="settings_app_lock_summary">Clear SMS kholte waqt apne screen lock se unlock karein. Recent apps me iska preview bhi chhupa rehta hai.</string>
+    <string name="settings_app_relock">Dobara lock karein</string>
+    <string name="settings_app_relock_immediately">Har baar jab aap app chhodein</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">%1$d minute door rehne ke baad</item>
+        <item quantity="other">%1$d minute door rehne ke baad</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">Jab screen band ho</string>
+    <string name="settings_hide_notification_text">Notifications me message ka text chhupayein</string>
+    <string name="settings_hide_notification_text_summary">App lock karein on hone par notifications batate hain kisne likha, kya likha nahi. OTP code phir bhi dikhte hain.</string>
+    <string name="app_lock_no_lock_text">App lock karne ke liye device screen lock (PIN, pattern ya password) chahiye. Pehle system settings me ek set karein.</string>
+    <string name="app_lock_unavailable_text">Device authentication abhi available nahi hai. Clear SMS locked rahega - thodi der me phir se try karein.</string>
+    <string name="app_lock_title">Clear SMS locked hai</string>
+    <string name="app_lock_body">Apne messages padhne ke liye apne screen lock se unlock karein.</string>
+    <string name="app_lock_share_pending">Share poora karne ke liye unlock karein</string>
+    <string name="app_lock_unlock">Unlock karein</string>
+    <string name="app_lock_prompt_title">Clear SMS unlock karein</string>
+    <string name="app_lock_paused_banner">App lock ruka hua hai kyunki is phone me koi screen lock nahi hai.</string>
+    <string name="notification_text_hidden">Naya message</string>
     <string name="action_ok">OK</string>
     <string name="rule_saved_needs_resort_title">Rule save ho gaya</string>
     <string name="rule_saved_show_me">Wahan le chalein</string>

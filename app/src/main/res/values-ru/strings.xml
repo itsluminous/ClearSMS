@@ -409,6 +409,30 @@
     <string name="balance_no_lock_open_settings">Открыть настройки безопасности</string>
     <string name="balance_unavailable_title">Сейчас не удаётся проверить</string>
     <string name="balance_unavailable_text">Аутентификация на устройстве временно недоступна. Балансы остаются скрытыми - попробуйте чуть позже.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Конфиденциальность</string>
+    <string name="settings_app_lock">Блокировать приложение</string>
+    <string name="settings_app_lock_summary">Разблокируйте блокировкой экрана при открытии Clear SMS. Превью приложения также скрыто в списке недавних.</string>
+    <string name="settings_app_relock">Блокировать снова</string>
+    <string name="settings_app_relock_immediately">Каждый раз при выходе из приложения</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">Через %1$d минуту отсутствия</item>
+        <item quantity="few">Через %1$d минуты отсутствия</item>
+        <item quantity="many">Через %1$d минут отсутствия</item>
+        <item quantity="other">Через %1$d минуты отсутствия</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">При выключении экрана</string>
+    <string name="settings_hide_notification_text">Скрывать текст сообщений в уведомлениях</string>
+    <string name="settings_hide_notification_text_summary">Когда «Блокировать приложение» включено, уведомления показывают, кто написал, но не что. Коды OTP по-прежнему видны.</string>
+    <string name="app_lock_no_lock_text">Для блокировки приложения нужна блокировка экрана (PIN, графический ключ или пароль). Сначала настройте её в системных настройках.</string>
+    <string name="app_lock_unavailable_text">Аутентификация на устройстве временно недоступна. Clear SMS остаётся заблокированным - попробуйте чуть позже.</string>
+    <string name="app_lock_title">Clear SMS заблокирован</string>
+    <string name="app_lock_body">Разблокируйте блокировкой экрана, чтобы читать сообщения.</string>
+    <string name="app_lock_share_pending">Разблокируйте, чтобы поделиться</string>
+    <string name="app_lock_unlock">Разблокировать</string>
+    <string name="app_lock_prompt_title">Разблокировать Clear SMS</string>
+    <string name="app_lock_paused_banner">Блокировка приложения приостановлена: на этом телефоне нет блокировки экрана.</string>
+    <string name="notification_text_hidden">Новое сообщение</string>
     <string name="action_ok">ОК</string>
     <string name="rule_saved_needs_resort_title">Правило сохранено</string>
     <string name="rule_saved_show_me">Перейти</string>

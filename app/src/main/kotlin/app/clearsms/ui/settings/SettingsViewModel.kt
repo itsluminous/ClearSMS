@@ -17,6 +17,7 @@ import app.clearsms.data.repository.SenderMuter
 import app.clearsms.di.IoDispatcher
 import app.clearsms.diagnostics.Diag
 import app.clearsms.diagnostics.DiagField.Companion.flag
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.DelayedSendDelay
 import app.clearsms.domain.model.EnabledSections
@@ -125,6 +126,13 @@ data class SettingsUiState(
     /** Non-null while a manual re-sort is enqueued/running (drives the inline progress row). */
     val sortProgress: SortProgress? = null,
     val busy: Boolean = false,
+)
+
+/** The app lock's three settings (Settings > Privacy, GitHub #192). */
+data class PrivacySettings(
+    val appLockEnabled: Boolean = false,
+    val relockDelay: AppRelockDelay = AppRelockDelay.DEFAULT,
+    val hideNotificationText: Boolean = false,
 )
 
 /** Progress of the manual "Sort messages again" run, mirrored from WorkManager. */
@@ -535,6 +543,21 @@ class SettingsViewModel
                 balanceVisibility.conceal()
                 settings.setShowBalance(value)
             }
+
+        /** The Privacy rows' state, read on its own so the main state's combine stays as it is. */
+        val privacy: StateFlow<PrivacySettings> =
+            combine(settings.appLockEnabled, settings.appRelockDelay, settings.hideNotificationText, ::PrivacySettings)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PrivacySettings())
+
+        /**
+         * The screen checks that the phone has a screen lock before it asks
+         * for ON (see SettingsRowsHost); switching off needs nothing.
+         */
+        fun setAppLockEnabled(value: Boolean) = launchIo { settings.setAppLockEnabled(value) }
+
+        fun setAppRelockDelay(value: AppRelockDelay) = launchIo { settings.setAppRelockDelay(value) }
+
+        fun setHideNotificationText(value: Boolean) = launchIo { settings.setHideNotificationText(value) }
 
         fun setNotificationActions(value: Set<NotificationAction>) = launchIo { settings.setNotificationActions(value) }
 

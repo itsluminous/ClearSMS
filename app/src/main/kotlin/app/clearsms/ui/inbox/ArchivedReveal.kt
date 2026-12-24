@@ -456,11 +456,13 @@ object InboxBanners {
         defaultSms: Boolean,
         contactsPermission: Boolean,
         sorting: Boolean,
+        appLockPaused: Boolean = false,
     ): List<InboxBannerSlot> =
         InboxBannerSlot.entries.filter { slot ->
             when (slot) {
                 InboxBannerSlot.OTP -> otp
                 InboxBannerSlot.DEFAULT_SMS -> defaultSms
+                InboxBannerSlot.APP_LOCK_PAUSED -> appLockPaused
                 InboxBannerSlot.CONTACTS_PERMISSION -> contactsPermission
                 InboxBannerSlot.SORTING -> sorting
             }

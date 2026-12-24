@@ -1,6 +1,7 @@
 package app.clearsms.testing
 
 import app.clearsms.data.prefs.SettingsRepository
+import app.clearsms.domain.model.AppRelockDelay
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.DelayedSendDelay
 import app.clearsms.domain.model.EnabledSections
@@ -171,6 +172,24 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setDirectCall(value: Boolean) {
         directCall.value = value
+    }
+
+    override val appLockEnabled = MutableStateFlow(false)
+
+    override suspend fun setAppLockEnabled(value: Boolean) {
+        appLockEnabled.value = value
+    }
+
+    override val appRelockDelay = MutableStateFlow(AppRelockDelay.DEFAULT)
+
+    override suspend fun setAppRelockDelay(value: AppRelockDelay) {
+        appRelockDelay.value = value
+    }
+
+    override val hideNotificationText = MutableStateFlow(false)
+
+    override suspend fun setHideNotificationText(value: Boolean) {
+        hideNotificationText.value = value
     }
 
     override val logoBackground = MutableStateFlow(LogoBackground.WHITE)

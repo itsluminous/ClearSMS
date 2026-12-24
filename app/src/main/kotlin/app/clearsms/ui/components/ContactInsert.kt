@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import app.clearsms.R
+import app.clearsms.ui.applock.LocalAppLockHandoff
 import app.clearsms.ui.common.rememberDisplayLocale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -191,10 +192,15 @@ fun rememberContactInsertLauncher(onInsert: (String) -> Unit): () -> Unit {
                 }
             }
         }
+    // The contact picker is the app's own hand-off: coming back from it
+    // never shows the app lock screen (GitHub #192).
+    val lockHandoff = LocalAppLockHandoff.current
     return {
         try {
+            lockHandoff.beforePicker()
             picker.launch(Unit)
         } catch (_: ActivityNotFoundException) {
+            lockHandoff.pickerFailed()
             Toast.makeText(context, pickerMissing, Toast.LENGTH_SHORT).show()
         }
     }

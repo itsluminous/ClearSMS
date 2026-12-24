@@ -404,6 +404,29 @@
     <string name="balance_no_lock_open_settings">Abrir ajustes de seguridad</string>
     <string name="balance_unavailable_title">No se puede verificar ahora</string>
     <string name="balance_unavailable_text">La autenticación del dispositivo no está disponible temporalmente. Los saldos permanecen ocultos; inténtelo de nuevo en un momento.</string>
+    <!-- App lock (Settings > Privacy, GitHub #192) -->
+    <string name="settings_section_privacy">Privacidad</string>
+    <string name="settings_app_lock">Bloquear app</string>
+    <string name="settings_app_lock_summary">Desbloquee con su bloqueo de pantalla al abrir Clear SMS. Su vista previa también queda oculta en las apps recientes.</string>
+    <string name="settings_app_relock">Volver a bloquear</string>
+    <string name="settings_app_relock_immediately">Cada vez que salga de la app</string>
+    <plurals name="settings_app_relock_after_minutes">
+        <item quantity="one">Tras %1$d minuto fuera</item>
+        <item quantity="many">Tras %1$d minutos fuera</item>
+        <item quantity="other">Tras %1$d minutos fuera</item>
+    </plurals>
+    <string name="settings_app_relock_screen_off">Cuando se apague la pantalla</string>
+    <string name="settings_hide_notification_text">Ocultar el texto de los mensajes en las notificaciones</string>
+    <string name="settings_hide_notification_text_summary">Con Bloquear app activado, las notificaciones muestran quién escribió, no qué escribió. Los códigos OTP se siguen mostrando.</string>
+    <string name="app_lock_no_lock_text">Para bloquear la app hace falta un bloqueo de pantalla (PIN, patrón o contraseña). Configure uno primero en los ajustes del sistema.</string>
+    <string name="app_lock_unavailable_text">La autenticación del dispositivo no está disponible por ahora. Clear SMS sigue bloqueada: inténtelo de nuevo en un momento.</string>
+    <string name="app_lock_title">Clear SMS está bloqueada</string>
+    <string name="app_lock_body">Desbloquee con su bloqueo de pantalla para leer sus mensajes.</string>
+    <string name="app_lock_share_pending">Desbloquee para terminar de compartir</string>
+    <string name="app_lock_unlock">Desbloquear</string>
+    <string name="app_lock_prompt_title">Desbloquear Clear SMS</string>
+    <string name="app_lock_paused_banner">El bloqueo de la app está en pausa porque este teléfono no tiene bloqueo de pantalla.</string>
+    <string name="notification_text_hidden">Mensaje nuevo</string>
     <string name="action_ok">Aceptar</string>
     <string name="rule_saved_needs_resort_title">Regla guardada</string>
     <string name="rule_saved_show_me">Ir allí</string>

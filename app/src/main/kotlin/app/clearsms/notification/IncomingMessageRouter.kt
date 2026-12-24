@@ -49,6 +49,13 @@ class IncomingMessageRouter
         private val transactionNotifier: TransactionNotifier,
         private val mutedSenderGate: MutedSenderGate,
         @ApplicationScope private val applicationScope: CoroutineScope,
+        /**
+         * While message text is hidden (the app lock is on and the user asked
+         * for it), the parsed transaction notification - amounts, balances -
+         * is skipped and the plain notification, which hides its text,
+         * speaks instead. "Never hide" by default.
+         */
+        private val textPrivacy: NotificationTextPrivacy = NotificationTextPrivacy { false },
     ) {
         /** Routes [entity] to its notification (or to silence). */
         suspend fun route(entity: MessageEntity) {
@@ -106,6 +113,7 @@ class IncomingMessageRouter
                         entity.subCategory == SubCategory.BILL
                 ) &&
                     settingsRepository.transactionNotifications.first() &&
+                    !textPrivacy.hideMessageText() &&
                     transactionNotifier.notify(entity, selectedActions) -> {
                     Unit
                 }
