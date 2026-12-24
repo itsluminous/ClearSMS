@@ -91,7 +91,7 @@
       "name": "Generic OTP Extraction (keyword, colon, code)",
       "priority": 47,
       "match": {
-        "body_pattern": "(?i)\\bOTP\\b(?:[^.!?\\n]|\\.(?=\\d)|(?:(?<=\\bRs)|(?<=\\bNo)|(?<=\\bRef))\\.(?=\\s?[\\dX*])){0,35}?:\\s*(\\d{4,8})(?!\\d)",
+        "body_pattern": "(?i)\\bOTP\\b(?:[^.!?\\n]|\\.(?=\\d)|(?:(?<=\\bRs)|(?<=\\bNo)|(?<=\\bRef))\\.(?=\\s?(?:No\\.\\s?)?[X*]{0,12}\\d)){0,35}?:\\s*(\\d{4,8})(?!\\d)",
         "guards_none": [
           "completed_money_movement"
         ]
