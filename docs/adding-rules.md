@@ -26,6 +26,42 @@ URLs - read it before pasting it anywhere. Full instructions, including enabling
 USB debugging, are in the README under
 *Finding missing rules using your own messages*.
 
+To work offline, save the messages once with `--write-corpus`. If `content query`
+is refused by the ROM, pull the database instead (rooted device). Either way,
+keep every file in a private folder **outside this repository**, and delete it
+when you are done:
+
+```bash
+mkdir -p ~/sms-scratch && chmod 700 ~/sms-scratch
+# either: through adb, no root needed
+python3 scripts/audit_rule_coverage.py --from-device --write-corpus ~/sms-scratch/corpus.jsonl
+# or: from a pulled database (rooted device)
+adb exec-out su -c 'cat /data/data/com.android.providers.telephony/databases/mmssms.db' > ~/sms-scratch/mmssms.db
+python3 scripts/audit_rule_coverage.py --db-dump ~/sms-scratch/mmssms.db --write-corpus ~/sms-scratch/corpus.jsonl
+
+python3 scripts/analyze_corpus.py ~/sms-scratch/corpus.jsonl --out ~/sms-scratch/corpus_report.md
+rm -r ~/sms-scratch   # when you are done
+```
+
+Both scripts read received messages only, never your sent messages or drafts.
+The pulled `mmssms.db` itself still holds everything, sent messages included,
+which is one more reason to delete the folder when you are done.
+`--write-corpus` saves the same JSONL both scripts accept, so the phone is needed
+once. That file is your raw messages, unredacted: the scripts create it readable
+by you only (on Windows, the folder's permissions decide who can read it) and
+refuse to write it inside the repository.
+
+`analyze_corpus.py` is the other half of the audit. It replays the rules, then
+lists senders ranked by message count with how many no specific rule catches,
+digit-masked templates for those messages, a candidate `body_pattern` per
+template that repeats (with how many messages it really matches, and how many
+others it would also catch), and OTP keyword/code-length counts. Its candidates
+are drafts: a literal template with widened digit runs says nothing about
+near-misses. Phone-number and email senders get no templates (numeric business
+senders look the same, so they are skipped too), but names, emails and URLs
+inside business messages are not masked, so read the report before pasting any
+of it.
+
 **From a single message.** If you just have one SMS in front of you that landed in
 the wrong pill, that is enough to write a rule.
 
@@ -187,6 +223,57 @@ Include:
 Never include a real account number, phone number, balance or name - in the rule,
 the tests, or the PR description. Rules must contain only generic patterns and
 public brand names.
+
+---
+
+## 9. Trying a rule pack on your own phone
+
+Bundled rules ship with the app, but you can load a JSON pack at runtime to test
+an idea before touching `rules/`: **Settings → Manage rules → Import rules** takes
+the same document shape as `default_rules.json` (a rule pack with
+`{"version", "rules"}`), with two limits - **200 rules per import** and **512
+characters per pattern**. A leading `.*` / `[\s\S]*` wrapper is rejected, because
+it defeats the engine's early exits.
+
+Three things surprise first-time importers:
+
+1. **The file must be visible to the picker.** A file pushed with `adb push` is
+   invisible to the system file picker until MediaStore indexes it:
+
+   ```bash
+   adb push my_rules.json /sdcard/Download/
+   adb shell content call --uri content://media/ --method scan_file \
+       --arg /sdcard/Download/my_rules.json
+   ```
+
+2. **Import merges, it never replaces.** Imported rules keep working alongside
+   the bundled ones, their ids are namespaced `user:<id>`, and importing the
+   same id again updates it instead of duplicating. Imported rules can be deleted
+   from the same screen; the bundled set is unaffected.
+
+3. **Importing does not re-categorize messages that are already stored.** Only
+   new arrivals are classified on arrival. Tap **Settings → Messages → Sort
+   messages again** and confirm - that runs `RecategorizeWorker` over the whole
+   inbox. This is the usual reason a freshly imported pack "does nothing".
+
+To check what a pack did, compare before/after distributions on the inbox tabs, or
+pull the app database and read it on your computer (rooted device). The app
+database holds every message plus your balances and accounts, so treat it like
+the corpus above: private folder outside the repository, deleted afterwards.
+Pull the `-wal` file too, because recent changes (such as a fresh *Sort messages
+again*) can still be in it:
+
+```bash
+mkdir -p ~/sms-scratch && chmod 700 ~/sms-scratch
+for f in clearsms.db clearsms.db-wal; do
+  adb exec-out su -c "cat /data/data/app.clearsms/databases/$f" > ~/sms-scratch/$f
+done
+sqlite3 ~/sms-scratch/clearsms.db 'select category, subCategory, count(*) from messages group by 1, 2'
+rm -r ~/sms-scratch   # when you are done
+```
+
+No root is needed for import; root is only useful for pulling the corpus in
+section 1 and for reading the app database directly.
 
 ---
 

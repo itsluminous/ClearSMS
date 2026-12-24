@@ -1092,6 +1092,154 @@
       "created_at": "2026-07-27T00:00:00Z"
     },
     {
+      "id": "amex-spend-alert-01",
+      "name": "Amex Card Spend Alert",
+      "priority": 321,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\byou'?ve\\s+spent\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+on\\s+your\\s+AMEX\\s+card\\s+[*Xx\\s]*\\d?(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+\\d{1,2}\\s+[A-Za-z]{3,9}",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "debit",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-charge-initiated-01",
+      "name": "Amex Card Charge Initiated",
+      "priority": 320,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\bA\\s+charge\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+initiated\\s+on\\s+your\\s+American\\s+Express\\s+Card\\s+No\\.?\\s*[*Xx]*\\d?(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+\\d",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "debit",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-stmt-02",
+      "name": "Amex Card Statement Generated (min/total form)",
+      "priority": 321,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)statement\\s+for\\s+AMEX\\s+Card\\s+[*Xx]*\\d?(\\d{4})\\s+has\\s+been\\s+generated\\.?\\s*Min\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*/\\s*total\\s+payment\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+due\\s+by\\s+([\\d/]{6,10})",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "account_last4": "$1",
+          "min_due": "$2",
+          "total_due": "$3",
+          "due_date": "$4",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-balance-01",
+      "name": "Amex Card Balance Update",
+      "priority": 285,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\bbalance\\s+on\\s+American\\s+Express\\s+card\\s+ending\\s+in\\s+\\d?(\\d{4})\\s+is\\s+(?:INR\\s*|Rs\\.?\\s*)?[\\d,]+(?:\\.\\d{1,2})?\\s+as\\s+of\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert",
+        "extract": {
+          "account_last4": "$1",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-payment-received-01",
+      "name": "Amex Card Payment Received",
+      "priority": 315,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\bThank\\s+you\\s+for\\s+making\\s+a\\s+payment\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+towards\\s+your\\s+Amex\\s+Card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "credit",
+          "bank": "American Express"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "amex-security-notice-01",
+      "name": "Amex Security / Fraud Awareness Notice",
+      "priority": 280,
+      "match": {
+        "sender_pattern": "(?i)AMEX",
+        "body_pattern": "(?i)\\bSecure\\s+your\\s+Card\\s+account\\b|\\blimit\\s+settings\\s+have\\s+been\\s+updated\\s+on\\s+your\\s+Amex\\s+Card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
       "id": "canara-amount-debit-01",
       "name": "Canara Bank Amount Debited",
       "priority": 320,
@@ -7694,6 +7842,70 @@
       "created_at": "2026-08-12T00:00:00Z"
     },
     {
+      "id": "uhbvn-bill-paid-01",
+      "name": "UHBVN Electricity Bill Paid",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)UHBVN",
+        "body_pattern": "(?i)\\bBILL\\s+PAID\\s+AGAINST\\s+ACCOUNT\\s*NUMBER:\\s*\\d{6,14}\\s+WITH\\s+AMOUNT:\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "debit",
+          "merchant": "UHBVN"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "uhbvn-bill-due-hi-01",
+      "name": "UHBVN Electricity Bill Due (Hindi)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)UHBVN",
+        "body_pattern": "A/c\\s+No\\s+\\d{6,14}\\s+के\\s+बिल\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+की\\s+देय\\s+तिथि\\s+है\\s+(\\d{2}-\\d{2}-\\d{4})",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1",
+          "due_date": "$2",
+          "merchant": "UHBVN"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "uhbvn-supply-notice-01",
+      "name": "UHBVN Power Supply Interruption Notice",
+      "priority": 295,
+      "match": {
+        "sender_pattern": "(?i)UHBVN",
+        "body_pattern": "(?i)\\bPower\\s+Supply\\s+is\\s+currently\\s+affected\\b|\\bdue\\s+to\\s+Planned\\s+Mtc\\b[^\\n]{0,60}?\\brestoration\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
       "id": "irctc-journey-01",
       "name": "IRCTC Journey Ticket (PNR/TRN/DOJ)",
       "priority": 322,
@@ -8050,6 +8262,262 @@
       },
       "contributed_by": "clearsms",
       "created_at": "2026-08-12T00:00:00Z"
+    },
+    {
+      "id": "hdfc-card-upi-01",
+      "name": "HDFC Bank Card UPI Transaction (Txn ... by UPI)",
+      "priority": 321,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bTxn\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+On\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+At\\s+(\\S{1,60}?)\\s+by\\s+UPI\\b",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "debit",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-card-spend-02",
+      "name": "HDFC Bank Card Spend (Spent ... On yyyy-mm-dd)",
+      "priority": 321,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bSpent\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+On\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+At\\s+(\\S[^\\n]{0,39}?)\\s+On\\s+\\d{4}-\\d{2}-\\d{2}",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "debit",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-cc-payment-02",
+      "name": "HDFC Bank Credit Card Payment Received (ending with form)",
+      "priority": 315,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bPAYMENT\\s+OF\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+RECEIVED\\s+TOWARDS\\s+YOUR\\s+CREDIT\\s+CARD\\s+ENDING\\s+WITH\\s+[Xx*]*(\\d{4})",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "type": "credit",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-cc-stmt-01",
+      "name": "HDFC Bank Credit Card Statement (Total due / Min.due)",
+      "priority": 309,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bHDFC\\s+Bank\\s+Credit\\s+Card\\s+[Xx*]*\\d{0,2}(\\d{4})\\s+Statement:\\s*Total\\s+due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Min\\.?\\s*due:\\s*Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+Pay\\s+by\\s+(\\d{1,2}-\\d{1,2}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "account_last4": "$1",
+          "total_due": "$2",
+          "min_due": "$3",
+          "due_date": "$4",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-reward-points-01",
+      "name": "HDFC Bank Credit Card Reward Points Credited",
+      "priority": 292,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bReward\\s+Points\\s+(?:credited\\s+to\\s+your|Credited:\\s*\\d{1,7}\\s+To)\\s+HDFC\\s+Bank\\s+Credit\\s+Card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-upi-mandate-cancelled-01",
+      "name": "HDFC Bank UPI Mandate Cancelled",
+      "priority": 297,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+cancelled\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+towards\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-upi-mandate-created-01",
+      "name": "HDFC Bank UPI Mandate Created",
+      "priority": 297,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bUPI[\\s-]Mandate\\s+Created\\s+for\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+To\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-smartpay-scheduled-01",
+      "name": "HDFC Bank SmartPay Bill Scheduled",
+      "priority": 301,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bbill\\b[^\\n]{0,40}?\\bof\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:for\\s+\\S{6,24}\\s+)?(?:is\\s+)?scheduled\\s+for\\s+(?:payment|AutoPay)\\s+via\\s+HDFC\\s+Bank\\s+SmartPay",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-smartpay-reminder-01",
+      "name": "HDFC Bank SmartPay Balance Reminder",
+      "priority": 301,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bSmartPay\\s+reminder:[^\\n]{0,120}?\\bbill\\s+payment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+for\\s+\\S{6,24}\\s+from\\s+Account\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1",
+          "due_date": "$2",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-card-predebit-01",
+      "name": "HDFC Bank Card Upcoming Recurring Debit",
+      "priority": 301,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\b(?:INR|Rs)\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+will\\s+be\\s+debited\\s+on\\s+(\\d{2}/\\d{2}/\\d{4})\\s+from\\s+HDFC\\s+Bank\\s+Card\\s+[Xx*]*(\\d{4})\\s+for\\s+(\\S[^\\n]{0,30}?)(?:\\.\\.|\\s+ID:)",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1",
+          "due_date": "$2",
+          "account_last4": "$3",
+          "merchant": "$4",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "hdfc-ltd-ach-emi-01",
+      "name": "HDFC Ltd Home Loan Installment ACH Debit Notice",
+      "priority": 301,
+      "match": {
+        "sender_pattern": "(?i)HDFC",
+        "body_pattern": "(?i)\\bHDFC\\s+Ltd\\.?\\s+installment\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+twds\\b[^\\n]{0,80}?\\bis\\s+being\\s+processed\\s+for\\s+ACH\\s+debit\\s+on\\s+(\\d{1,2}-[A-Za-z]{3}-\\d{2,4})",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1",
+          "due_date": "$2",
+          "bank": "HDFC Bank"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
     },
     {
       "id": "icici-cc-autopay-notice-01",
@@ -8941,6 +9409,65 @@
       "created_at": "2026-08-12T00:00:00Z"
     },
     {
+      "id": "cred-cc-payment-02",
+      "name": "CRED Credit Card Payment Received (card number form)",
+      "priority": 315,
+      "match": {
+        "sender_pattern": "(?i)CRED",
+        "body_pattern": "(?i)\\bpayment\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+was\\s+received\\s+for\\s+card\\s+number\\s+[\\dXx*-]{0,16}?(\\d{4})\\s+on\\s+[0-9A-Za-z-]{6,12}[^\\n]{0,40}?CRED\\s+coins",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "type": "credit"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cred-cashback-won-01",
+      "name": "CRED Cashback Won",
+      "priority": 313,
+      "match": {
+        "sender_pattern": "(?i)CRED",
+        "body_pattern": "(?i)\\b(?:You\\s+won|You'?ve\\s+Won)\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+cashback\\b[^\\n]{0,60}?\\bwe\\s+will\\s+deposit\\b[^\\n]{0,30}?\\binto\\s+your\\s+credit\\s+card\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cred-payment-failed-01",
+      "name": "CRED Card Payment Attempt Failed",
+      "priority": 317,
+      "match": {
+        "sender_pattern": "(?i)CRED",
+        "body_pattern": "(?i)\\bPayment\\s+attempt\\s+of\\s+(?:INR|Rs\\.?|₹)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+for\\s+[^\\n]{0,40}?card\\b[^\\n]{0,80}?\\bfailed\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
       "id": "paytm-link-otp-01",
       "name": "Paytm Account-Link OTP In App Notice",
       "priority": 318,
@@ -8971,6 +9498,105 @@
       "created_at": "2026-08-12T00:00:00Z"
     },
     {
+      "id": "paytm-fastag-toll-01",
+      "name": "Paytm FASTag Toll / Parking Payment",
+      "priority": 321,
+      "match": {
+        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM)",
+        "body_pattern": "(?i)\\bPaid\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:FASTag\\s+toll\\s+fare\\s+for\\s+vehicle\\s+reg\\.?\\s*no\\.?|toll\\s+for|for\\s+parking\\s+of|for\\s+vehicle\\s+reg\\.?\\s*no\\.?)\\s*'?[A-Z0-9]{4,20}'?\\s+at\\s+(\\S[^\\n]{0,49}?)(?:\\s+on\\b|\\.\\s)",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "type": "debit",
+          "bank": "Paytm"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "paytm-paid-to-01",
+      "name": "Paytm Payment Sent (paid to ... by mobile)",
+      "priority": 319,
+      "match": {
+        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM)",
+        "body_pattern": "(?i)\\bRs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+paid\\s+to\\s+(\\S[^\\n]{0,39}?)\\s+by\\s+[\\dXx*]{6,12}\\s[^\\n]{0,30}?Paytm\\s+Transaction\\s+id",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "type": "debit",
+          "bank": "Paytm"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "paytm-wallet-transfer-01",
+      "name": "Paytm Wallet Transfer Sent",
+      "priority": 319,
+      "match": {
+        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM)",
+        "body_pattern": "(?i)\\bRs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+transferred\\s+to\\s+(?:Paytm\\s+wallet\\s+linked\\s+with\\s+)?\\d{10}\\b[^\\n]{0,40}?Updated\\s+Balance",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "debit",
+          "bank": "Paytm"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "paytm-login-alert-01",
+      "name": "Paytm New-Device Login Alert",
+      "priority": 318,
+      "match": {
+        "sender_pattern": "(?i)(?:IPAYTM|PYTMB|PAYTM(?!M))",
+        "body_pattern": "(?i)\\bPaytm\\s+(?:detected\\s+a\\s+login\\s+to\\s+your\\s+account|login\\s+detected)\\s+from\\s+a\\s+new\\s+device\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
       "id": "sbi-card-refund-01",
       "name": "SBI Card Credit-Balance Refund Initiated / Processed",
       "priority": 318,
@@ -8987,6 +9613,77 @@
       },
       "contributed_by": "clearsms",
       "created_at": "2026-08-18T00:00:00Z"
+    },
+    {
+      "id": "sbi-card-spent-02",
+      "name": "SBI Card Spend (SBI Card ending with form)",
+      "priority": 322,
+      "match": {
+        "sender_pattern": "(?i)SBI",
+        "body_pattern": "(?i)(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+spent\\s+on\\s+your\\s+SBI\\s+Card\\s+ending\\s+with\\s+[Xx*]*(\\d{4})\\s+at\\s+(\\S[^\\n]{0,39}?)\\s+on\\s+[\\d/]{6,10}",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "Reversal",
+          "reversed",
+          "Refund"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "debit",
+          "bank": "SBI"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "sbi-card-payment-01",
+      "name": "SBI Card Payment Received",
+      "priority": 315,
+      "match": {
+        "sender_pattern": "(?i)(?:SBICRD|MYSBIC)",
+        "body_pattern": "(?i)\\bwe\\s+have\\s+received\\s+(?:the\\s+)?payment\\s+(?:via\\s+[A-Za-z]{2,12}\\s+)?of\\s+(?:INR|Rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\b[^\\n]{0,60}?\\b(?:available\\s+(?:Credit\\s+)?Limit|credited\\s+to\\s+your\\s+SBI\\s+Credit\\s+Card)",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "credit",
+          "bank": "SBI"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "sbi-card-login-01",
+      "name": "SBI Card Online Account Login Alert",
+      "priority": 290,
+      "match": {
+        "sender_pattern": "(?i)SBI",
+        "body_pattern": "(?i)\\bsuccessfully\\s+logged\\s+in\\s+to\\s+your\\s+SBI\\s+Credit\\s+Card\\s+online\\s+account\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
     },
     {
       "id": "payu-merchant-settlement-01",
@@ -10059,6 +10756,187 @@
       },
       "contributed_by": "mzaeemkhan",
       "created_at": "2026-10-25T00:00:00Z"
+    },
+    {
+      "id": "cheq-upi-debit-01",
+      "name": "Cheq (Transcorp) UPI Payment Sent",
+      "priority": 320,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\bYou\\s+just\\s+paid\\s+(\\S[^\\n]{0,39}?)\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+your\\s+Cheq\\s*\\(Transcorp\\)\\s+account",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "type": "debit",
+          "bank": "Cheq"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cheq-upi-credit-01",
+      "name": "Cheq (Transcorp) Account Credited",
+      "priority": 320,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\bCheq\\s*\\(Transcorp\\)\\s+account\\s+has\\s+just\\s+been\\s+credit(?:ed)?\\s+with\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+by\\s+(\\S[^\\n]{0,39}?)\\s+\\(UPI",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "type": "credit",
+          "bank": "Cheq"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cheq-payment-failed-01",
+      "name": "Cheq Payment Attempt Failed",
+      "priority": 318,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\b(?:payment|transaction)\\s+attempt\\b[^\\n]{0,100}?\\b(?:has\\s+)?failed\\b",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "credited back",
+          "reversed"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cheq-bill-due-01",
+      "name": "Cheq Bill Due",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)CHEQ",
+        "body_pattern": "(?i)\\bCheq\\s+bill\\s+amount\\s+of\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+becomes\\s+due\\s+on\\s+(\\d{4}-\\d{2}-\\d{2})",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill",
+        "extract": {
+          "total_due": "$1",
+          "due_date": "$2",
+          "bank": "Cheq"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cashkaro-payout-01",
+      "name": "CashKaro Cashback Paid Out",
+      "priority": 310,
+      "match": {
+        "sender_pattern": "(?i)CSHKRO",
+        "body_pattern": "(?i)\\bWe\\s+just\\s+paid\\s+you\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "type": "credit",
+          "merchant": "CashKaro"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "cashkaro-earnings-01",
+      "name": "CashKaro Cashback Earned / Confirmed",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)CSHKRO",
+        "body_pattern": "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Referral\\s+Cashback\\s+is\\s+added|Earnings\\s+have\\s+been\\s+added)|\\bWe\\s+added\\s+Rs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?\\s+(?:Earnings|Cashback\\s*/\\s*Rewards)\\s+for\\s+your\\b",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "general"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "otipy-order-confirmed-01",
+      "name": "Otipy Order Confirmed",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)OTIPY",
+        "body_pattern": "(?i)\\bYour\\s+order\\s+#\\s*\\d{4,10}\\s+from\\b[^\\n]{0,80}?\\(powered\\s+by\\s+OTIPY\\)\\s+of\\s+total\\s+value\\s+Rs\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+is\\s+confirmed",
+        "guards_none": [
+          "otp_mention"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "delivery",
+        "extract": {
+          "amount": "$1",
+          "merchant": "Otipy"
+        }
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "otipy-wallet-promo-01",
+      "name": "Otipy Expiring Wallet-Credit Promo",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)OTIPY",
+        "body_pattern": "(?i)\\b(?:Added\\s+Rs\\.?\\s*\\d{1,4}\\s+(?:in|to)\\s+your\\s+(?:Otipy\\s+)?wallet|Rs\\.?\\s*\\d{1,4}\\s+added\\s+in\\s+your\\s+Otipy\\s+wallet)\\b[^\\n]{0,20}?\\b(?:expiring|valid\\s+till)\\b|\\bin\\s+your\\s+OTIPY\\s+cart\\s+are\\s+selling\\s+out\\b",
+        "guards_none": [
+          "otp_mention"
+        ],
+        "body_must_not_contain": [
+          "refund",
+          "cancel",
+          "credited back",
+          "returned",
+          "order #"
+        ]
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "girdharsourabh",
+      "created_at": "2026-12-15T00:00:00Z"
     }
   ]
 }
