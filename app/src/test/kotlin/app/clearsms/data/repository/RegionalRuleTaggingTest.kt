@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.rules.BundledRuleLoader
+import app.clearsms.data.rules.RuleDocument
 import app.clearsms.data.rules.RuleEngine
 import app.clearsms.domain.categorizer.ContactLookup
 import app.clearsms.domain.categorizer.MessageCategorizer
@@ -20,6 +21,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 
 /**
  * The bundled Pakistan and Vietnam rules carry `regions`, so a message whose
@@ -63,8 +65,20 @@ class RegionalRuleTaggingTest {
     private val debitWarningOtp = "Rs.500.00 debited from A/c XX1234 on 03-12-26. Never share OTP/PIN. Avl Bal: 12000.00"
     private val helplineNotice = "Your Debit Card XX1234 is blocked as requested. Never share your OTP with anyone. Helpline: 18002586"
 
+    private val categorizer =
+        MessageCategorizer(ruleEngine = RuleEngine(), senderIdLookup = SenderIdLookup { null }, contactLookup = ContactLookup { false })
+
+    private fun bundledRules() =
+        json
+            .decodeFromString(
+                RuleDocument.serializer(),
+                listOf(File("src/main/assets/default_rules.json"), File("app/src/main/assets/default_rules.json"))
+                    .first { it.exists() }
+                    .readText(),
+            ).rules
+
     @Test
-    fun `an Indian debit that warns about OTPs keeps its transaction`() =
+    fun `an Indian debit from a DLT header that warns about OTPs keeps its transaction`() =
         runBlocking<Unit> {
             val m = repository.insertIncoming("AX-UNKBNK-S", debitWarningOtp, 1_796_000_000_000L)
             assertThat(m.category).isEqualTo(Category.IMPORTANT)
@@ -110,6 +124,42 @@ class RegionalRuleTaggingTest {
             assertThat(byBody.getValue("Your OTP for login: 4821. Do not share.").extractedOtp).isEqualTo("4821")
             assertThat(db.transactionDao().getAll().map { it.amount }).containsExactly(500.0)
         }
+
+    /** The rule that answers is the country's own, not a generic rule that happens to read the same code. */
+    @Test
+    fun `Pakistani and Vietnamese senders still reach their own rules`() {
+        val rules = bundledRules()
+        val cases =
+            listOf(
+                Triple("MEEZAN", "Your OTP is 482913 for e-commerce purchase.", "meezan-ecommerce-otp-01"),
+                Triple(
+                    "8079",
+                    "PKR 1,250.00 charged at DARAZ PK as internet purchase, from A/C XXXX1234 on 03-Dec-26.",
+                    "meezan-card-purchase-01",
+                ),
+                Triple("HBL", "482913 is your OTP for HBL Mobile login. Do not share.", "hbl-otp-01"),
+                Triple("+923001234567", "Your OTP for login: 4821. Do not share.", "generic-otp-06"),
+                Triple("BIDV", "Quy khach vui long nhap OTP 482913 de xac thuc giao dich.", "bidv-otp-01"),
+                Triple("TPBank", "TK: xxxx1234 luc 03/12/26 10:11 PS:-150,000 VND SD: 1,000,000 VND ND: Thanh toan", "tpbank-debit-01"),
+                Triple("+84901234567", "Ma xac thuc cua ban la: 482913", "vn-generic-otp-01"),
+                Triple("Vietcombank", "Ma xac thuc cua ban la: 482913", "vn-generic-otp-01"),
+            )
+        for ((sender, body, ruleId) in cases) {
+            assertThat(categorizer.categorize(sender, body, emptyList(), rules).matchedRuleId).isEqualTo(ruleId)
+        }
+    }
+
+    /**
+     * Accepted with the region gate (PR #215): a sender whose number names
+     * another country is turned away from the Vietnamese rules, whatever
+     * language the message is in. Pinned so the trade is visible.
+     */
+    @Test
+    fun `a Vietnamese-worded OTP from another country's number no longer reaches the Vietnamese rules`() {
+        val result = categorizer.categorize("+6591234567", "Ma xac thuc cua ban la: 482913", emptyList(), bundledRules())
+        assertThat(result.matchedRuleId).isNull()
+        assertThat(result.extracted["otp_code"]).isNull()
+    }
 
     /** Pakistani and Vietnamese senders show no country, or their own, so their rules still run. */
     @Test

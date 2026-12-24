@@ -198,8 +198,9 @@ class BundledRuleLoader(
                     if (shadowed) Diag.w(TAG, "bundled rule skipped: a user rule owns that id", null, ruleId(rule.id))
                     !shadowed
                 }.map { rule ->
-                    val enabled = rule.id !in disabledBuiltins && !inheritsDisabled(rule.id)
-                    rule.toEntity(json, RuleSources.BUILTIN).copy(enabled = enabled)
+                    val inherited = inheritsDisabled(rule.id)
+                    if (inherited) Diag.i(TAG, "bundled rule seeded disabled: the rule it was split from is off", ruleId(rule.id))
+                    rule.toEntity(json, RuleSources.BUILTIN).copy(enabled = rule.id !in disabledBuiltins && !inherited)
                 }
         ruleDao.insertAll(rows)
         rulesRevision.bump()

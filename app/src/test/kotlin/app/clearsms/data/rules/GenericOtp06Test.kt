@@ -117,16 +117,20 @@ class GenericOtp06Test {
                 "OTP for your order 12345: 4821",
                 "Your OTP for login on 03-12-26 is: 4821",
                 "Your OTP for txn of Rs.618.00 at SHOPCO: 4821",
+                "Your OTP for txn of Rs. 618.00 at SHOPCO: 4821",
+                "OTP for a/c no. 1234: 4821",
+                "OTP for A/c No.XX1234: 4821",
                 "Dear customer, OTP for e-mandate registration: 482913",
                 "Your one-time OTP for net banking: 48291378. Do not share.",
                 "OTP: 4821",
                 "otp:4821",
-                "Ma OTP la: 482913",
-                "OTP cua quy khach la: 482913",
+                "Ma OTP la 482913",
+                "OTP cua quy khach la 482913",
             )
         val matched = bodies.filter { otp06.containsMatchIn(it) }
-        assertThat(matched).isNotEmpty()
-        for (body in matched) assertThat(vietnamese.containsMatchIn(body)).isTrue()
+        // Every body but the two Vietnamese wordings without a colon, so a pattern edit that drops one shows here.
+        assertThat(matched).containsExactlyElementsIn(bodies.dropLast(2))
+        for (body in bodies) assertThat(vietnamese.containsMatchIn(body)).isTrue()
     }
 
     /**
@@ -149,6 +153,28 @@ class GenericOtp06Test {
         val otp06 = listOf(rule("generic-otp-06"))
         for (body in bodies) {
             assertThat(RuleEngine().evaluate(otp06, "AX-UNKBNK-S", body)).isNull()
+        }
+    }
+
+    /** No sentence end between "OTP" and the colon: only the guard keeps this debit's balance from becoming a code. */
+    @Test
+    fun `the completed money movement guard alone stands it down`() {
+        val otp06 = rule("generic-otp-06")
+        val body = "A/c XX1234 Rs.500 debited on 03-12-26, never share OTP, Avl Bal: 12000"
+        assertThat(RuleEngine().evaluate(listOf(otp06), "AX-UNKBNK-S", body)).isNull()
+        val unguarded = otp06.copy(match = otp06.match.copy(guardsNone = emptyList()))
+        assertThat(RuleEngine().evaluate(listOf(unguarded), "AX-UNKBNK-S", body)?.extracted?.get("otp_code")).isEqualTo("12000")
+        val result = categorize("AX-UNKBNK-S", body)
+        assertThat(result.subCategory).isEqualTo(SubCategory.TRANSACTION)
+        assertThat(result.extracted["otp_code"]).isNull()
+    }
+
+    @Test
+    fun `an Indian OTP with an abbreviation before the colon keeps its code`() {
+        for (body in listOf("Your OTP for txn of Rs. 618.00 at SHOPCO: 4821", "OTP for a/c no. 1234: 4821")) {
+            val result = categorize("AX-UNKBNK-S", body)
+            assertThat(result.matchedRuleId).isEqualTo("generic-otp-06")
+            assertThat(result.extracted["otp_code"]).isEqualTo("4821")
         }
     }
 

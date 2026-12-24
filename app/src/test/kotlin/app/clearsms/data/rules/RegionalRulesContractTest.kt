@@ -158,7 +158,10 @@ class RegionalRulesContractTest {
                 contactLookup = ContactLookup { false },
             )
         for ((ruleId, bodies) in CROSS_REGION_EXEMPT) {
-            for (sample in CROSS_REGION_CORPUS.filter { it.body in bodies }) {
+            val samples = CROSS_REGION_CORPUS.filter { it.body in bodies }
+            // An exempted body edited out of the corpus would leave nothing to check.
+            assertThat(samples.map { it.body }).containsExactlyElementsIn(bodies)
+            for (sample in samples) {
                 val with = categorizer.categorize(sample.sender, sample.body, emptyList(), bundled)
                 val without = categorizer.categorize(sample.sender, sample.body, emptyList(), bundled.filter { it.id != ruleId })
                 assertThat(with.matchedRuleId).isEqualTo(ruleId)

@@ -205,6 +205,24 @@ class BundledRuleReseedTest {
             ).isTrue()
         }
 
+    /** A renamed rule would end the inheritance silently. */
+    @Test
+    fun `every split rule and the rule it came from ship in the bundled asset`() {
+        val asset =
+            listOf(java.io.File("src/main/assets/default_rules.json"), java.io.File("app/src/main/assets/default_rules.json"))
+                .first { it.exists() }
+        val ids =
+            json
+                .decodeFromString(RuleDocument.serializer(), asset.readText())
+                .rules
+                .map { it.id }
+                .toSet()
+        assertThat(BundledRuleLoader.INHERITS_DISABLED_FROM).isNotEmpty()
+        for ((child, parent) in BundledRuleLoader.INHERITS_DISABLED_FROM) {
+            assertThat(ids).containsAtLeast(child, parent)
+        }
+    }
+
     @Test
     fun `a split rule inherits a parent parked by a pre-0_21 version`() =
         runBlocking {
