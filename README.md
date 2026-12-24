@@ -128,7 +128,7 @@ Everything shipped, and what's on the roadmap:
 - [x] Automatic categorization: Important / Promotional / Personal / OTP / Unknown / Spam (466 community rules + 715k sender directory)
 - [x] Automatic full re-sort after an app update ships new rules, with a progress banner in the inbox
 - [x] A rule added from a message applies to that sender's existing messages at once (body-only rules point you at the full re-sort instead)
-- [x] One-step "Always sort as" rules from a message, no regex needed; the full editor explains any rejection
+- [x] One-step "Always sort as" rules from a message, no regex needed; the full editor explains any rejection. The rule picks the category only: a bank's transactions, bills and balance alerts are still read into Finance and Alerts, and a money message is never left in Promotional or Spam
 - [x] Category filter pills: choose which are visible and drag them into the order you want, on the Inbox, Finance and Alerts tabs (tags hidden under single-category filters)
 - [x] Tap the title bar to jump back to the top of a long list
 - [x] Hide whole sections you do not use (Inbox, Finance or Alerts) from Settings - the tab disappears and its notifications stop; at least one stays on

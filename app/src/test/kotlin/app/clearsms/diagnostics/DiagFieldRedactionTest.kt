@@ -34,6 +34,7 @@ class DiagFieldRedactionTest {
             "code",
             "label",
             "ruleId",
+            "detailRuleId",
             "sender",
             "mime",
             "packageName",
@@ -46,8 +47,8 @@ class DiagFieldRedactionTest {
             val params = factory.parameters.drop(1)
             val stringParams = params.filter { it.type.jvmErasure == String::class }
             when (factory.name) {
-                // The six validated string inputs take exactly one String: the value itself.
-                "sender", "ruleId", "mime", "packageName", "host", "urlMask" -> {
+                // The seven validated string inputs take exactly one String: the value itself.
+                "sender", "ruleId", "detailRuleId", "mime", "packageName", "host", "urlMask" -> {
                     assertThat(params).hasSize(1)
                 }
 
@@ -136,6 +137,8 @@ class DiagFieldRedactionTest {
         assertThat(render(DiagField.ruleId("987654"))).contains("rule=[dropped]")
         assertThat(render(DiagField.ruleId("has space"))).contains("rule=[dropped]")
         assertThat(render(DiagField.ruleId("x".repeat(80)))).contains("rule=[dropped]")
+        assertThat(render(DiagField.detailRuleId("bob-upi-debit-01"))).contains("detailRule=bob-upi-debit-01")
+        assertThat(render(DiagField.detailRuleId("987654"))).contains("detailRule=[dropped]")
     }
 
     @Test

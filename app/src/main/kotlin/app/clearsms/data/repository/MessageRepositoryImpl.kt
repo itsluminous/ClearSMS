@@ -601,6 +601,7 @@ class MessageRepositoryImpl(
             "classified",
             DiagField.sender(sender),
             DiagField.ruleId(enriched.result.matchedRuleId),
+            DiagField.detailRuleId(enriched.result.detailRuleId),
             DiagField.label("category", enriched.result.category),
             DiagField.label("sub", enriched.result.subCategory),
         )

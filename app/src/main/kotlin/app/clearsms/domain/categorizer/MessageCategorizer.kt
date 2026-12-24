@@ -1,5 +1,6 @@
 package app.clearsms.domain.categorizer
 
+import app.clearsms.data.repository.SenderNormalizer
 import app.clearsms.data.rules.RuleDefinition
 import app.clearsms.data.rules.RuleEngine
 import app.clearsms.domain.model.CategorizationResult
@@ -11,12 +12,14 @@ import app.clearsms.domain.parser.OtpParser
 import app.clearsms.domain.parser.ReminderParser
 import app.clearsms.domain.parser.ScamDetector
 import app.clearsms.domain.parser.TransactionParser
+import app.clearsms.domain.rules.SenderRule
 import java.time.LocalDate
 
 /**
  * Assigns a category to an incoming message using the priority chain:
  *
- * 1. user-defined rules,
+ * 1. user-defined rules (a sender-only user rule picks the category, and the
+ *    matching bundled rule can still supply its details, see [withContentDetails]),
  * 2. bundled (builtin) rules,
  * 3. sender ID directory,
  * 4. content-based regex fallback (OTP / transaction / reminder / scam),
@@ -74,7 +77,11 @@ class MessageCategorizer(
         builtinRules: List<RuleDefinition>,
         anchor: LocalDate,
     ): CategorizationResult {
-        ruleEngine.evaluate(userRules, sender, evalBody, anchor)?.let { return it }
+        ruleEngine.evaluate(userRules, sender, evalBody, anchor)?.let { userResult ->
+            val userRule = userRules.firstOrNull { it.id == userResult.matchedRuleId }
+            if (userRule == null || !isCategoryOnly(userRule)) return userResult
+            return withContentDetails(userResult, sender, evalBody, builtinRules, anchor)
+        }
         ruleEngine.evaluate(builtinRules, sender, evalBody, anchor)?.let { return it }
 
         senderIdLookup.lookup(sender)?.let { info ->
@@ -281,6 +288,70 @@ class MessageCategorizer(
         return null
     }
 
+    /**
+     * A user rule that only names a sender and a category - the shape
+     * "Always sort as..." creates - says WHERE the sender's messages go,
+     * not what they contain. It sets no sub-category and extracts nothing.
+     */
+    private fun isCategoryOnly(rule: RuleDefinition): Boolean =
+        SenderRule.isSenderOnly(rule) &&
+            rule.action.subCategory == null &&
+            rule.match.guardsNone.isEmpty() &&
+            rule.action.notification == null
+
+    /**
+     * The user's category with the message's own details. Without this,
+     * "Always sort as" on a bank sender switched off every bundled
+     * transaction rule for it, so its debits never reached Finance.
+     *
+     * The bundled rule consulted is the one that would win with no user
+     * rule. Its details are borrowed only when it files the message
+     * IMPORTANT with a borrowable sub-category, so a higher scam, offer or
+     * OTP winner means nothing is borrowed. Nothing is borrowed for a user
+     * category of OTP, and no TRANSACTION when the body carries an anchored
+     * OTP, so the category never turns into OTP. For a phone-number sender
+     * outside Promotional and Spam the winner must name a sender.
+     *
+     * Under PROMOTIONAL or SPAM only money details are borrowed, and they
+     * lift the message to IMPORTANT: a financial message never stays in a
+     * junk category.
+     */
+    private fun withContentDetails(
+        userResult: CategorizationResult,
+        sender: String,
+        evalBody: String,
+        builtinRules: List<RuleDefinition>,
+        anchor: LocalDate,
+    ): CategorizationResult {
+        if (userResult.category == Category.OTP) return userResult
+        // The whole bundled set decides, so priorities hold: a higher scam,
+        // offer or OTP verdict wins and vetoes the borrow.
+        val detail = ruleEngine.evaluate(builtinRules, sender, evalBody, anchor) ?: return userResult
+        val sub = detail.subCategory ?: return userResult
+        if (detail.category != Category.IMPORTANT || sub !in BORROWABLE_SUBCATEGORIES) return userResult
+        val junk = userResult.category == Category.PROMOTIONAL || userResult.category == Category.SPAM
+        // A person's number the user trusts: a generic rule that names no
+        // sender (a debit or recharge shape) must not act on what they text.
+        // A number filed as junk still gets the money lift below.
+        if (!junk && SenderNormalizer.isPhoneNumber(sender) && !winnerNamesSender(detail, builtinRules)) return userResult
+        // A borrowed TRANSACTION beside an anchored OTP would let the OTP
+        // invariant turn the user's category into OTP.
+        if (sub == SubCategory.TRANSACTION && otpParser.parseAnchored(evalBody) != null) return userResult
+        if (junk && sub !in MONEY_SUBCATEGORIES) return userResult
+        return userResult.copy(
+            category = if (junk) Category.IMPORTANT else userResult.category,
+            subCategory = sub,
+            extracted = detail.extracted,
+            typed = detail.typed,
+            detailRuleId = detail.matchedRuleId,
+        )
+    }
+
+    private fun winnerNamesSender(
+        detail: CategorizationResult,
+        builtinRules: List<RuleDefinition>,
+    ): Boolean = builtinRules.firstOrNull { it.id == detail.matchedRuleId }?.match?.senderPattern != null
+
     /** Sub-category refinement for directory-matched senders. */
     private fun contentSubCategory(
         sender: String,
@@ -304,6 +375,34 @@ class MessageCategorizer(
         }
 
     companion object {
+        /** Bundled details a sender-only user rule may borrow (see [withContentDetails]). */
+        private val BORROWABLE_SUBCATEGORIES =
+            setOf(
+                SubCategory.TRANSACTION,
+                SubCategory.BILL,
+                SubCategory.BANK_ALERT,
+                SubCategory.RECHARGE,
+                SubCategory.INVESTMENT,
+                SubCategory.MUTUAL_FUND,
+                SubCategory.FIXED_DEPOSIT,
+                SubCategory.DELIVERY,
+                SubCategory.TRAVEL,
+                SubCategory.APPOINTMENT,
+                SubCategory.GOVERNMENT,
+            )
+
+        /** Money details: the ones that lift a junk-category message to IMPORTANT. */
+        private val MONEY_SUBCATEGORIES =
+            setOf(
+                SubCategory.TRANSACTION,
+                SubCategory.BILL,
+                SubCategory.BANK_ALERT,
+                SubCategory.RECHARGE,
+                SubCategory.INVESTMENT,
+                SubCategory.MUTUAL_FUND,
+                SubCategory.FIXED_DEPOSIT,
+            )
+
         /** Key used for OTP codes in [CategorizationResult.extracted]. */
         const val EXTRACT_OTP_CODE = "otp_code"
 
