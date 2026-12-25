@@ -92,4 +92,22 @@ class IppbIngestionTest {
             assertThat(account.accountNumber).isEqualTo("1234")
             assertThat(account.lastKnownBalance).isEqualTo(1000.0)
         }
+
+    @Test
+    fun `another bank's debit that names IPPB as the payee stays on the sender's bank`() =
+        runBlocking {
+            // The bank is the payee here, not the account's own bank: the
+            // debit belongs to the ICICI account that sent the alert.
+            repository.insertIncoming(
+                "VM-ICICIB-S",
+                "Rs 500.00 debited from your account XX3333 and credited to India Post Payments Bank " +
+                    "A/c XX2222 on 05-12-26. Ref 512345678906",
+                1_000L,
+            )
+            val tx = db.transactionDao().getAll().single()
+            assertThat(tx.bankName).isEqualTo("ICICI Bank")
+            assertThat(tx.accountNumber).isEqualTo("3333")
+            val account = db.accountDao().getAll().single()
+            assertThat(account.bankName).isEqualTo("ICICI Bank")
+        }
 }

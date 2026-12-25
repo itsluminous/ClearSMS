@@ -271,9 +271,6 @@
         "IPBMSG",
         "MYIPPB"
       ],
-      "aliases": [
-        "INDIA POST PAYMENTS BANK"
-      ],
       "is_issuer": true
     },
     {
