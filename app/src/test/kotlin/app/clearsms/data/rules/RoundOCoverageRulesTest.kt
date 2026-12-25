@@ -101,14 +101,12 @@ class RoundOCoverageRulesTest {
     }
 
     @Test
-    fun `vi promo from a 6111xx shortcode is promotional`() {
-        val result =
-            evaluate(
-                "611121",
-                "Special offer! Get unlimited calls & data with Rs 349 pack. Recharge now & get 50GB extra.",
-            )
-        assertThat(result?.matchedRuleId).isEqualTo("vi-promo-01")
-        assertThat(result?.category).isEqualTo(Category.PROMOTIONAL)
+    fun `vi promo rule stays on vi's named headers and never fires for a 6111xx shortcode`() {
+        // The promo body fires on "unlimited calls" alone, which Vi's own
+        // confirmations quote, so the 6111xx short codes stay out of it.
+        val body = "Special offer! Get unlimited calls & data with Rs 349 pack. Recharge now & get 50GB extra."
+        assertThat(evaluate("611121", body)?.matchedRuleId).isNotEqualTo("vi-promo-01")
+        assertThat(evaluate("VM-VICARE-S", body)?.matchedRuleId).isEqualTo("vi-promo-01")
     }
 
     @Test

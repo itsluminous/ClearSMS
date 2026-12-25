@@ -66,7 +66,7 @@
       "name": "Vi Promotional Offer",
       "priority": 150,
       "match": {
-        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
+        "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR)",
         "body_pattern": "(?i)(?:special\\s+offer|exciting\\s+offer|best\\s+plans?|unlimited\\s+(?:calls|data)|limited\\s+period|cashback\\s+offer|dhamaka|recharge\\s+now\\s+(?:&|and)\\s+get)"
       },
       "action": {
