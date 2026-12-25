@@ -5,12 +5,14 @@ import app.clearsms.data.db.ReminderEntity
 import app.clearsms.data.db.TransactionEntity
 import app.clearsms.data.repository.FinanceRepository
 import app.clearsms.domain.model.FinanceTab
+import app.clearsms.testing.EmptyCashRepository
 import app.clearsms.testing.FakeSettingsRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -45,6 +47,8 @@ class FinancePillVisibilityTest {
     private fun viewModel() =
         FinanceViewModel(
             financeRepository = NoPillsFinanceRepository(),
+            cashRepository = EmptyCashRepository(),
+            homeCurrency = { flowOf("INR") },
             settingsRepository = settings,
             messageLookup = { null },
             balanceVisibility = BalanceVisibility(),

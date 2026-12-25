@@ -816,4 +816,6 @@
     <string name="extract_key_tracking_id">ID przesyłki</string>
     <string name="transaction_type_debit">Obciążenie</string>
     <string name="transaction_type_credit">Uznanie</string>
+    <string name="cash_day_total">Suma dnia</string>
+    <string name="cash_count_note">Liczenie gotówki</string>
 </resources>

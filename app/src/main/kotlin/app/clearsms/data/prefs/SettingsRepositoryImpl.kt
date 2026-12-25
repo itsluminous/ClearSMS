@@ -275,6 +275,13 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_CONVERSATION_SHORTCUTS] = value }
     }
 
+    override val trackCash: Flow<Boolean> =
+        dataStore.data.map { it[KEY_TRACK_CASH] ?: false }
+
+    override suspend fun setTrackCash(value: Boolean) {
+        dataStore.edit { it[KEY_TRACK_CASH] = value }
+    }
+
     override val directCall: Flow<Boolean> =
         dataStore.data.map { it[KEY_DIRECT_CALL] ?: false }
 
@@ -492,6 +499,7 @@ class SettingsRepositoryImpl(
         const val AUTO_CURRENCY = "AUTO"
         val KEY_TRANSACTION_NOTIFICATIONS = booleanPreferencesKey("transaction_notifications")
         val KEY_CONVERSATION_SHORTCUTS = booleanPreferencesKey("conversation_shortcuts")
+        val KEY_TRACK_CASH = booleanPreferencesKey("track_cash")
         val KEY_DIRECT_CALL = booleanPreferencesKey("direct_call")
         val KEY_APP_LOCK = booleanPreferencesKey("app_lock")
         val KEY_APP_RELOCK_DELAY = stringPreferencesKey("app_relock_delay")

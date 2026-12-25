@@ -99,6 +99,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun FinanceScreen(
     onOpenAccount: (accountNumber: String, bank: String) -> Unit,
+    onOpenCash: () -> Unit,
     onOpenMessage: (threadId: Long, messageId: Long) -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
@@ -175,7 +176,9 @@ fun FinanceScreen(
                 state.staleBankAccounts.isNotEmpty() ||
                 state.creditCards.isNotEmpty() ||
                 state.staleCreditCards.isNotEmpty()
-        if (state.loaded && state.latestTransactions.isEmpty() && !hasAccounts) {
+        // With Track cash on, the cash row is an account of its own: a user
+        // with no bank SMS yet still reaches it instead of the empty state.
+        if (state.loaded && state.latestTransactions.isEmpty() && !hasAccounts && !state.trackCash) {
             EmptyState(
                 icon = Icons.Outlined.Wallet,
                 title = stringResource(R.string.finance_empty_title),
@@ -235,6 +238,7 @@ fun FinanceScreen(
                         onToggleCollapsed = { accountsCollapsed = !accountsCollapsed },
                         onOpenAccount = onOpenAccount,
                         onOpenSource = openAccountSource,
+                        onOpenCash = onOpenCash,
                     )
                 }
 
@@ -315,8 +319,9 @@ private fun LazyListScope.accountsSection(
     onToggleCollapsed: () -> Unit,
     onOpenAccount: (accountNumber: String, bank: String) -> Unit,
     onOpenSource: (AccountEntity) -> Unit,
+    onOpenCash: () -> Unit,
 ) {
-    if (state.bankAccounts.isEmpty() && state.staleBankAccounts.isEmpty()) {
+    if (state.bankAccounts.isEmpty() && state.staleBankAccounts.isEmpty() && !state.trackCash) {
         emptySectionItem()
         return
     }
@@ -337,6 +342,19 @@ private fun LazyListScope.accountsSection(
                 onOpen = { onOpenAccount(account.accountNumber, account.bankName) },
                 onOpenSource = { onOpenSource(account) },
             )
+        }
+        // Settings > Finance > Track cash: the hand-entered wallet sits last
+        // among the live accounts, above the stale ones, and only when on.
+        if (state.trackCash) {
+            item(key = "acc_cash") {
+                CashAccountCard(
+                    summary = state.cashSummary,
+                    currency = state.cashCurrency,
+                    gated = state.balanceGated,
+                    revealed = state.balancesRevealed,
+                    onOpen = onOpenCash,
+                )
+            }
         }
         if (state.staleBankAccounts.isNotEmpty()) {
             item(key = "accounts_show_older") {

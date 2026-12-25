@@ -1,12 +1,15 @@
 package app.clearsms.data.backup
 
 import app.clearsms.data.db.AccountEntity
+import app.clearsms.data.db.CashEntryEntity
+import app.clearsms.data.db.CashEntryKind
 import app.clearsms.data.db.MessageEntity
 import app.clearsms.data.db.ReminderEntity
 import app.clearsms.data.db.RuleEntity
 import app.clearsms.data.db.ThreadPinEntity
 import app.clearsms.data.db.TransactionEntity
 import app.clearsms.data.rules.RuleSources
+import app.clearsms.domain.cash.CashAmountInput
 import app.clearsms.domain.model.AccountType
 import app.clearsms.domain.model.Category
 import app.clearsms.domain.model.CurrencyCatalog
@@ -32,6 +35,8 @@ data class BackupDocument(
      * written before pins existed restore cleanly with none.
      */
     val pins: List<PinBackup> = emptyList(),
+    /** Optional so format-1 backups made before cash tracking still import. */
+    val cashEntries: CashBackup? = null,
 ) {
     companion object {
         /**
@@ -124,6 +129,23 @@ data class ReminderBackup(
 data class PinBackup(
     val normalizedSender: String,
     val pinnedAt: Long,
+)
+
+@Serializable
+data class CashBackup(
+    val entries: List<CashEntryBackup> = emptyList(),
+)
+
+@Serializable
+data class CashEntryBackup(
+    val id: Long,
+    val amount: Double,
+    val kind: String,
+    val currency: String,
+    val category: String,
+    val note: String? = null,
+    val timestamp: Long,
+    val createdAt: Long,
 )
 
 /**
@@ -282,6 +304,36 @@ internal fun ReminderEntity.toBackup() =
 internal fun ThreadPinEntity.toBackup() = PinBackup(normalizedSender, pinnedAt)
 
 internal fun PinBackup.toEntity() = ThreadPinEntity(normalizedSender = normalizedSender, pinnedAt = pinnedAt)
+
+internal fun CashEntryEntity.toBackup() = CashEntryBackup(id, amount, kind.name, currency, category.name, note, timestamp, createdAt)
+
+/** Largest cash amount a restore accepts: the same limit as typing; a figure past it is dropped, never summed to Infinity. */
+private const val MAX_CASH_AMOUNT = CashAmountInput.MAX_AMOUNT
+
+private val CURRENCY_CODE = Regex("[A-Z]{3}")
+
+internal fun CashEntryBackup.toEntityOrNull(issues: RestoreIssues): CashEntryEntity? {
+    val code = currency.trim().uppercase()
+    if (!amount.isFinite() || amount <= 0.0 || amount > MAX_CASH_AMOUNT || !CURRENCY_CODE.matches(code) || timestamp <= 0L) {
+        issues.skippedRows++
+        return null
+    }
+    val resolvedKind =
+        CashEntryKind.entries.firstOrNull { it.name == kind } ?: run {
+            issues.skippedRows++
+            return null
+        }
+    return CashEntryEntity(
+        id = id,
+        amount = amount,
+        kind = resolvedKind,
+        currency = code,
+        category = issues.enumOrDefault(category, MerchantCategory.OTHER),
+        note = note,
+        timestamp = timestamp,
+        createdAt = createdAt,
+    )
+}
 
 internal fun ReminderBackup.toEntity(issues: RestoreIssues) =
     ReminderEntity(

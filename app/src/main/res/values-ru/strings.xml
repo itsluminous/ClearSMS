@@ -816,4 +816,6 @@
     <string name="extract_key_tracking_id">Трек-номер</string>
     <string name="transaction_type_debit">Списание</string>
     <string name="transaction_type_credit">Зачисление</string>
+    <string name="cash_day_total">Итого за день</string>
+    <string name="cash_count_note">Подсчёт наличных</string>
 </resources>

@@ -25,6 +25,7 @@ import app.clearsms.domain.model.SwipeDeadZone
 import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.domain.model.TransactionType
+import app.clearsms.testing.EmptyCashRepository
 import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
 import com.google.common.truth.Truth.assertThat
@@ -32,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -68,6 +70,8 @@ class FinanceSummaryBannerTest {
     private fun viewModel() =
         FinanceViewModel(
             financeRepository = finance,
+            cashRepository = EmptyCashRepository(),
+            homeCurrency = { flowOf("INR") },
             settingsRepository = settings,
             messageLookup = { null },
             balanceVisibility = BalanceVisibility(),
@@ -367,6 +371,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override val transactionNotifications = MutableStateFlow(true)
 
     override suspend fun setTransactionNotifications(value: Boolean) = Unit
+
+    override val trackCash = MutableStateFlow(false)
+
+    override suspend fun setTrackCash(value: Boolean) = Unit
 
     override val conversationShortcuts = MutableStateFlow(true)
 

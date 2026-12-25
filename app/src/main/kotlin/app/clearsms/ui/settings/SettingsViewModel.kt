@@ -109,6 +109,8 @@ data class SettingsUiState(
     val defaultFinanceFilter: FinanceTab = FinanceTab.ACCOUNTS,
     /** Forced parsing currency (ISO code), or null for automatic detection. */
     val financeCurrency: String? = null,
+    /** Track cash on hand (PR #191); off by default. */
+    val trackCash: Boolean = false,
     val otpAutoCopy: Boolean = true,
     val otpAutoDeletePolicy: OtpAutoDeletePolicy = OtpAutoDeletePolicy.NEVER,
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
@@ -376,6 +378,7 @@ class SettingsViewModel
             val sections: EnabledSections = EnabledSections(),
             /** Filled by the fourth combine stage. */
             val financeCurrency: String? = null,
+            val trackCash: Boolean = false,
         )
 
         private val appearance =
@@ -432,6 +435,8 @@ class SettingsViewModel
                 gestures.copy(sections = sections)
             }.combine(settings.financeCurrency) { gestures, currency ->
                 gestures.copy(financeCurrency = currency)
+            }.combine(settings.trackCash) { gestures, trackCash ->
+                gestures.copy(trackCash = trackCash)
             }
         private val otp =
             combine(settings.otpAutoCopy, settings.otpAutoDeletePolicy, settings.otpDisplaySize, ::Triple)
@@ -504,6 +509,7 @@ class SettingsViewModel
                     defaultInboxFilter = gestures.inboxFilter,
                     defaultFinanceFilter = gestures.financeFilter,
                     financeCurrency = gestures.financeCurrency,
+                    trackCash = gestures.trackCash,
                     otpAutoCopy = autoCopy,
                     otpAutoDeletePolicy = autoDelete,
                     otpDisplaySize = size,
@@ -564,6 +570,8 @@ class SettingsViewModel
         fun setTransactionNotifications(value: Boolean) = launchIo { settings.setTransactionNotifications(value) }
 
         fun setConversationShortcuts(value: Boolean) = launchIo { settings.setConversationShortcuts(value) }
+
+        fun setTrackCash(value: Boolean) = launchIo { settings.setTrackCash(value) }
 
         /**
          * Direct call may only ever be stored ON while CALL_PHONE is granted.

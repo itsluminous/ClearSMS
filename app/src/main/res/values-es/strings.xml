@@ -806,4 +806,6 @@
     <string name="extract_key_tracking_id">ID de seguimiento</string>
     <string name="transaction_type_debit">Débito</string>
     <string name="transaction_type_credit">Crédito</string>
+    <string name="cash_day_total">Total del día</string>
+    <string name="cash_count_note">Recuento de efectivo</string>
 </resources>

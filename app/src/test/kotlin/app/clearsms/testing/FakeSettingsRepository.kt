@@ -162,6 +162,12 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setTransactionNotifications(value: Boolean) = Unit
 
+    override val trackCash = MutableStateFlow(false)
+
+    override suspend fun setTrackCash(value: Boolean) {
+        trackCash.value = value
+    }
+
     override val conversationShortcuts = MutableStateFlow(true)
 
     override suspend fun setConversationShortcuts(value: Boolean) {

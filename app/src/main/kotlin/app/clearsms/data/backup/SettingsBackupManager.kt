@@ -136,6 +136,9 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.StringEntry("default_inbox_filter"),
             SettingsBackupEntry.StringEntry("default_finance_filter"),
             SettingsBackupEntry.StringEntry("finance_currency"),
+            // Track cash (PR #191): a plain display choice; the cash entries
+            // themselves travel in the message backup.
+            SettingsBackupEntry.BooleanEntry("track_cash"),
             SettingsBackupEntry.BooleanEntry("transaction_notifications"),
             // Launcher shortcuts (issue #81): an ordinary preference. A
             // restored OFF keeps the user's privacy choice; a restored ON is

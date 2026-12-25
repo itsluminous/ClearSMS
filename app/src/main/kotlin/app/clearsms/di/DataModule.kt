@@ -13,6 +13,7 @@ import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.db.AccountDao
 import app.clearsms.data.db.AttachmentDao
 import app.clearsms.data.db.BackfillMessageDirections
+import app.clearsms.data.db.CashEntryDao
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.MessageDao
 import app.clearsms.data.db.RekeyThreads
@@ -20,8 +21,11 @@ import app.clearsms.data.db.ReminderDao
 import app.clearsms.data.db.RuleDao
 import app.clearsms.data.db.TransactionDao
 import app.clearsms.data.prefs.DeviceCurrency
+import app.clearsms.data.prefs.HomeCurrency
 import app.clearsms.data.prefs.SettingsRepository
 import app.clearsms.data.prefs.SettingsRepositoryImpl
+import app.clearsms.data.repository.CashRepository
+import app.clearsms.data.repository.CashRepositoryImpl
 import app.clearsms.data.repository.FinanceRepository
 import app.clearsms.data.repository.FinanceRepositoryImpl
 import app.clearsms.data.repository.MessageRepository
@@ -183,6 +187,9 @@ object DataModule {
     fun provideAttachmentDao(db: ClearSmsDatabase): AttachmentDao = db.attachmentDao()
 
     @Provides
+    fun provideCashEntryDao(db: ClearSmsDatabase): CashEntryDao = db.cashEntryDao()
+
+    @Provides
     @Singleton
     fun provideSettingsDataStore(
         @ApplicationContext context: Context,
@@ -230,6 +237,14 @@ object DataModule {
         val override = settingsRepository.financeCurrency.stateIn(appScope, SharingStarted.Eagerly, null)
         return TransactionParser { CurrencyContext(deviceCurrency = deviceCurrency, override = override.value) }
     }
+
+    /** The Finance home currency (override, else SIM / locale): cash uses it like the parser. */
+    @Provides
+    @Singleton
+    fun provideHomeCurrency(
+        @ApplicationContext context: Context,
+        settingsRepository: SettingsRepository,
+    ): HomeCurrency = HomeCurrency.of(settingsRepository, DeviceCurrency.detect(context))
 
     @Provides
     @Singleton
@@ -336,6 +351,10 @@ object DataModule {
         accountDao: AccountDao,
         reminderDao: ReminderDao,
     ): FinanceRepository = FinanceRepositoryImpl(transactionDao, accountDao, reminderDao)
+
+    @Provides
+    @Singleton
+    fun provideCashRepository(dao: CashEntryDao): CashRepository = CashRepositoryImpl(dao)
 
     @Provides
     @Singleton

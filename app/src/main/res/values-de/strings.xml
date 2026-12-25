@@ -796,4 +796,6 @@
     <string name="extract_key_tracking_id">Sendungsnummer</string>
     <string name="transaction_type_debit">Abbuchung</string>
     <string name="transaction_type_credit">Gutschrift</string>
+    <string name="cash_day_total">Tagessumme</string>
+    <string name="cash_count_note">Bargeldzählung</string>
 </resources>
