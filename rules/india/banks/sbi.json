@@ -170,7 +170,7 @@
       "priority": 316,
       "match": {
         "sender_pattern": "(?i)SBI",
-        "body_pattern": "(?i)has\\s+a\\s+debit\\s+by\\s+(?:transfer|NACH)\\s+of\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)[\\s\\S]{0,30}?Avl\\s+Bal\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "body_pattern": "(?i)(?:(?:A/C|\\bAC|\\baccount)\\s*(?:no\\.?\\s*)?[Xx*\\d]{0,16}?(\\d{3,4})\\b\\s+)?has\\s+a\\s+debit\\s+by\\s+(?:transfer|NACH)\\s+of\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)[\\s\\S]{0,30}?Avl\\s+Bal\\s+(?:INR|Rs\\.?|\\u20b9)\\s*([\\d,]+(?:\\.\\d{1,2})?)",
         "guards_none": [
           "otp_mention"
         ]
@@ -179,8 +179,9 @@
         "category": "important",
         "sub_category": "transaction",
         "extract": {
-          "amount": "$1",
-          "balance": "$2",
+          "account_last4": "$1",
+          "amount": "$2",
+          "balance": "$3",
           "type": "debit",
           "bank": "SBI"
         }

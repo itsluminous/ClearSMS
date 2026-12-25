@@ -476,6 +476,7 @@ class DeviceTwoCoverageRulesTest {
         assertThat(result?.extracted?.get("amount")).isEqualTo("1,500.00")
         assertThat(result?.extracted?.get("balance")).isEqualTo("12,345.67")
         assertThat(result?.extracted?.get("type")).isEqualTo("debit")
+        assertThat(result?.extracted?.get("account_last4")).isEqualTo("3456")
     }
 
     @Test
@@ -488,6 +489,7 @@ class DeviceTwoCoverageRulesTest {
             )
         assertThat(result?.matchedRuleId).isEqualTo("sbi-debit-transfer-02")
         assertThat(result?.extracted?.get("amount")).isEqualTo("250.00")
+        assertThat(result?.extracted?.get("account_last4")).isEqualTo("3456")
     }
 
     @Test
