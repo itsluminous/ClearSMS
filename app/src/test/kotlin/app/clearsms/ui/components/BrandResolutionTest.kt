@@ -89,6 +89,13 @@ class BrandResolutionTest {
     }
 
     @Test
+    fun `ippb resolves by its senders and its display name, apart from India Post`() {
+        assertThat(index.resolve("VM-IPBMSG-S")?.key).isEqualTo("ippb")
+        assertThat(index.resolve("India Post Payments Bank")?.key).isEqualTo("ippb")
+        assertThat(index.resolve("India Post")?.key).isEqualTo("indiapost")
+    }
+
+    @Test
     fun `community master copy and bundled asset are identical`() {
         val master = repoFile("rules/brands/brands.json")
         val asset = repoFile("app/src/main/assets/brands.json")

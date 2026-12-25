@@ -10,6 +10,16 @@
       ]
     },
     {
+      "id": "otp_code_present",
+      "description": "An actual one-time code in the body, not just the word: the three anchored shapes OtpParser.parseAnchored reads ('OTP is 482913', 'code: 4821', '482913 is your Vi OTP', '4821 is your one-time password', 'use 482913 to login'), plus 'OTP' followed within one sentence by 'is' or ':' and the code ('OTP for Vi App login is 482913', 'Your OTP for Vi login: 482913'). An advisory that only names OTPs ('never share your OTP', 'OTP valid for 10 mins') does not match. Referenced by rules that must stand down when a code is present but should keep matching their own notices that carry an OTP warning, such as Vi plan-expiry and data-balance alerts.",
+      "patterns": [
+        "(?i)(?:otp|verification\\s+code|security\\s+code|authori[sz]ation\\s+code|code|password|pin)\\s*(?:is\\s*:?|:)?\\s*\\d{4,8}(?!\\d)",
+        "(?i)(?<!\\d)\\d{4,8}\\s+is\\s+(?:(?:your|the)\\s+)?(?:\\w+[ .-]){0,3}?(?:otp|one[\\s-]?time|verification|code|password|pin)\\b",
+        "(?i)(?:use|enter)\\s+(?:otp\\s+)?\\d{4,8}\\s+(?:to|for|as)\\b",
+        "(?i)\\botp\\b[^\\n.]{0,30}?(?:\\bis|:)\\s*\\d{4,8}(?!\\d)"
+      ]
+    },
+    {
       "id": "completed_money_movement",
       "description": "Money that has ALREADY moved, read POSITIVELY: a debit/credit/refund verb after a completed auxiliary ('is credited', 'was debited', 'has been refunded', 'successfully credited', one adverb allowed between), or directly after an amount ('Rs.500 debited'), plus 'was spent', 'spent from' and 'has been paid'. Future or authorisation wording ('to be debited', 'will get debited', 'will be auto-debited') never matches, because no completed auxiliary precedes the verb. Referenced by OTP rules that must stand down on a completed transaction which merely quotes a code or warns about OTPs: the sender-scoped pluxee-otp-01 and the body-only generic-otp-06.",
       "patterns": [
