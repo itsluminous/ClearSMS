@@ -108,29 +108,16 @@ class MessageCategorizerTest {
     }
 
     @Test
-    fun `promotional transaction rule is not lifted without completion evidence`() {
+    fun `promotional offer from a promotional sender stays promotional`() {
+        val senderId = SenderIdLookup { SenderInfo("Example Pay", Category.PROMOTIONAL, null) }
         val result =
-            categorizer().categorize(
+            categorizer(senderIdLookup = senderId).categorize(
                 sender = "EXAMPLE",
-                body = "Get 10% cashback on a bill paid over Rs.500. Offer valid today.",
-                userRules =
-                    listOf(
-                        RuleDefinition(
-                            id = "promo-txn",
-                            priority = 900,
-                            match = RuleMatch(bodyPattern = "(?i)Rs\\.?(500)"),
-                            action =
-                                RuleAction(
-                                    category = "promotional",
-                                    subCategory = "transaction",
-                                    extract = mapOf("amount" to "$1", "type" to "debit"),
-                                ),
-                        ),
-                    ),
+                body = "Get a 10% Cashback on your 2nd utility bill paid over Rs 500/- today. StopAd? SMS NO EXAMPLE",
+                userRules = emptyList(),
                 builtinRules = emptyList(),
             )
         assertThat(result.category).isEqualTo(Category.PROMOTIONAL)
-        assertThat(result.subCategory).isEqualTo(SubCategory.TRANSACTION)
     }
 
     @Test

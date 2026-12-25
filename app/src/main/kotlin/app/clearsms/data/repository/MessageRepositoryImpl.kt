@@ -1483,11 +1483,10 @@ class MessageRepositoryImpl(
                     null
                 }
 
-                // A junk-category rule may carry amount/type extracts from
-                // offer copy. It can derive a transaction only when the body
-                // independently proves that money moved.
-                (result.category == Category.PROMOTIONAL || result.category == Category.SPAM) &&
-                    !transactionParser.hasCompletedTransactionEvidence(evalBody) -> {
+                // Prepaid airtime advances lend airtime against the next
+                // top-up: never a transaction, from the parser (already null
+                // there) or from rule extracts.
+                transactionParser.isCreditAdvance(evalBody) -> {
                     null
                 }
 
@@ -1621,6 +1620,13 @@ class MessageRepositoryImpl(
             transactionParser.requestedAmount(evalBody)?.let {
                 merged["requested_amount"] = it.toString()
             }
+        }
+        // A prepaid airtime advance moved no money either: a rule's raw
+        // "amount"/"type" extracts must not render as a credit the Finance
+        // tab never recorded.
+        if (transactionParser.isCreditAdvance(evalBody)) {
+            merged.remove("amount")
+            merged.remove("type")
         }
 
         return Enriched(

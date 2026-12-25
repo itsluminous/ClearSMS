@@ -349,9 +349,138 @@ class TransactionParserTest {
     }
 
     @Test
-    fun `ussd code is not masked account evidence`() {
-        assertThat(parser.hasCompletedTransactionEvidence("Card #1234")).isTrue()
-        assertThat(parser.hasCompletedTransactionEvidence("Dial #1234# for the offer")).isFalse()
+    fun `offer amounts are scrubbed so promotions do not parse`() {
+        val messages =
+            listOf(
+                "Get 5% cashback on purchase above Rs.5,000 with your Example Bank Credit Card XX1234. Offer valid till 31-Oct.",
+                "Talktime loan of Rs.10 credited to your account. Rs.12 will be deducted on next recharge.",
+                "You have received Rs.100 bonus on your reload!",
+            )
+        messages.forEach { body ->
+            assertWithMessage(body.take(60)).that(parser.parse("EXAMPLE", body)).isNull()
+        }
+    }
+
+    @Test
+    fun `real movements with marketing words keep their amount and direction`() {
+        val cases =
+            listOf(
+                "Rs.2,499.00 spent on your Example Credit Card ending with 1234 at EXAMPLE STORE on 12/12/26. " +
+                    "You are eligible to convert this to EMI." to (2499.0 to TransactionType.DEBIT),
+                "You have paid Rs.299.00 for recharge of 98XXXXXX01. Plan valid till 10-Jan-27." to
+                    (299.0 to TransactionType.DEBIT),
+                "Congratulations! You have received a loan of Rs.10,000 in your bank account." to
+                    (10_000.0 to TransactionType.CREDIT),
+                "Rs.2,000 withdrawn from your Example Bank account ending in 4321 at an ATM on 12-08-26. " +
+                    "Not you? Call toll-free 1800000000." to (2000.0 to TransactionType.DEBIT),
+                "Cashback of Rs.50 received in your Example Wallet. Wallet balance: Rs.250." to
+                    (50.0 to TransactionType.CREDIT),
+                "Auto Loan EMI of Rs.15,230.00 paid for loan no 12345678 on 05-08-26 via NACH." to
+                    (15_230.0 to TransactionType.DEBIT),
+                "You have received Rs.500 from EXAMPLE via UPI. UPI Ref 000000000001. Pay with the app and get a scratch card." to
+                    (500.0 to TransactionType.CREDIT),
+                "Paid Rs.849 for your order 4021 at Example Shop. Enjoy FREE delivery on your next order." to
+                    (849.0 to TransactionType.DEBIT),
+                "Spent Rs.1,200 On Example Bank Card 1234 At EXAMPLE On 2026-12-12. Get Rs.50 OFF on your next order." to
+                    (1200.0 to TransactionType.DEBIT),
+                "Received Rs.200 from Example Friend. Pay bills today and win up to Rs.100!" to
+                    (200.0 to TransactionType.CREDIT),
+                // A merchant name ending in "Shop" or "Only" is not an offer lead.
+                "Purchase at COFFEE SHOP for Rs.1,250.00 on 12/08/2026 has been authorised." to
+                    (1250.0 to TransactionType.DEBIT),
+                "Purchase at GIFT SHOP for Rs.1,250.00 authorised. Total outstanding Rs.9,000.00." to
+                    (1250.0 to TransactionType.DEBIT),
+                "Your a/c XX1234 debited for POS txn at BOOK SHOP Rs 1250.00 on 12-12-26." to
+                    (1250.0 to TransactionType.DEBIT),
+                "We have received only Rs.500 against your bill of Rs.1,200. Please pay the balance." to
+                    (500.0 to TransactionType.CREDIT),
+                "You have received Rs.5,000 bonus from EXAMPLE PVT LTD. UPI Ref 000000000001." to
+                    (5000.0 to TransactionType.CREDIT),
+                // Loans that are not airtime advances.
+                "Your Auto Loan of Rs.6,50,000 has been credited to A/c XX4321 on 12-08-26. " +
+                    "Top-up loan offers available after 9 EMIs." to (650_000.0 to TransactionType.CREDIT),
+                "Payment of Rs.25.00 for Emergency Data Loan is successful. Txn ID 1234567." to
+                    (25.0 to TransactionType.DEBIT),
+                "Rs.2,50,000 credited to your A/c XX4321 under Emergency Credit Line Guarantee Scheme loan." to
+                    (250_000.0 to TransactionType.CREDIT),
+                // Round-3 review shapes: connectors before a lead word, receipts,
+                // multi-line bodies and recovery notices.
+                "Purchase at STOP & SHOP for Rs.1,250.00 on 12/08/2026 has been authorised." to
+                    (1250.0 to TransactionType.DEBIT),
+                "Your a/c XX1234 debited for POS txn at S.K. SHOP Rs 1250.00 on 12-12-26." to
+                    (1250.0 to TransactionType.DEBIT),
+                "You have purchased Example Premium for just Rs.99. Paid via UPI. Ref 123456789012" to
+                    (99.0 to TransactionType.DEBIT),
+                "You have received Rs.5,000 bonus.\nUPI Ref 000000000001" to (5000.0 to TransactionType.CREDIT),
+                "A/c XX1234: received Rs.25,000 bonus. Avl Bal Rs.1,02,000.00" to (25_000.0 to TransactionType.CREDIT),
+                "Recharge of Rs 299 is successful for 9812345678. Rs 12 deducted towards Talktime loan of Rs 10 " +
+                    "received on 10-Aug." to (299.0 to TransactionType.DEBIT),
+                "Rs.25 paid towards Emergency Data loan. Payment received. Txn ID 1234567." to
+                    (25.0 to TransactionType.DEBIT),
+                // Round-4 review shapes: real alerts with a promotional footer, and
+                // bonus credits whose account words differ.
+                "Purchase at STOP & SHOP for Rs.1,250.00 on 12/08/2026 has been authorised. T&C apply." to
+                    (1250.0 to TransactionType.DEBIT),
+                "You have purchased Example Premium for just Rs.99. Paid via UPI. Ref 123456789012. T&C apply." to
+                    (99.0 to TransactionType.DEBIT),
+                "Thank you for your purchase of Example Pack for only Rs.49. To opt out SMS STOP to 1909" to
+                    (49.0 to TransactionType.DEBIT),
+                "You have received Rs.5,000 bonus. Reference No 000000000001." to (5000.0 to TransactionType.CREDIT),
+                "You have received Rs.5,000 bonus. Credited to SB XX1234 on 12-08-26. UTR AXIS1234567890" to
+                    (5000.0 to TransactionType.CREDIT),
+                "Rs.500 credited to your wallet XX1234. Processing fee will not be charged on your next recharge." to
+                    (500.0 to TransactionType.CREDIT),
+                // Round-5 review shapes.
+                "You have purchased 2 tickets for Rs 400 which must be collected at the counter. Booking ID 12345678." to
+                    (400.0 to TransactionType.DEBIT),
+                "Your FASTag purchased for Rs 500 must be affixed on the windshield of vehicle MH12AB1234." to
+                    (500.0 to TransactionType.DEBIT),
+                "SGB units purchased by you should be credited to your demat a/c in 15 days. Amount paid Rs.6,263." to
+                    (6263.0 to TransactionType.DEBIT),
+                "You have received Rs.25,000 bonus. Amount deposited via NACH on 30-12-26" to
+                    (25_000.0 to TransactionType.CREDIT),
+                "Rs.500 credited to your Example wallet. Processing fee will not be charged on your next recharge." to
+                    (500.0 to TransactionType.CREDIT),
+            )
+        cases.forEach { (body, expected) ->
+            val parsed = parser.parse("EXAMPLE", body)
+            assertWithMessage(body.take(60)).that(parsed?.amount).isEqualTo(expected.first)
+            assertWithMessage(body.take(60)).that(parsed?.type).isEqualTo(expected.second)
+        }
+    }
+
+    @Test
+    fun `a merchant whose name carries an offer word keeps its amount`() {
+        val merchants =
+            listOf(
+                "COFFEE SHOP",
+                "STOP & SHOP",
+                "PICK AND SHOP",
+                "S.K. SHOP",
+                "WWW.EXAMPLE.SHOP",
+                "PLAY & WIN",
+                "GRAB",
+                "ONLY",
+                "SPEND SMART",
+                "EARN MORE",
+                "GET GO",
+            )
+        val shapes =
+            listOf(
+                { m: String -> "Purchase at $m for Rs.1,250.00 on 12/08/2026 has been authorised." },
+                { m: String -> "Your a/c XX1234 debited for POS txn at $m Rs 1250.00 on 12-12-26." },
+                { m: String -> "Rs.1,250.00 spent at $m\non your card XX1234." },
+                { m: String -> "Paid Rs.1,250.00 to $m via UPI. T&C apply." },
+                { m: String -> "Purchase at $m for Rs.1,250.00 on 12/08/2026 has been authorised. T&C apply." },
+                { m: String -> "Your a/c XX1234 debited for POS txn at $m Rs 1250.00. Offer valid on your next visit." },
+                { m: String -> "Txn at $m Rs.1,250.00 debited. To opt out SMS STOP to 1909" },
+            )
+        for (merchant in merchants) {
+            for (shape in shapes) {
+                val body = shape(merchant)
+                assertWithMessage(body).that(parser.parse("EXAMPLE", body)?.amount).isEqualTo(1250.0)
+            }
+        }
     }
 
     @Test

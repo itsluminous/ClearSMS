@@ -12,8 +12,8 @@ import app.clearsms.domain.model.TransactionType
  *
  * A message is treated as a transaction only when it contains BOTH a currency
  * amount (₹ / Rs / INR, an ISO code, or a currency symbol) and a debit or
- * credit keyword. Promotional language additionally requires completed-
- * transaction evidence so offer amounts cannot masquerade as money moved.
+ * credit keyword; this keeps OTPs and promotional messages ("50% off up to
+ * Rs.100") from producing transactions.
  *
  * Amounts are read in the CURRENCY the message is denominated in (see
  * [CurrencyDetector] and [AmountParser]), never under a fixed "`,` groups,
@@ -34,11 +34,12 @@ class TransactionParser(
         // up front - no transaction row, ever. Refund credits arrive as
         // their own later message and parse on their own.
         if (isFailedPayment(body)) return null
-        // Offers, credit advances and bonus notices quote money beside words
-        // such as "purchase", "paid" or "received" without reporting a
-        // completed movement. Genuine alerts carrying completion wording,
-        // an account/card tail or an available balance remain parseable.
-        if (isNonTransactionWithoutCompletionEvidence(body)) return null
+        // A prepaid airtime advance ("Talktime loan of Rs 10 credited ... Rs
+        // 12 will be deducted on next recharge") lends airtime that the next
+        // top-up repays. "credited" / "received" satisfy the credit
+        // heuristics, but no money reached an account, so the notice is
+        // rejected up front.
+        if (isCreditAdvance(body)) return null
         // A collect / payment REQUEST ("You've received an IPO request from
         // X for up to Rs.Y", "A has requested Rs.B from your account") and a
         // mandate lifecycle notice quote an amount that is only being ASKED
@@ -65,7 +66,7 @@ class TransactionParser(
         // hypothetical rate, not money that moved: the same scrub removes
         // the amount AND its trailing spend verb, so a rewards pitch can
         // never fabricate a debit.
-        val effectiveBody =
+        val noticeBody =
             GuardLibrary.scrub(
                 GuardId.HYPOTHETICAL_AMOUNT,
                 GuardLibrary.scrub(GuardId.STATEMENT_NOTICE, body),
@@ -75,8 +76,10 @@ class TransactionParser(
         // "Ignore if paid" advisory carries a completed-tense verb ("paid")
         // that satisfies the debit heuristics, so the whole notice is
         // rejected up front; the reminder pipeline extracts the total /
-        // minimum due and due date instead.
-        if (GuardLibrary.matches(GuardId.BILL_DUE_NOTICE, effectiveBody)) return null
+        // minimum due and due date instead. Checked before the offer scrub
+        // below, which could otherwise remove the amount this guard needs.
+        if (GuardLibrary.matches(GuardId.BILL_DUE_NOTICE, noticeBody)) return null
+        val effectiveBody = scrubOfferAmounts(noticeBody, body)
         val type = detectType(effectiveBody) ?: return null
 
         // Balance and limit phrases are INR-anchored ("Avl Bal: Rs ..."), so
@@ -253,20 +256,41 @@ class TransactionParser(
      */
     fun isFailedPayment(body: String): Boolean = GuardLibrary.matches(GuardId.FAILED_PAYMENT, body)
 
-    /** True when offer or public-notice wording appears without evidence that money moved. */
-    fun isNonTransactionWithoutCompletionEvidence(body: String): Boolean =
-        (
-            GuardLibrary.matches(GuardId.PROMO_OFFER, body) ||
-                GuardLibrary.matches(GuardId.NON_TRANSACTION_NOTICE, body)
-        ) &&
-            !hasCompletedTransactionEvidence(body)
+    /**
+     * True for a prepaid airtime advance being granted ("Talktime loan of Rs
+     * 10 credited", an advance whose processing fee "will not be charged if
+     * you reload"): airtime lent against the next top-up, never money that
+     * moved into an account. A completed payment or a masked account in the
+     * same message (`credit_advance_repaid`) stands the veto down.
+     */
+    fun isCreditAdvance(body: String): Boolean =
+        GuardLibrary.matches(GuardId.CREDIT_ADVANCE, body) &&
+            !GuardLibrary.matches(GuardId.CREDIT_ADVANCE_REPAID, body)
 
-    /** Positive evidence that lets a genuine transaction survive appended marketing boilerplate. */
-    fun hasCompletedTransactionEvidence(body: String): Boolean =
-        GuardLibrary.matches(GuardId.SETTLED_PAYMENT, body) ||
-            COMPLETED_TRANSACTION_EVIDENCE_REGEX.containsMatchIn(body) ||
-            MASKED_TAIL_EVIDENCE_REGEX.containsMatchIn(body) ||
-            BALANCE_REGEX.containsMatchIn(body)
+    /**
+     * Removes what is only ON OFFER - so it cannot become a transaction -
+     * without removing the message: a real debit or credit quoted elsewhere
+     * in it still parses. Every scrub is chosen so that it cannot reach the
+     * amount of a real alert, because a missed promotion costs less than a
+     * lost transaction:
+     * - `offer_amount` ("Rs 2000 OFF", "paid over Rs 500") is wording a
+     *   real alert never puts next to its own amount;
+     * - `offer_verb` ("Eligible to purchase") removes a purchase verb that
+     *   only names a possibility, never an amount;
+     * - `telco_bonus` ("You have received Rs 100 Bonus.") applies only when
+     *   `money_context` finds no account, card, balance or payment-rail word
+     *   anywhere in [raw], the unscrubbed message.
+     */
+    private fun scrubOfferAmounts(
+        text: String,
+        raw: String,
+    ): String {
+        var scrubbed = GuardLibrary.scrub(GuardId.OFFER_VERB, GuardLibrary.scrub(GuardId.OFFER_AMOUNT, text))
+        if (!GuardLibrary.matches(GuardId.MONEY_CONTEXT, raw)) {
+            scrubbed = GuardLibrary.scrub(GuardId.TELCO_BONUS, scrubbed)
+        }
+        return scrubbed
+    }
 
     /**
      * True for refund/payout lifecycle notices whose money has NOT landed
@@ -846,28 +870,6 @@ class TransactionParser(
 
         val DEBIT_KEYWORDS = Regex("(?i)\\b(?:debited|spent|paid|withdrawn|deducted|purchase(?:d)?|sent)\\b")
         val CREDIT_KEYWORDS = Regex("(?i)\\b(?:credited|received|deposited|refund(?:ed)?)\\b")
-
-        val COMPLETED_TRANSACTION_EVIDENCE_REGEX =
-            Regex(
-                "(?i)\\bhas\\s+been\\s+authori[sz]ed\\b|" +
-                    "\\bpayment\\s+of\\s+(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?" +
-                    "[^\\n]{0,60}?\\bhas\\s+been\\s+made\\b|" +
-                    "\\btransaction\\s+(?:is\\s+)?approved\\b|" +
-                    "\\breceived\\s+towards\\s+settlement\\b|" +
-                    // A merchant's own receipt: "You have made a purchase of Rs. X. Bill No. AB123".
-                    "\\byou\\s+have\\s+made\\s+a\\s+(?:purchase|payment)\\s+of\\b|" +
-                    "\\bbill\\s+no\\.?\\s*[:#]?\\s*[A-Z0-9-]{0,12}\\d|" +
-                    "\\bpurchase\\s+at\\b[^\\n]{0,60}?\\bfor\\s+(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+" +
-                    "(?:\\.\\d{1,2})?[^\\n]{0,40}?\\bon\\s+\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}\\b",
-            )
-
-        val MASKED_TAIL_EVIDENCE_REGEX =
-            Regex(
-                "(?i)(?<!\\d)(?:#|\\*{2})\\d{3,4}(?![\\d#])|" +
-                    "\\bending\\s+\\d{3,4}\\b|" +
-                    "\\b(?:a/c|a\\\\c|acct|account|card)\\s*(?:no\\.?|number)?\\s*(?:ending\\s*)?" +
-                    "(?:in\\s+|with\\s+)?(?:\\.{2,3})?[Xx*]+\\d{3,4}(?!\\d)",
-            )
 
         /**
          * "Txn Rs.55.00" header of the verbless card-network template - the

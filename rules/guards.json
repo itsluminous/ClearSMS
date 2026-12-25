@@ -128,41 +128,54 @@
       ]
     },
     {
-      "id": "promo_offer",
-      "description": "Promotional offers, credit advances and bonus notices. When these appear without independent completed-transaction evidence, the transaction parser and rule-extract path veto the row.",
+      "id": "offer_amount",
+      "description": "Offer amounts bound to offer wording that a real alert never puts next to its own amount ('Rs 2000 OFF', 'Rs 200 discount', 'bill paid over Rs 500', 'purchase above Rs 5,000', 'up to Rs 100'), and amounts in public notices ('LKR 5 billion', 'the opportunity to purchase a Rs 5,000 pack'). The transaction parser scrubs each matched span before detection, so the rest of the message still parses and a real debit or credit quoted elsewhere keeps its row. Leads that a receipt or a merchant name can also carry ('Shop for Rs X', 'get Rs X', 'for just Rs X') are deliberately absent: a missed promotion costs less than a lost transaction. The 'over / above / up to' lead is matched in lower or sentence case only, because a merchant descriptor before the amount is upper case ('A CUT ABOVE Rs 1250', 'GAME OVER Rs 1,250').",
       "patterns": [
-        "(?i)\\bstop\\s*ad\\?",
-        "(?i)\\bSMS\\s+STOP\\b",
-        "(?i)\\bto\\s+stop\\b[^\\n]{0,40}?\\bdial\\b",
-        "(?i)\\bopt[- ]out\\b",
-        "(?i)\\bT\\s*&\\s*C(?:s)?\\s+apply\\b",
-        "(?i)\\boffer\\s+valid\\b",
-        "(?i)\\bvalid\\s+(?:till|until|on|for)\\b",
-        "(?i)\\b\\d{1,3}\\s*%\\s+(?:off|cashback|discount|savings)\\b",
-        "(?i)\\bRs\\.?\\s*[\\d,]+(?:\\.\\d{1,2})?/?-?\\s*OFF\\b",
-        "(?i)\\bcashback\\b",
-        "(?i)\\bFREE\\b",
-        "(?i)\\bhurry\\b",
-        "(?i)\\beligible\\b",
-        "(?i)\\bcongratulations\\b",
-        "(?i)\\bpre-?approved\\b",
-        "(?i)\\bauto\\s+loan\\b",
-        "(?i)\\breceived\\s+(?:an?\\s+)?(?:auto\\s+)?loan\\s+of\\s+(?:LKR|INR|Rs\\.?|\\u20b9)",
-        "(?i)\\bprocessing\\s+fee\\b[^\\n]{0,80}?\\bwill\\s+not\\s+be\\s+charged\\b",
-        "(?i)\\bbonus\\.",
-        "(?i)\\b(?:winning\\s+chances?|scratch\\s+cards?)\\b",
-        "(?i)\\brental\\s+of\\b[^\\n]{0,80}?\\b(?:daily|roaming|plan)\\b",
-        "(?i)\\b(?:join\\s+us\\s+in\\s+supporting|donate\\s+(?:now|today))\\b",
-        "(?i)\\b(?:win\\s+(?:up\\s+to|a)|prize\\s+draw|lucky\\s+draw)\\b"
+        "(?i)\\b(?-i:over|above|upto|up\\s+to|Over|Above|Upto|Up\\s+to)\\s+(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?(?:/-)?",
+        "(?i)(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?(?:/-)?\\s*(?:OFF|discount)\\b(?!-)",
+        "(?i)\\b(?:INR|LKR|Rs\\.?)\\s*[\\d,.]+\\s+(?:million|billion)\\b",
+        "(?i)\\bopportunity\\s+to\\s+(?:purchase|buy)\\b[^\\n]{0,60}?(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?(?:/-)?"
       ]
     },
     {
-      "id": "non_transaction_notice",
-      "description": "Public/news notices whose amounts describe programmes, budgets or allegations rather than the recipient's money movement.",
+      "id": "offer_verb",
+      "description": "A purchase verb that only names a possibility ('Eligible to purchase up to 2 devices', 'the opportunity to buy'). The transaction parser scrubs the verb, never an amount, so the verb cannot make an offer price a debit. A real completed verb elsewhere in the message still parses.",
       "patterns": [
-        "(?i)\\b(?:LKR|INR|Rs\\.?)\\s*[\\d,.]+\\s+(?:million|billion)\\b",
-        "(?i)\\b(?:opportunity\\s+to\\s+purchase|with\\s+every\\s+purchase)\\b",
-        "(?i)\\b(?:has|have)\\s+been\\s+(?:informed|filed|set\\s+aside)\\b"
+        "(?i)\\b(?:eligible|opportunity|chance|invited)\\s+to\\s+(?:purchase|buy)\\b"
+      ]
+    },
+    {
+      "id": "telco_bonus",
+      "description": "A prepaid bonus credit from a telco ('You have received Rs. 100/- Bonus.', 'received Rs 100 bonus on your reload!'). The transaction parser scrubs it only when the message carries no account, balance, wallet or payment reference words anywhere (money_context), so an employer bonus credited to an account keeps its row.",
+      "patterns": [
+        "(?i)\\breceived\\s+(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?(?:/-)?\\s+bonus\\s*(?:[.!]|$|on\\s+(?:your\\s+)?(?:reload|recharge|top[- ]?up)\\b)"
+      ]
+    },
+    {
+      "id": "money_context",
+      "description": "Words that tie a message to an account, a card or a payment rail (a/c, account, card, wallet, balance, UPI, Ref, Reference, UTR, RRN, NEFT, IMPS, RTGS, NACH, ECS, cheque, salary, txn, transaction, credited, deposited). Stands down the telco_bonus scrub.",
+      "patterns": [
+        "(?i)\\b(?:a/c|acc|acct|account|bank|wallet|card|bal(?:ance)?|UPI|VPA|ref(?:erence)?|UTR|RRN|NEFT|IMPS|RTGS|NACH|ACH|ECS|cheque|salary|txn|transaction|credited|deposited|SB)\\b"
+      ]
+    },
+    {
+      "id": "credit_advance",
+      "description": "Prepaid airtime advances being GRANTED, with the grant wording in the same sentence ('Talktime loan of Rs 10 credited', 'Emergency data of 1GB credited', an airtime loan whose processing fee 'will not be charged if you reload'). The transaction parser and the rule-extract path veto the whole message, and the repository drops any signed amount a rule extracted, unless credit_advance_repaid shows a completed payment in the same message. A paid 'Emergency Data Loan', a bank car loan and an Emergency Credit Line loan are not matched.",
+      "patterns": [
+        "(?i)\\b(?:talk\\s*time|airtime)\\s+(?:loan|advance)\\s+of\\s+(?:INR|LKR|Rs\\.?|\\u20b9)\\s*[\\d,]+(?:\\.\\d{1,2})?(?:/-)?[^\\n.!?]{0,40}?\\b(?:credited|received|granted|given)\\b",
+        "(?i)\\b(?:received|granted|given|got)\\s+(?:an?\\s+)?(?:talk\\s*time|airtime)\\s+(?:loan|advance)\\b",
+        "(?i)\\bemergency\\s+(?:talk\\s*time|data|airtime)\\b[^\\n.!?]{0,40}?\\b(?:credited|received|granted)\\b",
+        "(?i)\\breceived\\s+(?:an?\\s+)?emergency\\s+(?:talk\\s*time|data|airtime)\\b",
+        "(?i)\\b(?:loan|advance)\\b[^\\n]{0,120}?\\bprocessing\\s+fee\\b[^\\n]{0,80}?\\bwill\\s+not\\s+be\\s+charged\\b[^\\n]{0,60}?\\b(?:reload|recharge)\\b"
+      ]
+    },
+    {
+      "id": "credit_advance_repaid",
+      "description": "A completed payment, or a masked account, wallet or card, in an airtime-advance message ('Recharge of Rs 299 is successful', 'Rs 12 deducted', 'loan recovered', 'payment received', 'wallet XX1234'). Stands down the credit_advance veto so the recharge, repayment or account credit keeps its row. A future recovery ('will be deducted on next recharge') does not count.",
+      "patterns": [
+        "(?i)\\b(?:recharge|reload|payment|top[- ]?up)\\b[^\\n]{0,60}?\\b(?:successful(?:ly)?|success|done|completed|received)\\b",
+        "(?i)(?<!will be )(?<!shall be )\\b(?:deducted|recovered|debited|paid)\\b",
+        "(?i)\\b(?:a/c|acct|account|wallet|card)\\s*(?:no\\.?\\s*)?(?:ending\\s+(?:with\\s+|in\\s+)?)?[Xx*]+\\d{3,4}\\b"
       ]
     },
     {
