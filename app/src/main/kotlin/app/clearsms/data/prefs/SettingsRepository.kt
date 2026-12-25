@@ -19,6 +19,7 @@ import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
+import app.clearsms.ui.finance.FinanceAccountSelection
 import kotlinx.coroutines.flow.Flow
 
 /** User settings backed by Preferences DataStore. */
@@ -372,6 +373,18 @@ interface SettingsRepository {
     val financeHiddenPills: Flow<Set<FinanceTab>>
 
     suspend fun setFinanceHiddenPills(value: Set<FinanceTab>)
+
+    /**
+     * Finance account groups, account nicknames and which group the
+     * "This month" figures count. The default (ALL, nothing grouped) is
+     * the Finance screen as it was before groups existed.
+     */
+    val financeAccountSelection: Flow<FinanceAccountSelection>
+
+    suspend fun setFinanceAccountSelection(value: FinanceAccountSelection)
+
+    /** Applies [transform] to the stored selection in one atomic read-modify-write. */
+    suspend fun updateFinanceAccountSelection(transform: (FinanceAccountSelection) -> FinanceAccountSelection)
 
     /**
      * Keywords whose presence in an incoming message body (case-insensitive

@@ -28,7 +28,9 @@ import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
+import app.clearsms.ui.finance.FinanceAccountSelection
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** Default [SettingsRepository] over a Preferences [DataStore]. */
@@ -380,6 +382,25 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_FINANCE_HIDDEN_PILLS] = value.toStoredNames() }
     }
 
+    override val financeAccountSelection: Flow<FinanceAccountSelection> =
+        dataStore.data
+            // Any DataStore write re-emits every key; re-decode and rebuild
+            // Finance only when this value actually changed.
+            .map { it[KEY_FINANCE_ACCOUNT_SELECTION] }
+            .distinctUntilChanged()
+            .map { FinanceAccountSelectionCodec.decode(it) }
+
+    override suspend fun setFinanceAccountSelection(value: FinanceAccountSelection) {
+        dataStore.edit { it[KEY_FINANCE_ACCOUNT_SELECTION] = FinanceAccountSelectionCodec.encode(value) }
+    }
+
+    override suspend fun updateFinanceAccountSelection(transform: (FinanceAccountSelection) -> FinanceAccountSelection) {
+        dataStore.edit { prefs ->
+            val current = FinanceAccountSelectionCodec.decode(prefs[KEY_FINANCE_ACCOUNT_SELECTION])
+            prefs[KEY_FINANCE_ACCOUNT_SELECTION] = FinanceAccountSelectionCodec.encode(transform(current))
+        }
+    }
+
     override val blockedKeywords: Flow<Set<String>> =
         dataStore.data.map { it[KEY_BLOCKED_KEYWORDS] ?: emptySet() }
 
@@ -514,6 +535,7 @@ class SettingsRepositoryImpl(
         val KEY_INBOX_UNREAD_TOGGLE = booleanPreferencesKey("inbox_unread_toggle")
         val KEY_FINANCE_PILL_ORDER = stringPreferencesKey("finance_pill_order")
         val KEY_FINANCE_HIDDEN_PILLS = stringSetPreferencesKey("finance_hidden_pills")
+        val KEY_FINANCE_ACCOUNT_SELECTION = stringPreferencesKey("finance_account_selection")
         val KEY_ALERTS_PILL_ORDER = stringPreferencesKey("alerts_pill_order")
         val KEY_ALERTS_HIDDEN_PILLS = stringSetPreferencesKey("alerts_hidden_pills")
         val KEY_MESSAGE_SELECTION_ACTION_ORDER = stringPreferencesKey("message_selection_action_order")

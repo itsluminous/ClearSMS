@@ -20,6 +20,7 @@ import app.clearsms.domain.model.ThemeMode
 import app.clearsms.domain.model.TimeFormat
 import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
+import app.clearsms.ui.finance.FinanceAccountSelection
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** In-memory [SettingsRepository] for view-model tests. */
@@ -234,6 +235,16 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setFinanceHiddenPills(value: Set<FinanceTab>) {
         financeHiddenPills.value = value
+    }
+
+    override val financeAccountSelection = MutableStateFlow(FinanceAccountSelection())
+
+    override suspend fun setFinanceAccountSelection(value: FinanceAccountSelection) {
+        financeAccountSelection.value = value
+    }
+
+    override suspend fun updateFinanceAccountSelection(transform: (FinanceAccountSelection) -> FinanceAccountSelection) {
+        financeAccountSelection.value = transform(financeAccountSelection.value)
     }
 
     override val alertsPillOrder = MutableStateFlow(AlertFilter.entries.toList())

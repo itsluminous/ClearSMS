@@ -824,4 +824,17 @@
     <string name="extract_key_tracking_id">物流单号</string>
     <string name="transaction_type_debit">支出</string>
     <string name="transaction_type_credit">收入</string>
+    <!-- Finance account groups -->
+    <string name="finance_scope_all">全部账户</string>
+    <string name="finance_scope_personal">个人</string>
+    <string name="finance_scope_business">企业</string>
+    <string name="finance_scope_other">其他</string>
+    <string name="finance_scope_change">更改计入的账户</string>
+    <string name="finance_summary_value_desc_scoped">本月，仅%5$s：净额 %1$s，收入 %2$s，支出 %3$s，%4$d 笔交易</string>
+    <string name="account_group_title">账户分组</string>
+    <string name="account_group_none">不分组</string>
+    <string name="account_group_help">将此账户加入分组，即可在财务页的本月数据中单独统计。账户及其短信不会改变。</string>
+    <string name="account_nickname_label">昵称（可选）</string>
+    <string name="account_group_edit">更改分组或昵称</string>
+    <string name="account_group_unavailable">分组需要已知的银行。在短信给出银行名称之前，此账户计入全部账户。</string>
 </resources>

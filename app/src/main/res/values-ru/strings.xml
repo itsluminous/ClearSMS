@@ -818,4 +818,17 @@
     <string name="transaction_type_credit">Зачисление</string>
     <string name="cash_day_total">Итого за день</string>
     <string name="cash_count_note">Подсчёт наличных</string>
+    <!-- Finance account groups -->
+    <string name="finance_scope_all">Все счета</string>
+    <string name="finance_scope_personal">Личные</string>
+    <string name="finance_scope_business">Бизнес</string>
+    <string name="finance_scope_other">Другие</string>
+    <string name="finance_scope_change">Изменить, какие счета учитываются</string>
+    <string name="finance_summary_value_desc_scoped">Этот месяц, только %5$s: итого %1$s, получено %2$s, потрачено %3$s, транзакций: %4$d</string>
+    <string name="account_group_title">Группа счёта</string>
+    <string name="account_group_none">Без группы</string>
+    <string name="account_group_help">Добавьте счёт в группу, чтобы учитывать его отдельно в цифрах этого месяца на вкладке «Финансы». Счёт и его сообщения не меняются.</string>
+    <string name="account_nickname_label">Псевдоним (необязательно)</string>
+    <string name="account_group_unavailable">Для групп нужен известный банк. Этот счёт учитывается во «Всех счетах», пока сообщение не назовёт его банк.</string>
+    <string name="account_group_edit">Изменить группу или псевдоним</string>
 </resources>

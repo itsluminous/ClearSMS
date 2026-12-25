@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.YearMonth
@@ -85,6 +86,17 @@ data class FinanceUiState(
     val balanceGated: Boolean = false,
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
+    /**
+     * Which account group the "This month" figures count, after
+     * [FinanceAccountSelection.effectiveScope]: ALL unless the user picked a
+     * group that still holds an account. Only the month figures follow it;
+     * the account, card and transaction lists always show everything.
+     */
+    val monthScope: FinanceAccountScope = FinanceAccountScope.ALL,
+    /** Groups holding at least one account. Empty = no scope selector at all. */
+    val usedGroups: List<FinanceAccountGroup> = emptyList(),
+    /** Account nicknames, shown under the bank name on account rows. */
+    val accountSelection: FinanceAccountSelection = FinanceAccountSelection(),
     /** Settings → Finance → Track cash. Off by default: Finance shows no cash at all. */
     val trackCash: Boolean = false,
     /** The cash wallet's figures; only meaningful while [trackCash] is on. */
@@ -180,10 +192,24 @@ class FinanceViewModel
                             financeRepository.observeTransactions(),
                             financeRepository.observeAccounts(),
                             financeRepository.observeLatestTransactions(limit),
-                        ) { transactions, accounts, page ->
-                            buildState(transactions, accounts, page)
+                            settingsRepository.financeAccountSelection,
+                        ) { transactions, accounts, page, selection ->
+                            buildState(transactions, accounts, page, selection)
                         }
                     }.onEach { state ->
+                        // The stored scope points at a group no live account
+                        // is in (its accounts were removed): the card already
+                        // shows All accounts, and the selector is gone, so
+                        // store ALL too. Otherwise grouping an account later
+                        // would narrow the figures without the user choosing it.
+                        val stored = state.accountSelection.scope
+                        if (stored != FinanceAccountScope.ALL && state.monthScope == FinanceAccountScope.ALL) {
+                            viewModelScope.launch(ioDispatcher) {
+                                settingsRepository.updateFinanceAccountSelection {
+                                    if (it.scope == stored) it.copy(scope = FinanceAccountScope.ALL) else it
+                                }
+                            }
+                        }
                         // The requested page arrived (or the list is exhausted) - clear the pending flag.
                         val satisfied = state.latestTransactions.size >= txLimit.value || !state.hasMoreTransactions
                         if (satisfied) loadingMore.value = false
@@ -235,11 +261,20 @@ class FinanceViewModel
             transactions: List<TransactionEntity>,
             accounts: List<AccountEntity>,
             page: List<TransactionEntity>,
+            selection: FinanceAccountSelection,
         ): FinanceUiState {
             val zone = ZoneId.systemDefault()
             val currentMonth = YearMonth.now(zone)
+            // Account groups narrow the month figures only. With no group in
+            // use (every existing user) monthScope is ALL and this is the
+            // full transaction list, as before.
+            val monthScope = selection.effectiveScope(accounts)
+            val scopedTransactions =
+                monthScope.group?.let { group ->
+                    FinanceAccountFilter.transactionsIn(group, accounts, transactions, selection)
+                } ?: transactions
             val monthTxs =
-                transactions.filter {
+                scopedTransactions.filter {
                     YearMonth.from(Instant.ofEpochMilli(it.timestamp).atZone(zone)) == currentMonth
                 }
             val cards =
@@ -309,6 +344,9 @@ class FinanceViewModel
                 hasMoreTransactions = TransactionPaging.hasMore(shown = page.size, total = total),
                 isLoadingMore = false,
                 pillCounts = FinancePills.counts(accounts, transactions, currentMonth, zone),
+                monthScope = monthScope,
+                usedGroups = selection.usedGroups(accounts),
+                accountSelection = selection,
                 loaded = true,
             )
         }
@@ -337,6 +375,13 @@ class FinanceViewModel
                 val latest = financeRepository.latestTransactionForAccount(account.accountNumber, account.bankName)
                 SourceMessageResolver.resolve(latest?.let { messageLookup.byId(it.rawSmsId) })
             }
+
+        /** Chooses which account group the month figures count. */
+        fun setMonthScope(scope: FinanceAccountScope) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateFinanceAccountSelection { it.copy(scope = scope) }
+            }
+        }
 
         fun setTab(tab: FinanceTab) {
             tabOverride.value = tab

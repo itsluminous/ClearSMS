@@ -174,6 +174,125 @@ class FinanceSummaryBannerTest {
             job.cancel()
         }
 
+    @Test
+    fun `with no account in a group the summary counts every account and offers no selector`() =
+        runTest(dispatcher) {
+            val now = ZonedDateTime.now().toInstant().toEpochMilli()
+            finance.accounts.value = scopeAccounts(now)
+            finance.transactions.value = scopeTransactions(now)
+            // A stale stored scope with nothing grouped must not narrow anything.
+            settings.financeAccountSelection.value = FinanceAccountSelection(scope = FinanceAccountScope.BUSINESS)
+            val vm = viewModel()
+            val job = launch { vm.uiState.collect {} }
+            val state = vm.uiState.value
+            assertThat(state.monthScope).isEqualTo(FinanceAccountScope.ALL)
+            assertThat(state.usedGroups).isEmpty()
+            assertThat(state.monthCredits).isEqualTo(10_100.0)
+            assertThat(state.monthDebits).isEqualTo(35_000.0)
+            job.cancel()
+        }
+
+    @Test
+    fun `a group narrows only the month figures, never the lists`() =
+        runTest(dispatcher) {
+            val now = ZonedDateTime.now().toInstant().toEpochMilli()
+            val accounts = scopeAccounts(now)
+            finance.accounts.value = accounts
+            finance.transactions.value = scopeTransactions(now)
+            settings.financeAccountSelection.value =
+                FinanceAccountSelection(
+                    groups =
+                        mapOf(
+                            checkNotNull(FinanceAccountKey.from(accounts[0])) to FinanceAccountGroup.PERSONAL,
+                            checkNotNull(FinanceAccountKey.from(accounts[1])) to FinanceAccountGroup.BUSINESS,
+                        ),
+                )
+            val vm = viewModel()
+            val job = launch { vm.uiState.collect {} }
+            assertThat(vm.uiState.value.usedGroups)
+                .containsExactly(FinanceAccountGroup.PERSONAL, FinanceAccountGroup.BUSINESS)
+                .inOrder()
+
+            vm.setMonthScope(FinanceAccountScope.PERSONAL)
+            var state = vm.uiState.value
+            assertThat(state.monthScope).isEqualTo(FinanceAccountScope.PERSONAL)
+            assertThat(state.monthCredits).isEqualTo(10_000.0)
+            assertThat(state.monthDebits).isEqualTo(0.0)
+            // Lists and pill counts stay whole.
+            assertThat(state.bankAccounts).hasSize(3)
+            assertThat(state.latestTransactions).hasSize(6)
+            assertThat(state.pillCounts[FinanceTab.TRANSACTIONS]).isEqualTo(4)
+
+            vm.setMonthScope(FinanceAccountScope.BUSINESS)
+            state = vm.uiState.value
+            assertThat(state.monthCredits).isEqualTo(0.0)
+            assertThat(state.monthDebits).isEqualTo(35_000.0)
+
+            vm.setMonthScope(FinanceAccountScope.ALL)
+            assertThat(vm.uiState.value.monthCredits).isEqualTo(10_100.0)
+            // Switching scope keeps the groups.
+            assertThat(settings.financeAccountSelection.value.groups).hasSize(2)
+            job.cancel()
+        }
+
+    @Test
+    fun `a stored scope whose accounts are all gone is stored back as all accounts`() =
+        runTest(dispatcher) {
+            val now = ZonedDateTime.now().toInstant().toEpochMilli()
+            val accounts = scopeAccounts(now)
+            finance.accounts.value = accounts
+            finance.transactions.value = scopeTransactions(now)
+            // Business holds only a key for an account row that was removed.
+            settings.financeAccountSelection.value =
+                FinanceAccountSelection(
+                    scope = FinanceAccountScope.BUSINESS,
+                    groups =
+                        mapOf(
+                            FinanceAccountKey("Bank", "9999") to FinanceAccountGroup.BUSINESS,
+                            checkNotNull(FinanceAccountKey.from(accounts[0])) to FinanceAccountGroup.PERSONAL,
+                        ),
+                )
+            val vm = viewModel()
+            val job = launch { vm.uiState.collect {} }
+            assertThat(vm.uiState.value.monthScope).isEqualTo(FinanceAccountScope.ALL)
+            assertThat(settings.financeAccountSelection.value.scope).isEqualTo(FinanceAccountScope.ALL)
+            // So putting an account in Business later does not narrow the card by itself.
+            settings.updateFinanceAccountSelection {
+                it.withGroup(
+                    checkNotNull(FinanceAccountKey.from(accounts[1])),
+                    FinanceAccountGroup.BUSINESS,
+                )
+            }
+            assertThat(vm.uiState.value.monthScope).isEqualTo(FinanceAccountScope.ALL)
+            job.cancel()
+        }
+
+    @Test
+    fun `picking the scope already shown still stores it`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            settings.financeAccountSelection.value = FinanceAccountSelection(scope = FinanceAccountScope.OTHER)
+            vm.setMonthScope(FinanceAccountScope.ALL)
+            assertThat(settings.financeAccountSelection.value.scope).isEqualTo(FinanceAccountScope.ALL)
+        }
+
+    /** Personal (1111), business (2222) and an ungrouped third account (3333). */
+    private fun scopeAccounts(now: Long) =
+        listOf("1111", "2222", "3333").mapIndexed { i, number ->
+            AccountEntity(id = i + 1L, accountNumber = number, bankName = "Bank", type = AccountType.SAVINGS, lastUpdated = now)
+        }
+
+    private fun scopeTransactions(now: Long) =
+        listOf(
+            tx(1, 10_000.0, TransactionType.CREDIT, now, account = "1111").copy(accountId = 1),
+            tx(2, 15_000.0, TransactionType.DEBIT, now, account = "2222").copy(accountId = 2),
+            tx(3, 20_000.0, TransactionType.DEBIT, now, account = "2222").copy(accountId = 2),
+            // An ungrouped account: counted in All accounts only.
+            tx(4, 100.0, TransactionType.CREDIT, now, account = "3333"),
+            tx(5, 0.0, TransactionType.CREDIT, now - 40L * 86_400_000L, account = "1111").copy(accountId = 1),
+            tx(6, 0.0, TransactionType.CREDIT, now - 80L * 86_400_000L, account = "2222").copy(accountId = 2),
+        )
+
     private fun tx(
         id: Long,
         amount: Double,
@@ -423,6 +542,16 @@ private class FakeSettingsRepository : SettingsRepository {
     override val financePillOrder = MutableStateFlow(FinanceTab.entries.toList())
 
     override suspend fun setFinancePillOrder(value: List<FinanceTab>) = Unit
+
+    override val financeAccountSelection = MutableStateFlow(FinanceAccountSelection())
+
+    override suspend fun setFinanceAccountSelection(value: FinanceAccountSelection) {
+        financeAccountSelection.value = value
+    }
+
+    override suspend fun updateFinanceAccountSelection(transform: (FinanceAccountSelection) -> FinanceAccountSelection) {
+        financeAccountSelection.value = transform(financeAccountSelection.value)
+    }
 
     override val financeHiddenPills = MutableStateFlow(emptySet<FinanceTab>())
 

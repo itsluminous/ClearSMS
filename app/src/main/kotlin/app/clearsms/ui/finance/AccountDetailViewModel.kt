@@ -67,6 +67,16 @@ data class AccountDetailUiState(
     val balanceGated: Boolean = false,
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
+    /**
+     * False for an account with no number or an unknown bank (see
+     * [FinanceAccountKey]): the screen then explains that it cannot be
+     * grouped instead of offering the editor.
+     */
+    val canGroup: Boolean = false,
+    /** The Finance account group this account is in, null for none. */
+    val group: FinanceAccountGroup? = null,
+    /** The user's nickname for this account, blank for none. */
+    val nickname: String = "",
     val loaded: Boolean = false,
 )
 
@@ -77,13 +87,14 @@ class AccountDetailViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val financeRepository: FinanceRepository,
-        settingsRepository: SettingsRepository,
+        private val settingsRepository: SettingsRepository,
         private val messageLookup: MessageLookup,
         private val balanceVisibility: BalanceVisibility,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val accountNumber: String = checkNotNull(savedStateHandle["accountNumber"])
         private val bankName: String = savedStateHandle.get<String>("bank").orEmpty()
+        private val accountKey: FinanceAccountKey? = FinanceAccountKey.from(bankName, accountNumber)
 
         private val filter = MutableStateFlow(TxFilter.ALL)
 
@@ -116,8 +127,18 @@ class AccountDetailViewModel
                     balanceGated = !showBalance,
                     balancesRevealed = showBalance || revealed,
                 )
+            }.combine(settingsRepository.financeAccountSelection) { state, selection ->
+                state.copy(
+                    canGroup = accountKey != null,
+                    group = selection.groupOf(accountKey),
+                    nickname = accountKey?.let(selection.accountLabels::get).orEmpty(),
+                )
             }.flowOn(ioDispatcher)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountDetailUiState())
+                // canGroup is known from the nav arguments, so the initial
+                // state carries it: the group row is in the list from the
+                // first frame, instead of arriving above the chart once data
+                // loads and opening scrolled out of view.
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountDetailUiState(canGroup = accountKey != null))
 
         /** Called only after a successful device-lock authentication. */
         fun revealBalances() = balanceVisibility.reveal()
@@ -179,6 +200,17 @@ class AccountDetailViewModel
         ) {
             viewModelScope.launch(ioDispatcher) {
                 financeRepository.addNote(transactionId, note.ifBlank { null })
+            }
+        }
+
+        /** Puts this account in [group] (null = no group) and sets its nickname, in one write. */
+        fun saveGroup(
+            group: FinanceAccountGroup?,
+            nickname: String,
+        ) {
+            val key = accountKey ?: return
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateFinanceAccountSelection { it.withGroup(key, group).withLabel(key, nickname) }
             }
         }
 

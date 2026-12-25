@@ -23,14 +23,19 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Badge
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -46,6 +51,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +67,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -210,6 +218,9 @@ fun FinanceScreen(
                     gated = state.balanceGated,
                     revealed = state.balancesRevealed,
                     onToggleBalances = onToggleBalances,
+                    scope = state.monthScope,
+                    usedGroups = state.usedGroups,
+                    onScopeChange = viewModel::setMonthScope,
                 )
             }
             // Every pill hidden = no pill row at all (shared PillConfig rule).
@@ -336,6 +347,7 @@ private fun LazyListScope.accountsSection(
         items(state.bankAccounts, key = { "acc_${it.id}" }) { account ->
             BankAccountCard(
                 account = account,
+                nickname = state.accountSelection.accountLabel(account),
                 richAvatars = state.showRichAvatars,
                 gated = state.balanceGated,
                 revealed = state.balancesRevealed,
@@ -368,6 +380,7 @@ private fun LazyListScope.accountsSection(
                 items(state.staleBankAccounts, key = { "acc_${it.id}" }) { account ->
                     BankAccountCard(
                         account = account,
+                        nickname = state.accountSelection.accountLabel(account),
                         richAvatars = state.showRichAvatars,
                         gated = state.balanceGated,
                         revealed = state.balancesRevealed,
@@ -394,6 +407,7 @@ private fun LazyListScope.accountsSection(
 @Composable
 private fun BankAccountCard(
     account: AccountEntity,
+    nickname: String?,
     richAvatars: Boolean,
     gated: Boolean,
     revealed: Boolean,
@@ -428,6 +442,7 @@ private fun BankAccountCard(
                     maxLines = FinanceRowLayout.MAX_NAME_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
+                AccountNickname(nickname)
                 Text(
                     text =
                         listOfNotNull(
@@ -537,6 +552,7 @@ private fun LazyListScope.creditCardsSection(
     items(state.creditCards, key = { "card_${it.account.id}" }) { card ->
         CreditCardCard(
             card = card,
+            nickname = state.accountSelection.accountLabel(card.account),
             richAvatars = state.showRichAvatars,
             gated = state.balanceGated,
             revealed = state.balancesRevealed,
@@ -556,6 +572,7 @@ private fun LazyListScope.creditCardsSection(
             items(state.staleCreditCards, key = { "card_${it.account.id}" }) { card ->
                 CreditCardCard(
                     card = card,
+                    nickname = state.accountSelection.accountLabel(card.account),
                     richAvatars = state.showRichAvatars,
                     gated = state.balanceGated,
                     revealed = state.balancesRevealed,
@@ -767,6 +784,82 @@ private fun SectionHeader(
     }
 }
 
+@Composable
+private fun AccountNickname(nickname: String?) {
+    if (nickname.isNullOrBlank()) return
+    Text(
+        text = nickname,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+internal fun FinanceAccountScope.displayName(): String =
+    stringResource(
+        when (this) {
+            FinanceAccountScope.ALL -> R.string.finance_scope_all
+            FinanceAccountScope.PERSONAL -> R.string.finance_scope_personal
+            FinanceAccountScope.BUSINESS -> R.string.finance_scope_business
+            FinanceAccountScope.OTHER -> R.string.finance_scope_other
+        },
+    )
+
+/**
+ * The account-group switch on the month card: the current group's name and
+ * a menu of All accounts plus the groups in use. A separate clickable
+ * inside the card, so tapping it never toggles the breakdown.
+ */
+@Composable
+private fun MonthScopeSelector(
+    scope: FinanceAccountScope,
+    scopeName: String,
+    usedGroups: List<FinanceAccountGroup>,
+    onScopeChange: (FinanceAccountScope) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val changeLabel = stringResource(R.string.finance_scope_change)
+    val options = listOf(FinanceAccountScope.ALL) + FinanceAccountScope.entries.filter { it.group in usedGroups }
+    Box(modifier) {
+        TextButton(
+            onClick = { menuOpen = true },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { onClick(label = changeLabel, action = null) },
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+        ) {
+            Text(
+                text = scopeName,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            options.forEach { option ->
+                val selected = option == scope
+                DropdownMenuItem(
+                    text = { Text(option.displayName()) },
+                    onClick = {
+                        menuOpen = false
+                        // Always written, even for the shown choice: the
+                        // stored scope can differ from the shown one (its
+                        // group emptied), and only a write clears it.
+                        onScopeChange(option)
+                    },
+                    leadingIcon = {
+                        if (selected) Icon(Icons.Outlined.Check, contentDescription = null)
+                    },
+                    modifier = Modifier.semantics { this.selected = selected },
+                )
+            }
+        }
+    }
+}
+
 /**
  * The big monthly figure, now interactive: tapping expands an inline
  * breakdown (money in / money out with counts) in place. Expansion was chosen
@@ -800,8 +893,14 @@ private fun MonthSummaryCard(
     gated: Boolean,
     revealed: Boolean,
     onToggleBalances: () -> Unit,
+    /** Account group the figures count; ALL for every user who has no group in use. */
+    scope: FinanceAccountScope,
+    /** Groups holding at least one account. Empty hides the selector entirely. */
+    usedGroups: List<FinanceAccountGroup>,
+    onScopeChange: (FinanceAccountScope) -> Unit,
 ) {
     val amountColors = LocalSemanticAmountColors.current
+    val scopeName = scope.displayName()
     // The month net is a balance-like aggregate, so the privacy gate masks
     // it (and its in/out breakdown) along with account balances. Transaction
     // counts stay visible - they carry no amounts.
@@ -812,13 +911,12 @@ private fun MonthSummaryCard(
         if (masked) {
             stringResource(R.string.balance_hidden)
         } else {
-            stringResource(
-                R.string.finance_summary_value_desc,
-                MoneyFormat.format(net, currency),
-                creditsText,
-                debitsText,
-                txCount,
-            )
+            val args = arrayOf<Any>(MoneyFormat.format(net, currency), creditsText, debitsText, txCount)
+            if (scope == FinanceAccountScope.ALL) {
+                stringResource(R.string.finance_summary_value_desc, *args)
+            } else {
+                stringResource(R.string.finance_summary_value_desc_scoped, *args, scopeName)
+            }
         }
     val clickLabel =
         stringResource(
@@ -845,6 +943,21 @@ private fun MonthSummaryCard(
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f),
                 )
+                // Only once the user has put an account in a group: everyone
+                // else sees the card exactly as before.
+                if (usedGroups.isNotEmpty()) {
+                    MonthScopeSelector(
+                        scope = scope,
+                        scopeName = scopeName,
+                        usedGroups = usedGroups,
+                        onScopeChange = onScopeChange,
+                        // At most half the header, so a long group name at a
+                        // large font size ellipsizes instead of squeezing the
+                        // "This month" title; both use the full width they need
+                        // when it is there.
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                     contentDescription = null,
@@ -965,6 +1078,7 @@ private fun SummaryBreakdownRow(
 @Composable
 private fun CreditCardCard(
     card: CreditCardItem,
+    nickname: String?,
     richAvatars: Boolean,
     gated: Boolean,
     revealed: Boolean,
@@ -1004,6 +1118,7 @@ private fun CreditCardCard(
                         maxLines = FinanceRowLayout.MAX_NAME_LINES,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    AccountNickname(nickname)
                     maskedAccountLabel(card.account.accountNumber)?.let { label ->
                         Text(
                             text = label,

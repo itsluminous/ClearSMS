@@ -818,4 +818,17 @@
     <string name="transaction_type_credit">Uznanie</string>
     <string name="cash_day_total">Suma dnia</string>
     <string name="cash_count_note">Liczenie gotówki</string>
+    <!-- Finance account groups -->
+    <string name="finance_scope_all">Wszystkie konta</string>
+    <string name="finance_scope_personal">Osobiste</string>
+    <string name="finance_scope_business">Firmowe</string>
+    <string name="finance_scope_other">Inne</string>
+    <string name="finance_scope_change">Zmień, które konta są liczone</string>
+    <string name="finance_summary_value_desc_scoped">Ten miesiąc, tylko %5$s: netto %1$s, otrzymano %2$s, wydano %3$s, transakcje: %4$d</string>
+    <string name="account_group_title">Grupa konta</string>
+    <string name="account_group_none">Bez grupy</string>
+    <string name="account_group_help">Dodaj to konto do grupy, aby liczyć je osobno w danych za ten miesiąc na karcie Finanse. Konto i jego wiadomości się nie zmieniają.</string>
+    <string name="account_nickname_label">Pseudonim (opcjonalnie)</string>
+    <string name="account_group_unavailable">Grupy wymagają znanego banku. To konto jest liczone we Wszystkich kontach, dopóki wiadomość nie poda jego banku.</string>
+    <string name="account_group_edit">Zmień grupę lub pseudonim</string>
 </resources>

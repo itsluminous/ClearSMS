@@ -806,4 +806,17 @@
     <string name="extract_key_tracking_id">Tracking ID</string>
     <string name="transaction_type_debit">Debit</string>
     <string name="transaction_type_credit">Credit</string>
+    <!-- Finance account groups -->
+    <string name="finance_scope_all">Saare accounts</string>
+    <string name="finance_scope_personal">Personal</string>
+    <string name="finance_scope_business">Business</string>
+    <string name="finance_scope_other">Other</string>
+    <string name="finance_scope_change">Badlein ki kaun se accounts gine jaayein</string>
+    <string name="finance_summary_value_desc_scoped">Is mahine, sirf %5$s: net %1$s, %2$s aaya, %3$s kharch hua, %4$d transactions</string>
+    <string name="account_group_title">Account group</string>
+    <string name="account_group_none">Koi group nahi</string>
+    <string name="account_group_help">Is account ko kisi group mein daalein, taaki Finance tab ke is mahine ke figures mein ise alag se gina jaaye. Account aur uske messages nahi badalte.</string>
+    <string name="account_nickname_label">Nickname (optional)</string>
+    <string name="account_group_unavailable">Group ke liye bank ka naam pata hona zaroori hai. Jab tak koi message iske bank ka naam nahi batata, yeh account Saare accounts mein gina jaata hai.</string>
+    <string name="account_group_edit">Group ya nickname badlein</string>
 </resources>

@@ -808,4 +808,17 @@
     <string name="transaction_type_credit">Crédito</string>
     <string name="cash_day_total">Total del día</string>
     <string name="cash_count_note">Recuento de efectivo</string>
+    <!-- Finance account groups -->
+    <string name="finance_scope_all">Todas las cuentas</string>
+    <string name="finance_scope_personal">Personal</string>
+    <string name="finance_scope_business">Empresa</string>
+    <string name="finance_scope_other">Otros</string>
+    <string name="finance_scope_change">Cambiar qué cuentas se cuentan</string>
+    <string name="finance_summary_value_desc_scoped">Este mes, solo %5$s: neto %1$s, %2$s recibidos, %3$s gastados, %4$d transacciones</string>
+    <string name="account_group_title">Grupo de la cuenta</string>
+    <string name="account_group_none">Sin grupo</string>
+    <string name="account_group_help">Pon esta cuenta en un grupo para contarla por separado en las cifras de este mes de la pestaña Finanzas. La cuenta y sus mensajes no cambian.</string>
+    <string name="account_nickname_label">Apodo (opcional)</string>
+    <string name="account_group_unavailable">Los grupos necesitan un banco conocido. Esta cuenta cuenta en Todas las cuentas hasta que un mensaje indique su banco.</string>
+    <string name="account_group_edit">Cambiar grupo o apodo</string>
 </resources>
