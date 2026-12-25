@@ -149,7 +149,6 @@ class SettingsBackupManagerTest {
         FinanceAccountSelection(
             scope = FinanceAccountScope.PERSONAL,
             groups = mapOf(FinanceAccountKey("Test Bank", "1234") to FinanceAccountGroup.PERSONAL),
-            customAccounts = setOf(FinanceAccountKey("Test Bank", "1234")),
             accountLabels = mapOf(FinanceAccountKey("Test Bank", "1234") to "Self"),
         )
 

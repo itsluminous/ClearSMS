@@ -796,4 +796,16 @@
     <string name="extract_key_tracking_id">ट्रैकिंग ID</string>
     <string name="transaction_type_debit">डेबिट</string>
     <string name="transaction_type_credit">क्रेडिट</string>
+    <!-- Finance account groups -->
+    <string name="finance_scope_all">सभी खाते</string>
+    <string name="finance_scope_personal">निजी</string>
+    <string name="finance_scope_business">व्यवसाय</string>
+    <string name="finance_scope_other">अन्य</string>
+    <string name="finance_scope_change">बदलें कि कौन से खाते गिने जाएँ</string>
+    <string name="finance_summary_value_desc_scoped">इस महीने, केवल %5$s: शुद्ध %1$s, %2$s प्राप्त, %3$s खर्च, %4$d लेन-देन</string>
+    <string name="account_group_title">खाता समूह</string>
+    <string name="account_group_none">कोई समूह नहीं</string>
+    <string name="account_group_help">इस खाते को किसी समूह में रखें, ताकि फ़ाइनेंस टैब के इस महीने के आँकड़ों में इसे अलग से गिना जा सके। खाता और उसके संदेश नहीं बदलते।</string>
+    <string name="account_nickname_label">उपनाम (वैकल्पिक)</string>
+    <string name="account_group_edit">समूह या उपनाम बदलें</string>
 </resources>

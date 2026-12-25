@@ -8,20 +8,32 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -41,6 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -74,6 +88,7 @@ fun AccountDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var noteDialogFor by remember { mutableStateOf<TransactionEntity?>(null) }
+    var groupDialogOpen by rememberSaveable { mutableStateOf(false) }
     // Single-expansion contract shared with the Finance tab's lists:
     // at most one row shows its inline details at a time.
     var expandedTxId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -137,12 +152,17 @@ fun AccountDetailScreen(
         },
     ) { padding ->
         if (state.loaded && state.groups.isEmpty() && state.filter == TxFilter.ALL) {
-            EmptyState(
-                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                title = stringResource(R.string.account_empty_title),
-                subtitle = stringResource(R.string.account_empty_subtitle),
-                modifier = Modifier.padding(padding),
-            )
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                if (state.canGroup) {
+                    AccountGroupRow(group = state.group, nickname = state.nickname, onClick = { groupDialogOpen = true })
+                }
+                EmptyState(
+                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                    title = stringResource(R.string.account_empty_title),
+                    subtitle = stringResource(R.string.account_empty_subtitle),
+                    modifier = Modifier.weight(1f),
+                )
+            }
             return@Scaffold
         }
         LazyColumn(
@@ -152,6 +172,11 @@ fun AccountDetailScreen(
                     .PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (state.canGroup) {
+                item(key = "group") {
+                    AccountGroupRow(group = state.group, nickname = state.nickname, onClick = { groupDialogOpen = true })
+                }
+            }
             item(key = "chart") {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.padding(vertical = 12.dp)) {
@@ -241,6 +266,18 @@ fun AccountDetailScreen(
                 )
             }
         }
+    }
+
+    if (groupDialogOpen && state.loaded) {
+        AccountGroupDialog(
+            initialGroup = state.group,
+            initialNickname = state.nickname,
+            onDismiss = { groupDialogOpen = false },
+            onSave = { group, nickname ->
+                viewModel.saveGroup(group, nickname)
+                groupDialogOpen = false
+            },
+        )
     }
 
     noteDialogFor?.let { tx ->
@@ -337,6 +374,97 @@ private fun AddNoteDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun FinanceAccountGroup?.groupName(): String =
+    if (this == null) {
+        stringResource(R.string.account_group_none)
+    } else {
+        FinanceAccountScope.entries.first { it.group == this }.displayName()
+    }
+
+/** "Account group · Personal · Self": opens the group and nickname editor. */
+@Composable
+private fun AccountGroupRow(
+    group: FinanceAccountGroup?,
+    nickname: String,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.account_group_title)) },
+        supportingContent = { Text(listOf(group.groupName(), nickname).filter { it.isNotBlank() }.joinToString(" · ")) },
+        trailingContent = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = stringResource(R.string.account_group_edit), onClick = onClick),
+    )
+}
+
+/**
+ * Choose this account's group and nickname. Both survive rotation; nothing
+ * is written until Save, and Save writes both in one settings update.
+ */
+@Composable
+private fun AccountGroupDialog(
+    initialGroup: FinanceAccountGroup?,
+    initialNickname: String,
+    onDismiss: () -> Unit,
+    onSave: (FinanceAccountGroup?, String) -> Unit,
+) {
+    var group by rememberSaveable { mutableStateOf(initialGroup) }
+    var nickname by rememberSaveable { mutableStateOf(initialNickname) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.account_group_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stringResource(R.string.account_group_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.selectableGroup()) {
+                    (listOf(null) + FinanceAccountGroup.entries).forEach { option ->
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .selectable(
+                                        selected = group == option,
+                                        onClick = { group = option },
+                                        role = Role.RadioButton,
+                                    ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = group == option, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(option.groupName())
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = nickname,
+                    onValueChange = { nickname = it.take(FinanceAccountSelection.MAX_LABEL_LENGTH) },
+                    label = { Text(stringResource(R.string.account_nickname_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(group, nickname) }) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }

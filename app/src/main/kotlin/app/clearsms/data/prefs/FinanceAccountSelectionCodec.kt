@@ -4,14 +4,19 @@ import app.clearsms.ui.finance.FinanceAccountGroup
 import app.clearsms.ui.finance.FinanceAccountKey
 import app.clearsms.ui.finance.FinanceAccountScope
 import app.clearsms.ui.finance.FinanceAccountSelection
-import app.clearsms.ui.finance.FinanceScopeLabel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Stores the whole selection atomically, without relying on database row IDs.
- * An absent preference preserves the upstream ALL view. Corrupt or unsupported
- * stored data fails closed to an empty custom view, never silently to ALL.
+ * Stores account groups, nicknames and the scope as one JSON value, keyed
+ * by (bank, last-4) and never by database row IDs.
+ *
+ * The reader is lenient, like the settings-backup reader: an entry it does
+ * not understand (a group or scope from a newer app version, a blank
+ * account) is skipped and the rest is kept. Anything unreadable as a whole
+ * falls back to the default - ALL, nothing grouped - which is exactly the
+ * Finance screen of a user who never used groups. It never falls back to
+ * an empty view that would show ₹0.
  */
 internal object FinanceAccountSelectionCodec {
     @Serializable
@@ -19,20 +24,13 @@ internal object FinanceAccountSelectionCodec {
         val bankName: String,
         val accountNumber: String,
     ) {
-        fun key(): FinanceAccountKey = checkNotNull(FinanceAccountKey.from(bankName, accountNumber))
+        fun key(): FinanceAccountKey? = FinanceAccountKey.from(bankName, accountNumber)
     }
 
     @Serializable
     private data class StoredGroup(
         val account: StoredAccount,
         val group: String,
-    )
-
-    @Serializable
-    private data class StoredLabel(
-        val scope: String,
-        val title: String = "",
-        val subtitle: String = "",
     )
 
     @Serializable
@@ -43,11 +41,9 @@ internal object FinanceAccountSelectionCodec {
 
     @Serializable
     private data class StoredSelection(
-        val version: Int,
-        val scope: String,
-        val groups: List<StoredGroup>,
-        val customAccounts: List<StoredAccount>,
-        val labels: List<StoredLabel> = emptyList(),
+        val version: Int = 1,
+        val scope: String = FinanceAccountScope.ALL.name,
+        val groups: List<StoredGroup> = emptyList(),
         val accountLabels: List<StoredAccountLabel> = emptyList(),
     )
 
@@ -67,11 +63,6 @@ internal object FinanceAccountSelectionCodec {
                     selection.groups.keys.sortedWith(keyOrder).map { key ->
                         StoredGroup(stored(key), selection.groups.getValue(key).name)
                     },
-                customAccounts = selection.customAccounts.sortedWith(keyOrder).map(::stored),
-                labels =
-                    selection.labels.entries.sortedBy { it.key.name }.map { (scope, label) ->
-                        StoredLabel(scope.name, label.title, label.subtitle)
-                    },
                 accountLabels =
                     selection.accountLabels.keys.sortedWith(keyOrder).map { key ->
                         StoredAccountLabel(stored(key), selection.accountLabels.getValue(key))
@@ -80,22 +71,26 @@ internal object FinanceAccountSelectionCodec {
         )
 
     fun decode(value: String?): FinanceAccountSelection {
-        if (value == null) return FinanceAccountSelection()
-        return runCatching {
-            val decoded = json.decodeFromString(StoredSelection.serializer(), value)
-            require(decoded.version == 1)
-            val groups = decoded.groups.associate { it.account.key() to FinanceAccountGroup.valueOf(it.group) }
-            require(groups.size == decoded.groups.size)
-            FinanceAccountSelection(
-                scope = FinanceAccountScope.valueOf(decoded.scope),
-                groups = groups,
-                customAccounts = decoded.customAccounts.map { it.key() }.toSet(),
-                labels =
-                    decoded.labels.associate {
-                        FinanceAccountScope.valueOf(it.scope) to FinanceScopeLabel(it.title, it.subtitle)
-                    },
-                accountLabels = decoded.accountLabels.associate { it.account.key() to it.subtitle },
-            )
-        }.getOrElse { FinanceAccountSelection(scope = FinanceAccountScope.CUSTOM) }
+        if (value.isNullOrBlank()) return FinanceAccountSelection()
+        val decoded =
+            runCatching { json.decodeFromString(StoredSelection.serializer(), value) }
+                .getOrElse { return FinanceAccountSelection() }
+        val groups = mutableMapOf<FinanceAccountKey, FinanceAccountGroup>()
+        for (entry in decoded.groups) {
+            val key = entry.account.key() ?: continue
+            val group = FinanceAccountGroup.entries.firstOrNull { it.name == entry.group } ?: continue
+            groups[key] = group
+        }
+        val labels = mutableMapOf<FinanceAccountKey, String>()
+        for (entry in decoded.accountLabels) {
+            val key = entry.account.key() ?: continue
+            val label = entry.subtitle.trim().take(FinanceAccountSelection.MAX_LABEL_LENGTH)
+            if (label.isNotEmpty()) labels[key] = label
+        }
+        return FinanceAccountSelection(
+            scope = FinanceAccountScope.entries.firstOrNull { it.name == decoded.scope } ?: FinanceAccountScope.ALL,
+            groups = groups,
+            accountLabels = labels,
+        )
     }
 }

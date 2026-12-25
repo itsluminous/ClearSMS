@@ -388,6 +388,13 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_FINANCE_ACCOUNT_SELECTION] = FinanceAccountSelectionCodec.encode(value) }
     }
 
+    override suspend fun updateFinanceAccountSelection(transform: (FinanceAccountSelection) -> FinanceAccountSelection) {
+        dataStore.edit { prefs ->
+            val current = FinanceAccountSelectionCodec.decode(prefs[KEY_FINANCE_ACCOUNT_SELECTION])
+            prefs[KEY_FINANCE_ACCOUNT_SELECTION] = FinanceAccountSelectionCodec.encode(transform(current))
+        }
+    }
+
     override val blockedKeywords: Flow<Set<String>> =
         dataStore.data.map { it[KEY_BLOCKED_KEYWORDS] ?: emptySet() }
 

@@ -243,6 +243,10 @@ open class FakeSettingsRepository : SettingsRepository {
         financeAccountSelection.value = value
     }
 
+    override suspend fun updateFinanceAccountSelection(transform: (FinanceAccountSelection) -> FinanceAccountSelection) {
+        financeAccountSelection.value = transform(financeAccountSelection.value)
+    }
+
     override val alertsPillOrder = MutableStateFlow(AlertFilter.entries.toList())
 
     override suspend fun setAlertsPillOrder(value: List<AlertFilter>) = Unit

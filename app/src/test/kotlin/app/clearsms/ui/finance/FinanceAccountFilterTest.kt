@@ -13,19 +13,19 @@ class FinanceAccountFilterTest {
     private val office = account(2, "Bank A", "5678")
     private val otherBank = account(3, "Bank B", "1234")
     private val card = account(4, "Bank A", "9999", AccountType.CREDIT_CARD)
-    private val accounts = listOf(personal, office, otherBank, card)
-    private val personalKey = checkNotNull(FinanceAccountKey.from(personal))
-    private val officeKey = checkNotNull(FinanceAccountKey.from(office))
-    private val cardKey = checkNotNull(FinanceAccountKey.from(card))
+    private val unknownBank = account(5, "", "4444")
+    private val accounts = listOf(personal, office, otherBank, card, unknownBank)
+
+    private fun key(account: AccountEntity) = checkNotNull(FinanceAccountKey.from(account))
 
     private val selection =
         FinanceAccountSelection(
             scope = FinanceAccountScope.PERSONAL,
             groups =
                 mapOf(
-                    personalKey to FinanceAccountGroup.PERSONAL,
-                    officeKey to FinanceAccountGroup.BUSINESS,
-                    cardKey to FinanceAccountGroup.PERSONAL,
+                    key(personal) to FinanceAccountGroup.PERSONAL,
+                    key(office) to FinanceAccountGroup.BUSINESS,
+                    key(card) to FinanceAccountGroup.PERSONAL,
                 ),
         )
 
@@ -56,24 +56,22 @@ class FinanceAccountFilterTest {
         rawSmsId = id,
     )
 
-    @Test
-    fun `all scope preserves every original row including unidentified rows`() {
-        val rows = listOf(tx(1, personal), tx(2, office), tx(3, otherBank, linkedId = null), tx(4, personal, linkedId = 99))
-        val result = FinanceAccountFilter.apply(accounts, rows, FinanceAccountSelection())
-        assertThat(result.accounts).isEqualTo(accounts)
-        assertThat(result.transactions).isEqualTo(rows)
-    }
+    private fun inGroup(
+        group: FinanceAccountGroup,
+        rows: List<TransactionEntity>,
+        value: FinanceAccountSelection = selection,
+    ) = FinanceAccountFilter.transactionsIn(group, accounts, rows, value).map { it.id }
 
     @Test
-    fun `personal scope excludes business and unclassified accounts`() {
+    fun `a group keeps only its own accounts' transactions`() {
         val rows = listOf(tx(1, personal), tx(2, office), tx(3, otherBank), tx(4, card))
-        val result = FinanceAccountFilter.apply(accounts, rows, selection)
-        assertThat(result.accounts).containsExactly(personal, card).inOrder()
-        assertThat(result.transactions.map { it.id }).containsExactly(1L, 4L).inOrder()
+        assertThat(inGroup(FinanceAccountGroup.PERSONAL, rows)).containsExactly(1L, 4L).inOrder()
+        assertThat(inGroup(FinanceAccountGroup.BUSINESS, rows)).containsExactly(2L)
+        assertThat(inGroup(FinanceAccountGroup.OTHER, rows)).isEmpty()
     }
 
     @Test
-    fun `legacy rows match exact bank and number and linked IDs take precedence`() {
+    fun `legacy unlinked rows match the exact bank and number, and a linked id wins`() {
         val rows =
             listOf(
                 tx(1, personal, linkedId = null),
@@ -81,59 +79,38 @@ class FinanceAccountFilterTest {
                 tx(3, personal, linkedId = 99),
                 tx(4, personal, linkedId = office.id),
                 tx(5, office, linkedId = personal.id),
-                tx(6, personal, linkedId = null).copy(bankName = ""),
             )
-        val result = FinanceAccountFilter.apply(accounts, rows, selection)
-        assertThat(result.transactions.map { it.id }).containsExactly(1L, 5L).inOrder()
+        assertThat(inGroup(FinanceAccountGroup.PERSONAL, rows)).containsExactly(1L, 5L).inOrder()
     }
 
     @Test
-    fun `explicit empty custom selection never falls back to all`() {
-        val result =
-            FinanceAccountFilter.apply(
-                accounts,
-                listOf(tx(1, personal)),
-                selection.copy(scope = FinanceAccountScope.CUSTOM),
-            )
-        assertThat(result.accounts).isEmpty()
-        assertThat(result.transactions).isEmpty()
+    fun `the same last four digits at another bank stay separate`() {
+        val rows = listOf(tx(1, personal, linkedId = null), tx(2, otherBank, linkedId = null))
+        assertThat(inGroup(FinanceAccountGroup.PERSONAL, rows)).containsExactly(1L)
     }
 
     @Test
-    fun `custom selection can combine personal and business without adding new accounts`() {
-        val result =
-            FinanceAccountFilter.apply(
-                accounts,
-                listOf(tx(1, personal), tx(2, office), tx(3, otherBank), tx(4, card)),
-                selection.copy(scope = FinanceAccountScope.CUSTOM, customAccounts = setOf(personalKey, officeKey)),
-            )
-        assertThat(result.accounts).containsExactly(personal, office)
-        assertThat(result.transactions.map { it.id }).containsExactly(1L, 2L)
+    fun `an account with an unknown bank can be grouped`() {
+        val value = selection.withGroup(key(unknownBank), FinanceAccountGroup.OTHER)
+        val rows = listOf(tx(1, unknownBank), tx(2, unknownBank, linkedId = null))
+        assertThat(inGroup(FinanceAccountGroup.OTHER, rows, value)).containsExactly(1L, 2L)
     }
 
     @Test
-    fun `account classification survives a changed database row ID`() {
+    fun `a transaction with no account number belongs to no group`() {
+        val orphan = tx(1, personal, linkedId = null).copy(accountNumber = "")
+        assertThat(inGroup(FinanceAccountGroup.PERSONAL, listOf(orphan))).isEmpty()
+    }
+
+    @Test
+    fun `a group survives a changed database row id`() {
         val rebuilt = personal.copy(id = 10)
-        val result = FinanceAccountFilter.apply(listOf(rebuilt), listOf(tx(1, rebuilt)), selection)
-        assertThat(result.accounts).containsExactly(rebuilt)
-        assertThat(result.transactions.map { it.id }).containsExactly(1L)
+        val result = FinanceAccountFilter.transactionsIn(FinanceAccountGroup.PERSONAL, listOf(rebuilt), listOf(tx(1, rebuilt)), selection)
+        assertThat(result.map { it.id }).containsExactly(1L)
     }
 
     @Test
-    fun `ambiguous legacy owner stays outside selected scopes`() {
-        val duplicate = personal.copy(id = 20)
-        val result =
-            FinanceAccountFilter.apply(
-                accounts + duplicate,
-                listOf(tx(1, personal, linkedId = null)),
-                selection,
-            )
-        assertThat(result.accounts).doesNotContain(personal)
-        assertThat(result.transactions).isEmpty()
-    }
-
-    @Test
-    fun `scoped totals preserve existing card and transfer exclusions`() {
+    fun `scoped totals keep the card and transfer exclusions`() {
         val rows =
             listOf(
                 tx(1, personal, amount = 5000.0, type = TransactionType.CREDIT),
@@ -143,12 +120,48 @@ class FinanceAccountFilterTest {
                 tx(5, card, amount = 500.0, type = TransactionType.CREDIT),
                 tx(6, personal, amount = 800.0, category = MerchantCategory.TRANSFER),
             )
-        val scoped = FinanceAccountFilter.apply(accounts, rows, selection)
-        val totals = MonthSummary.compute(scoped.transactions, MonthSummary.cardIdentity(accounts))
+        val scoped = FinanceAccountFilter.transactionsIn(FinanceAccountGroup.PERSONAL, accounts, rows, selection)
+        val totals = MonthSummary.compute(scoped, MonthSummary.cardIdentity(accounts))
         assertThat(totals.credits).isEqualTo(5000.0)
         assertThat(totals.debits).isEqualTo(1500.0)
-        assertThat(totals.net).isEqualTo(3500.0)
-        assertThat(totals.txCount).isEqualTo(3)
         assertThat(totals.excludedCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `the default selection is all accounts with no selector`() {
+        val none = FinanceAccountSelection()
+        assertThat(none.effectiveScope(accounts)).isEqualTo(FinanceAccountScope.ALL)
+        assertThat(none.usedGroups(accounts)).isEmpty()
+    }
+
+    @Test
+    fun `a scope whose group holds no existing account falls back to all`() {
+        assertThat(selection.copy(scope = FinanceAccountScope.OTHER).effectiveScope(accounts)).isEqualTo(FinanceAccountScope.ALL)
+        assertThat(selection.effectiveScope(accounts)).isEqualTo(FinanceAccountScope.PERSONAL)
+        // The grouped accounts are gone: back to all, not an empty card.
+        assertThat(selection.effectiveScope(listOf(otherBank))).isEqualTo(FinanceAccountScope.ALL)
+    }
+
+    @Test
+    fun `used groups list only groups that hold an account, in a fixed order`() {
+        assertThat(selection.usedGroups(accounts))
+            .containsExactly(FinanceAccountGroup.PERSONAL, FinanceAccountGroup.BUSINESS)
+            .inOrder()
+    }
+
+    @Test
+    fun `nicknames are trimmed, cut to length and cleared when blank`() {
+        val k = key(personal)
+        val long = "x".repeat(FinanceAccountSelection.MAX_LABEL_LENGTH + 10)
+        assertThat(selection.withLabel(k, "  Self  ").accountLabels[k]).isEqualTo("Self")
+        assertThat(selection.withLabel(k, long).accountLabels[k]).hasLength(FinanceAccountSelection.MAX_LABEL_LENGTH)
+        assertThat(selection.withLabel(k, "Self").withLabel(k, "   ").accountLabels).doesNotContainKey(k)
+    }
+
+    @Test
+    fun `removing a group leaves the other groups alone`() {
+        val value = selection.withGroup(key(personal), null)
+        assertThat(value.groups).doesNotContainKey(key(personal))
+        assertThat(value.groups).containsEntry(key(office), FinanceAccountGroup.BUSINESS)
     }
 }

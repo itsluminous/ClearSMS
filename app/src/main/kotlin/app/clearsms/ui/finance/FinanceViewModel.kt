@@ -26,10 +26,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.YearMonth
@@ -86,14 +86,22 @@ data class FinanceUiState(
     val balanceGated: Boolean = false,
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
+    /**
+     * Which account group the "This month" figures count, after
+     * [FinanceAccountSelection.effectiveScope]: ALL unless the user picked a
+     * group that still holds an account. Only the month figures follow it;
+     * the account, card and transaction lists always show everything.
+     */
+    val monthScope: FinanceAccountScope = FinanceAccountScope.ALL,
+    /** Groups holding at least one account. Empty = no scope selector at all. */
+    val usedGroups: List<FinanceAccountGroup> = emptyList(),
+    /** Account nicknames, shown under the bank name on account rows. */
+    val accountSelection: FinanceAccountSelection = FinanceAccountSelection(),
     /** Settings → Finance → Track cash. Off by default: Finance shows no cash at all. */
     val trackCash: Boolean = false,
     /** The cash wallet's figures; only meaningful while [trackCash] is on. */
     val cashSummary: CashSummary = CashSummary(0.0, 0.0, 0.0, 0),
     val cashCurrency: String = CurrencyCatalog.INR_CODE,
-    val accountSelection: FinanceAccountSelection = FinanceAccountSelection(),
-    val availableAccounts: List<AccountEntity> = emptyList(),
-    val bankBalanceSummary: List<BankBalanceCurrency> = emptyList(),
     val loaded: Boolean = false,
 )
 
@@ -178,17 +186,21 @@ class FinanceViewModel
 
         private val baseUiState: Flow<FinanceUiState> =
             combine(
-                combine(
-                    financeRepository.observeTransactions(),
-                    financeRepository.observeAccounts(),
-                    settingsRepository.financeAccountSelection,
-                    txLimit,
-                ) { transactions, accounts, selection, limit ->
-                    buildState(transactions, accounts, selection, limit)
-                }.onEach { state ->
-                    val satisfied = state.latestTransactions.size >= txLimit.value || !state.hasMoreTransactions
-                    if (satisfied) loadingMore.value = false
-                },
+                txLimit
+                    .flatMapLatest { limit ->
+                        combine(
+                            financeRepository.observeTransactions(),
+                            financeRepository.observeAccounts(),
+                            financeRepository.observeLatestTransactions(limit),
+                            settingsRepository.financeAccountSelection,
+                        ) { transactions, accounts, page, selection ->
+                            buildState(transactions, accounts, page, selection)
+                        }
+                    }.onEach { state ->
+                        // The requested page arrived (or the list is exhausted) - clear the pending flag.
+                        val satisfied = state.latestTransactions.size >= txLimit.value || !state.hasMoreTransactions
+                        if (satisfied) loadingMore.value = false
+                    },
                 loadingMore,
                 settingsRepository.showRichAvatars,
                 settingsRepository.showBalance,
@@ -233,21 +245,23 @@ class FinanceViewModel
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinanceUiState())
 
         private fun buildState(
-            allTransactions: List<TransactionEntity>,
-            allAccounts: List<AccountEntity>,
+            transactions: List<TransactionEntity>,
+            accounts: List<AccountEntity>,
+            page: List<TransactionEntity>,
             selection: FinanceAccountSelection,
-            limit: Int,
         ): FinanceUiState {
-            val scoped = FinanceAccountFilter.apply(allAccounts, allTransactions, selection)
-            val transactions = scoped.transactions
-            val accounts = scoped.accounts
-            // The complete repository stream is already ordered by timestamp DESC.
-            // Apply account selection before taking a page, not after SQL LIMIT.
-            val page = transactions.take(limit)
             val zone = ZoneId.systemDefault()
             val currentMonth = YearMonth.now(zone)
+            // Account groups narrow the month figures only. With no group in
+            // use (every existing user) monthScope is ALL and this is the
+            // full transaction list, as before.
+            val monthScope = selection.effectiveScope(accounts)
+            val scopedTransactions =
+                monthScope.group?.let { group ->
+                    FinanceAccountFilter.transactionsIn(group, accounts, transactions, selection)
+                } ?: transactions
             val monthTxs =
-                transactions.filter {
+                scopedTransactions.filter {
                     YearMonth.from(Instant.ofEpochMilli(it.timestamp).atZone(zone)) == currentMonth
                 }
             val cards =
@@ -281,11 +295,11 @@ class FinanceViewModel
                     .toInstant()
                     .toEpochMilli()
             val pairingRows =
-                allTransactions.filter {
+                transactions.filter {
                     it.timestamp >= monthStart - ReceiptEchoPairing.WINDOW_MS &&
                         it.timestamp < nextMonthStart + ReceiptEchoPairing.WINDOW_MS
                 }
-            val monthTotals = MonthSummary.compute(monthTxs, MonthSummary.cardIdentity(allAccounts), pairingRows)
+            val monthTotals = MonthSummary.compute(monthTxs, MonthSummary.cardIdentity(accounts), pairingRows)
             val nowMs = System.currentTimeMillis()
             val accountSplit =
                 StaleAccounts.partition(
@@ -317,24 +331,11 @@ class FinanceViewModel
                 hasMoreTransactions = TransactionPaging.hasMore(shown = page.size, total = total),
                 isLoadingMore = false,
                 pillCounts = FinancePills.counts(accounts, transactions, currentMonth, zone),
+                monthScope = monthScope,
+                usedGroups = selection.usedGroups(accounts),
                 accountSelection = selection,
-                availableAccounts = allAccounts,
-                bankBalanceSummary = BankBalanceSummary.compute(accounts, nowMs),
                 loaded = true,
             )
-        }
-
-        /** Saves one complete selection; switching scope also resets the displayed page. */
-        suspend fun saveAccountSelection(value: FinanceAccountSelection) {
-            settingsRepository.setFinanceAccountSelection(value)
-            txLimit.value = TransactionPaging.PAGE_SIZE
-            loadingMore.value = false
-        }
-
-        /** Switches the dashboard view without changing saved account classifications or custom selection. */
-        suspend fun selectAccountScope(scope: FinanceAccountScope) {
-            val selection = settingsRepository.financeAccountSelection.first()
-            saveAccountSelection(selection.copy(scope = scope))
         }
 
         /** Appends the next page of transactions to the list. */
@@ -361,6 +362,13 @@ class FinanceViewModel
                 val latest = financeRepository.latestTransactionForAccount(account.accountNumber, account.bankName)
                 SourceMessageResolver.resolve(latest?.let { messageLookup.byId(it.rawSmsId) })
             }
+
+        /** Chooses which account group the month figures count. */
+        fun setMonthScope(scope: FinanceAccountScope) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateFinanceAccountSelection { it.copy(scope = scope) }
+            }
+        }
 
         fun setTab(tab: FinanceTab) {
             tabOverride.value = tab

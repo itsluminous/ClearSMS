@@ -374,10 +374,17 @@ interface SettingsRepository {
 
     suspend fun setFinanceHiddenPills(value: Set<FinanceTab>)
 
-    /** Persisted Finance reporting scope and account classifications. */
+    /**
+     * Finance account groups, account nicknames and which group the
+     * "This month" figures count. The default (ALL, nothing grouped) is
+     * the Finance screen as it was before groups existed.
+     */
     val financeAccountSelection: Flow<FinanceAccountSelection>
 
     suspend fun setFinanceAccountSelection(value: FinanceAccountSelection)
+
+    /** Applies [transform] to the stored selection in one atomic read-modify-write. */
+    suspend fun updateFinanceAccountSelection(transform: (FinanceAccountSelection) -> FinanceAccountSelection)
 
     /**
      * Keywords whose presence in an incoming message body (case-insensitive

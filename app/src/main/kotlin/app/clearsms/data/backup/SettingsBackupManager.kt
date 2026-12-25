@@ -156,7 +156,7 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.BooleanEntry("inbox_unread_toggle"),
             SettingsBackupEntry.StringEntry("finance_pill_order"),
             SettingsBackupEntry.StringSetEntry("finance_hidden_pills"),
-            // User-requested local settings exports also carry account classifications.
+            // Account groups and nicknames, keyed by bank name and last-4 digits.
             SettingsBackupEntry.StringEntry("finance_account_selection"),
             SettingsBackupEntry.StringEntry("alerts_pill_order"),
             SettingsBackupEntry.StringSetEntry("alerts_hidden_pills"),

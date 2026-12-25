@@ -984,32 +984,16 @@
     <string name="category_hospital">Hospital</string>
     <string name="category_entertainment">Entertainment</string>
     <string name="category_other">Other</string>
-    <!-- Finance account reporting scope -->
-    <string name="finance_scope_current">Accounts: %1$s</string>
-    <string name="finance_scope_manage">Manage accounts</string>
-    <string name="finance_scope_edit_labels">Edit dashboard names</string>
-    <string name="finance_scope_label_title">Tab name</string>
-    <string name="finance_scope_label_subtitle">Subtitle (optional)</string>
-    <string name="finance_scope_all_short">All</string>
-    <string name="finance_summary_net">Net movement</string>
-    <string name="finance_scope_title">Finance account selection</string>
-    <string name="finance_scope_help">Choose a reporting view and classify accounts. SMS and transaction history are unchanged.</string>
+    <!-- Finance account groups: which accounts the "This month" figures count -->
     <string name="finance_scope_all">All accounts</string>
     <string name="finance_scope_personal">Personal</string>
     <string name="finance_scope_business">Business</string>
     <string name="finance_scope_other">Other</string>
-    <string name="finance_scope_custom">Custom</string>
-    <string name="finance_scope_unclassified">Unclassified</string>
-    <string name="finance_scope_no_accounts">No identifiable accounts yet.</string>
-    <string name="finance_scope_account">%1$s · •%2$s</string>
-    <string name="finance_scope_include">Include in custom view</string>
-    <string name="finance_scope_save">Save view</string>
-    <string name="finance_scope_cancel">Cancel</string>
-    <string name="finance_scope_empty">No accounts or transactions in this view. Change account selection above.</string>
-    <string name="finance_scope_save_failed">Could not save account selection. Please try again.</string>
-    <string name="finance_scope_bank_balance">Last reported bank balance</string>
-    <string name="finance_scope_balance_unavailable">Not available</string>
-    <string name="finance_scope_balance_coverage">Balances available for %1$d of %2$d bank accounts</string>
-    <string name="finance_scope_balance_older">Accounts with no update for over a year: %1$d</string>
-    <string name="finance_scope_balance_note">Based on stored SMS balances, not live bank data. Balance dates may differ. Credit cards and wallets are excluded.</string>
+    <string name="finance_scope_change">Change which accounts are counted</string>
+    <string name="finance_summary_value_desc_scoped">This month, %5$s only: net %1$s, %2$s received, %3$s spent, %4$d transactions</string>
+    <string name="account_group_title">Account group</string>
+    <string name="account_group_none">No group</string>
+    <string name="account_group_help">Put this account in a group to count it on its own in the Finance tab\'s This month figures. The account and its messages do not change.</string>
+    <string name="account_nickname_label">Nickname (optional)</string>
+    <string name="account_group_edit">Change group or nickname</string>
 </resources>

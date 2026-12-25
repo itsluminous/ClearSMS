@@ -5,7 +5,6 @@ import app.clearsms.ui.finance.FinanceAccountGroup
 import app.clearsms.ui.finance.FinanceAccountKey
 import app.clearsms.ui.finance.FinanceAccountScope
 import app.clearsms.ui.finance.FinanceAccountSelection
-import app.clearsms.ui.finance.FinanceScopeLabel
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -18,96 +17,77 @@ class FinanceAccountSelectionCodecTest {
         FinanceAccountSelection(
             scope = FinanceAccountScope.PERSONAL,
             groups = mapOf(personal to FinanceAccountGroup.PERSONAL, business to FinanceAccountGroup.BUSINESS),
-            customAccounts = setOf(personal),
+            accountLabels = mapOf(personal to "Self"),
         )
 
+    private fun roundTrip(value: FinanceAccountSelection) = FinanceAccountSelectionCodec.decode(FinanceAccountSelectionCodec.encode(value))
+
     @Test
-    fun `missing preference preserves original all accounts view`() {
+    fun `a missing preference is the default all-accounts view`() {
         assertThat(FinanceAccountSelectionCodec.decode(null)).isEqualTo(FinanceAccountSelection())
+        assertThat(FinanceAccountSelectionCodec.decode("")).isEqualTo(FinanceAccountSelection())
     }
 
     @Test
-    fun `all scopes and classifications round trip`() {
+    fun `every scope, group and nickname round trips`() {
         FinanceAccountScope.entries.forEach { scope ->
             val value = selection.copy(scope = scope)
-            assertThat(FinanceAccountSelectionCodec.decode(FinanceAccountSelectionCodec.encode(value))).isEqualTo(value)
+            assertThat(roundTrip(value)).isEqualTo(value)
         }
     }
 
     @Test
-    fun `empty custom selection round trips without becoming all`() {
-        val empty = FinanceAccountSelection(scope = FinanceAccountScope.CUSTOM)
-        assertThat(FinanceAccountSelectionCodec.decode(FinanceAccountSelectionCodec.encode(empty))).isEqualTo(empty)
+    fun `an unknown bank (blank name) round trips`() {
+        val unknown = FinanceAccountKey("", "4444")
+        val value = selection.withGroup(unknown, FinanceAccountGroup.OTHER)
+        assertThat(roundTrip(value)).isEqualTo(value)
     }
 
     @Test
-    fun `malformed and unsupported settings fail closed`() {
-        val empty = FinanceAccountSelection(scope = FinanceAccountScope.CUSTOM)
-        assertThat(FinanceAccountSelectionCodec.decode("broken")).isEqualTo(empty)
-        assertThat(
-            FinanceAccountSelectionCodec.decode("""{"version":2,"scope":"ALL","groups":[],"customAccounts":[]}"""),
-        ).isEqualTo(empty)
+    fun `unreadable data falls back to all accounts, never an empty view`() {
+        assertThat(FinanceAccountSelectionCodec.decode("broken")).isEqualTo(FinanceAccountSelection())
+        assertThat(FinanceAccountSelectionCodec.decode("[1,2]")).isEqualTo(FinanceAccountSelection())
     }
 
     @Test
-    fun `same account digits at different banks remain separate`() {
-        val other = FinanceAccountKey("Bank B", "1234")
-        val value = selection.copy(groups = selection.groups + (other to FinanceAccountGroup.OTHER))
-        assertThat(FinanceAccountSelectionCodec.decode(FinanceAccountSelectionCodec.encode(value))).isEqualTo(value)
+    fun `entries from a newer version are skipped and the rest is kept`() {
+        val newer =
+            """
+            {"version":2,"scope":"FAMILY","groups":[
+              {"account":{"bankName":"Bank A","accountNumber":"1234"},"group":"PERSONAL"},
+              {"account":{"bankName":"Bank A","accountNumber":"5678"},"group":"FAMILY"},
+              {"account":{"bankName":"Bank A","accountNumber":""},"group":"BUSINESS"}
+            ],"accountLabels":[{"account":{"bankName":"Bank A","accountNumber":"1234"},"subtitle":"Self"}],"future":true}
+            """.trimIndent()
+        val decoded = FinanceAccountSelectionCodec.decode(newer)
+        assertThat(decoded.scope).isEqualTo(FinanceAccountScope.ALL)
+        assertThat(decoded.groups).containsExactly(personal, FinanceAccountGroup.PERSONAL)
+        assertThat(decoded.accountLabels).containsExactly(personal, "Self")
     }
 
     @Test
-    fun `old saved selections without labels remain readable`() {
-        val old = """{"version":1,"scope":"PERSONAL","groups":[],"customAccounts":[]}"""
-        assertThat(FinanceAccountSelectionCodec.decode(old))
-            .isEqualTo(FinanceAccountSelection(scope = FinanceAccountScope.PERSONAL))
-    }
-
-    @Test
-    fun `display names and subtitles round trip without changing classification`() {
-        val value =
-            selection.copy(
-                labels = mapOf(FinanceAccountScope.PERSONAL to FinanceScopeLabel("Personal", "Papa")),
-            )
-        val restored = FinanceAccountSelectionCodec.decode(FinanceAccountSelectionCodec.encode(value))
-        assertThat(restored).isEqualTo(value)
-        assertThat(restored.includes(personal)).isTrue()
-        assertThat(restored.includes(business)).isFalse()
-    }
-
-    @Test
-    fun `account subtitles are distinct and preserve scope and group labels`() {
-        val other = FinanceAccountKey("Bank B", "1234")
-        val value =
-            selection.copy(
-                labels = mapOf(FinanceAccountScope.PERSONAL to FinanceScopeLabel("Family", "Home")),
-                accountLabels = mapOf(personal to "Self", business to "Mom", other to "Other"),
-            )
-        val restored = FinanceAccountSelectionCodec.decode(FinanceAccountSelectionCodec.encode(value))
-        assertThat(restored).isEqualTo(value)
-        assertThat(restored.includes(personal)).isTrue()
-        assertThat(restored.includes(business)).isFalse()
-        assertThat(restored.copy(scope = FinanceAccountScope.ALL).accountLabels).isEqualTo(value.accountLabels)
-    }
-
-    @Test
-    fun `version one preferences with group labels still decode without account subtitles`() {
+    fun `the PR's first stored format still decodes`() {
+        // Written by the first version of this feature, with a CUSTOM scope
+        // and group titles that no longer exist.
         val old =
-            """{"version":1,"scope":"PERSONAL","groups":[],"customAccounts":[],"labels":[{"scope":"PERSONAL","title":"Family"}]}"""
-        val restored = FinanceAccountSelectionCodec.decode(old)
-        assertThat(restored.scope).isEqualTo(FinanceAccountScope.PERSONAL)
-        assertThat(restored.labels).containsEntry(FinanceAccountScope.PERSONAL, FinanceScopeLabel("Family"))
-        assertThat(restored.accountLabels).isEmpty()
+            """
+            {"version":1,"scope":"CUSTOM","groups":[{"account":{"bankName":"Bank A","accountNumber":"5678"},"group":"BUSINESS"}],
+             "customAccounts":[{"bankName":"Bank A","accountNumber":"1234"}],"labels":[{"scope":"PERSONAL","title":"Family"}]}
+            """.trimIndent()
+        val decoded = FinanceAccountSelectionCodec.decode(old)
+        assertThat(decoded.scope).isEqualTo(FinanceAccountScope.ALL)
+        assertThat(decoded.groups).containsExactly(business, FinanceAccountGroup.BUSINESS)
     }
 
     @Test
-    fun `repository instances over the same store retain selection`() =
+    fun `repository update is a read-modify-write over the stored value`() =
         runBlocking {
             val store = InMemoryPreferencesDataStore()
             val repository = SettingsRepositoryImpl(store)
             assertThat(repository.financeAccountSelection.first()).isEqualTo(FinanceAccountSelection())
-            val value = selection.copy(accountLabels = mapOf(personal to "Self", business to "Mom"))
-            repository.setFinanceAccountSelection(value)
-            assertThat(SettingsRepositoryImpl(store).financeAccountSelection.first()).isEqualTo(value)
+            repository.setFinanceAccountSelection(selection)
+            repository.updateFinanceAccountSelection { it.copy(scope = FinanceAccountScope.BUSINESS) }
+            assertThat(SettingsRepositoryImpl(store).financeAccountSelection.first())
+                .isEqualTo(selection.copy(scope = FinanceAccountScope.BUSINESS))
         }
 }

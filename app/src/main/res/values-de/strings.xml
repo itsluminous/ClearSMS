@@ -798,4 +798,16 @@
     <string name="transaction_type_credit">Gutschrift</string>
     <string name="cash_day_total">Tagessumme</string>
     <string name="cash_count_note">Bargeldzählung</string>
+    <!-- Finance account groups -->
+    <string name="finance_scope_all">Alle Konten</string>
+    <string name="finance_scope_personal">Privat</string>
+    <string name="finance_scope_business">Geschäftlich</string>
+    <string name="finance_scope_other">Sonstige</string>
+    <string name="finance_scope_change">Ändern, welche Konten gezählt werden</string>
+    <string name="finance_summary_value_desc_scoped">Dieser Monat, nur %5$s: netto %1$s, %2$s erhalten, %3$s ausgegeben, %4$d Transaktionen</string>
+    <string name="account_group_title">Kontogruppe</string>
+    <string name="account_group_none">Keine Gruppe</string>
+    <string name="account_group_help">Ordne dieses Konto einer Gruppe zu, um es in den Zahlen für diesen Monat im Finanzen-Tab getrennt zu zählen. Das Konto und seine Nachrichten bleiben unverändert.</string>
+    <string name="account_nickname_label">Spitzname (optional)</string>
+    <string name="account_group_edit">Gruppe oder Spitzname ändern</string>
 </resources>
