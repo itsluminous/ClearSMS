@@ -149,7 +149,7 @@ Everything shipped, and what's on the roadmap:
 - [x] Time-aware alerts with a complete, restorable "Older" archive
 - [x] Cross-bank UPI duplicate collapsing; retirement contributions as credits
 - [x] Optional cash wallet (Settings → Finance → Track cash, off by default): a cash balance you enter yourself, shown as the last row in Accounts, with quick add, edit, delete with undo, and Count cash to correct the balance (the correction is never counted as spending). It is kept apart from every SMS figure, in one currency, and travels in message backups
-- [x] Account groups: put an account in Personal, Business or Other (and give it a nickname) from its detail screen, then pick a group on the "This month" card to count only those accounts. The selector appears only once an account is in a group, the account, card and transaction lists always show everything, and transactions the app cannot tie to an account count in All accounts only
+- [x] Account groups: put an account in Personal, Business or Other (and give it a nickname) from its detail screen, then pick a group on the "This month" card to count only those accounts. The selector appears only once an account is in a group, the account, card and transaction lists always show everything, and transactions the app cannot tie to an account count in All accounts only. An account shown as "Unknown bank" cannot be grouped until a message names its bank, and if an app update later renames a bank, set that account's group again
 - [ ] Conversation details screen (per-sender rename, category & finance view)
 - [ ] Per-conversation custom notifications
 

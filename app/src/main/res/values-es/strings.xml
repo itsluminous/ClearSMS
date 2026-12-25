@@ -811,8 +811,8 @@
     <!-- Finance account groups -->
     <string name="finance_scope_all">Todas las cuentas</string>
     <string name="finance_scope_personal">Personal</string>
-    <string name="finance_scope_business">Negocio</string>
-    <string name="finance_scope_other">Otras</string>
+    <string name="finance_scope_business">Empresa</string>
+    <string name="finance_scope_other">Otros</string>
     <string name="finance_scope_change">Cambiar qué cuentas se cuentan</string>
     <string name="finance_summary_value_desc_scoped">Este mes, solo %5$s: neto %1$s, %2$s recibidos, %3$s gastados, %4$d transacciones</string>
     <string name="account_group_title">Grupo de la cuenta</string>

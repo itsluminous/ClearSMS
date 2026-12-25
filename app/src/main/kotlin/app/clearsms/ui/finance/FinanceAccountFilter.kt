@@ -5,8 +5,11 @@ import app.clearsms.data.db.TransactionEntity
 
 /**
  * Exact account identity, independent of a database row ID: the same
- * (last-4, bank) pair the accounts table keys on. The bank may be blank
- * ("Unknown bank" rows are real), the account number may not.
+ * (last-4, bank) pair the accounts table keys on. Both parts must be known.
+ * An "Unknown bank" row is a placeholder that ingestion renames in place
+ * once a message names its bank, so a key taken from it would go stale and
+ * silently drop the group; such accounts cannot be grouped and count in
+ * All accounts only.
  */
 data class FinanceAccountKey(
     val bankName: String,
@@ -18,7 +21,7 @@ data class FinanceAccountKey(
         fun from(
             bankName: String,
             accountNumber: String,
-        ): FinanceAccountKey? = if (accountNumber.isBlank()) null else FinanceAccountKey(bankName, accountNumber)
+        ): FinanceAccountKey? = if (bankName.isBlank() || accountNumber.isBlank()) null else FinanceAccountKey(bankName, accountNumber)
     }
 }
 
@@ -55,11 +58,21 @@ data class FinanceAccountSelection(
 
     fun groupOf(key: FinanceAccountKey?): FinanceAccountGroup? = key?.let(groups::get)
 
-    /** [key] with its group set to [group], or removed from every group when null. */
+    /**
+     * [key] with its group set to [group], or removed from every group when
+     * null. When that empties the group the stored scope points at, the
+     * scope goes back to ALL, so grouping an account later never narrows
+     * the figures again without the user choosing it.
+     */
     fun withGroup(
         key: FinanceAccountKey,
         group: FinanceAccountGroup?,
-    ): FinanceAccountSelection = copy(groups = if (group == null) groups - key else groups + (key to group))
+    ): FinanceAccountSelection {
+        val newGroups = if (group == null) groups - key else groups + (key to group)
+        val scopeGroup = scope.group
+        val newScope = if (scopeGroup != null && scopeGroup !in newGroups.values) FinanceAccountScope.ALL else scope
+        return copy(scope = newScope, groups = newGroups)
+    }
 
     /** [key] with its nickname set to [label] (trimmed), or cleared when blank. */
     fun withLabel(

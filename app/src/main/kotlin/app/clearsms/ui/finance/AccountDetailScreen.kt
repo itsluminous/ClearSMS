@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -154,7 +155,12 @@ fun AccountDetailScreen(
         if (state.loaded && state.groups.isEmpty() && state.filter == TxFilter.ALL) {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (state.canGroup) {
-                    AccountGroupRow(group = state.group, nickname = state.nickname, onClick = { groupDialogOpen = true })
+                    AccountGroupRow(
+                        group = state.group,
+                        nickname = state.nickname,
+                        onClick = { groupDialogOpen = true },
+                        modifier = Modifier.padding(16.dp),
+                    )
                 }
                 EmptyState(
                     icon = Icons.AutoMirrored.Outlined.ReceiptLong,
@@ -395,16 +401,37 @@ private fun AccountGroupRow(
     group: FinanceAccountGroup?,
     nickname: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // A card like the chart below it, so the row lines up with the rest of
+    // the screen instead of sitting at the ListItem's own inset.
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        AccountGroupListItem(group, nickname, onClick)
+    }
+}
+
+@Composable
+private fun AccountGroupListItem(
+    group: FinanceAccountGroup?,
+    nickname: String,
+    onClick: () -> Unit,
 ) {
     ListItem(
         headlineContent = { Text(stringResource(R.string.account_group_title)) },
         supportingContent = { Text(listOf(group.groupName(), nickname).filter { it.isNotBlank() }.joinToString(" · ")) },
         trailingContent = { Icon(Icons.Outlined.Edit, contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(R.string.account_group_edit), onClick = onClick),
+                .clickable(
+                    onClickLabel = stringResource(R.string.account_group_edit),
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
     )
 }
 

@@ -37,10 +37,28 @@ class FinanceAccountSelectionCodecTest {
     }
 
     @Test
-    fun `an unknown bank (blank name) round trips`() {
-        val unknown = FinanceAccountKey("", "4444")
-        val value = selection.withGroup(unknown, FinanceAccountGroup.OTHER)
-        assertThat(roundTrip(value)).isEqualTo(value)
+    fun `the stored value carries its version and names the nickname field`() {
+        val encoded = FinanceAccountSelectionCodec.encode(selection)
+        assertThat(encoded).contains("\"version\":1")
+        assertThat(encoded).contains("\"nickname\":\"Self\"")
+    }
+
+    @Test
+    fun `one malformed entry is skipped and the others are kept`() {
+        val mixed =
+            """
+            {"scope":"PERSONAL","groups":[
+              {"account":{"bankName":"Bank A","accountNumber":"1234"},"group":"PERSONAL"},
+              {"account":{"bankName":"Bank A","accountNumber":5678},"group":"BUSINESS"},
+              {"group":"OTHER"},
+              "nonsense",
+              {"account":{"bankName":"","accountNumber":"4444"},"group":"OTHER"}
+            ],"nicknames":[{"account":{"bankName":"Bank A","accountNumber":"1234"},"nickname":7}]}
+            """.trimIndent()
+        val decoded = FinanceAccountSelectionCodec.decode(mixed)
+        assertThat(decoded.scope).isEqualTo(FinanceAccountScope.PERSONAL)
+        assertThat(decoded.groups).containsExactly(personal, FinanceAccountGroup.PERSONAL)
+        assertThat(decoded.accountLabels).isEmpty()
     }
 
     @Test
@@ -50,7 +68,7 @@ class FinanceAccountSelectionCodecTest {
     }
 
     @Test
-    fun `entries from a newer version are skipped and the rest is kept`() {
+    fun `values from a newer version are skipped and the rest is kept`() {
         val newer =
             """
             {"version":2,"scope":"FAMILY","groups":[
@@ -77,6 +95,16 @@ class FinanceAccountSelectionCodecTest {
         val decoded = FinanceAccountSelectionCodec.decode(old)
         assertThat(decoded.scope).isEqualTo(FinanceAccountScope.ALL)
         assertThat(decoded.groups).containsExactly(business, FinanceAccountGroup.BUSINESS)
+    }
+
+    @Test
+    fun `nicknames written under the first version's field names still decode`() {
+        val old =
+            """
+            {"version":1,"scope":"ALL","groups":[],
+             "accountLabels":[{"account":{"bankName":"Bank A","accountNumber":"1234"},"subtitle":" Self "}]}
+            """.trimIndent()
+        assertThat(FinanceAccountSelectionCodec.decode(old).accountLabels).containsExactly(personal, "Self")
     }
 
     @Test

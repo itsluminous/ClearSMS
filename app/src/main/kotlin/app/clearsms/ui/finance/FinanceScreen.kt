@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -784,21 +785,6 @@ private fun SectionHeader(
     }
 }
 
-/**
- * The big monthly figure, now interactive: tapping expands an inline
- * breakdown (money in / money out with counts) in place. Expansion was chosen
- * over navigating to the transactions list because the list has no
- * month-scoped filter - jumping there would show *latest* transactions, not
- * "this month" - and expanding in place leaves the persisted pill selection
- * untouched, so the banner never fights the pill row's own state.
- *
- * The totals exclude self-transfers and credit-card bill payments (see
- * [MonthSummary]); the expanded breakdown says so, with the excluded sum.
- *
- * When balances are gated this card also hosts the labelled reveal button
- * ([BalanceRevealCardButton]) right under the masked figure - the button
- * consumes its own taps, so the card's expand tap and chevron are unaffected.
- */
 @Composable
 private fun AccountNickname(nickname: String?) {
     if (nickname.isNullOrBlank()) return
@@ -840,10 +826,22 @@ private fun MonthScopeSelector(
     Box {
         TextButton(
             onClick = { menuOpen = true },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { onClick(label = changeLabel, action = null) },
+            // Capped so a long group name at a large font size ellipsizes
+            // instead of squeezing the "This month" title to nothing.
+            modifier =
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .widthIn(max = 168.dp)
+                    .semantics { onClick(label = changeLabel, action = null) },
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
         ) {
-            Text(scopeName, style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = scopeName,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -853,7 +851,10 @@ private fun MonthScopeSelector(
                     text = { Text(option.displayName()) },
                     onClick = {
                         menuOpen = false
-                        if (!selected) onScopeChange(option)
+                        // Always written, even for the shown choice: the
+                        // stored scope can differ from the shown one (its
+                        // group emptied), and only a write clears it.
+                        onScopeChange(option)
                     },
                     leadingIcon = {
                         if (selected) Icon(Icons.Outlined.Check, contentDescription = null)
@@ -865,6 +866,21 @@ private fun MonthScopeSelector(
     }
 }
 
+/**
+ * The big monthly figure, now interactive: tapping expands an inline
+ * breakdown (money in / money out with counts) in place. Expansion was chosen
+ * over navigating to the transactions list because the list has no
+ * month-scoped filter - jumping there would show *latest* transactions, not
+ * "this month" - and expanding in place leaves the persisted pill selection
+ * untouched, so the banner never fights the pill row's own state.
+ *
+ * The totals exclude self-transfers and credit-card bill payments (see
+ * [MonthSummary]); the expanded breakdown says so, with the excluded sum.
+ *
+ * When balances are gated this card also hosts the labelled reveal button
+ * ([BalanceRevealCardButton]) right under the masked figure - the button
+ * consumes its own taps, so the card's expand tap and chevron are unaffected.
+ */
 @Composable
 private fun MonthSummaryCard(
     net: Double,

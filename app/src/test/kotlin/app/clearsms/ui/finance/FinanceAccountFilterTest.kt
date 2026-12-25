@@ -90,10 +90,13 @@ class FinanceAccountFilterTest {
     }
 
     @Test
-    fun `an account with an unknown bank can be grouped`() {
-        val value = selection.withGroup(key(unknownBank), FinanceAccountGroup.OTHER)
+    fun `an account with an unknown bank has no key, so it counts in all accounts only`() {
+        // Ingestion renames an "Unknown bank" row in place once its bank is
+        // known; a key taken before that would go stale and lose the group.
+        assertThat(FinanceAccountKey.from(unknownBank)).isNull()
+        assertThat(selection.usedGroups(listOf(unknownBank))).isEmpty()
         val rows = listOf(tx(1, unknownBank), tx(2, unknownBank, linkedId = null))
-        assertThat(inGroup(FinanceAccountGroup.OTHER, rows, value)).containsExactly(1L, 2L)
+        for (group in FinanceAccountGroup.entries) assertThat(inGroup(group, rows)).isEmpty()
     }
 
     @Test
@@ -156,6 +159,17 @@ class FinanceAccountFilterTest {
         assertThat(selection.withLabel(k, "  Self  ").accountLabels[k]).isEqualTo("Self")
         assertThat(selection.withLabel(k, long).accountLabels[k]).hasLength(FinanceAccountSelection.MAX_LABEL_LENGTH)
         assertThat(selection.withLabel(k, "Self").withLabel(k, "   ").accountLabels).doesNotContainKey(k)
+    }
+
+    @Test
+    fun `emptying the stored scope's group resets the scope to all`() {
+        val business = selection.copy(scope = FinanceAccountScope.BUSINESS)
+        val emptied = business.withGroup(key(office), null)
+        assertThat(emptied.scope).isEqualTo(FinanceAccountScope.ALL)
+        // Grouping an account as Business again does not re-narrow the figures.
+        assertThat(emptied.withGroup(key(otherBank), FinanceAccountGroup.BUSINESS).scope).isEqualTo(FinanceAccountScope.ALL)
+        // Emptying a different group keeps the chosen scope.
+        assertThat(business.withGroup(key(personal), null).withGroup(key(card), null).scope).isEqualTo(FinanceAccountScope.BUSINESS)
     }
 
     @Test

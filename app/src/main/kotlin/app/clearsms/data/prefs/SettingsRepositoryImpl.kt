@@ -30,6 +30,7 @@ import app.clearsms.ui.alerts.AlertFilter
 import app.clearsms.ui.conversation.MessageSelectionAction
 import app.clearsms.ui.finance.FinanceAccountSelection
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** Default [SettingsRepository] over a Preferences [DataStore]. */
@@ -382,7 +383,12 @@ class SettingsRepositoryImpl(
     }
 
     override val financeAccountSelection: Flow<FinanceAccountSelection> =
-        dataStore.data.map { FinanceAccountSelectionCodec.decode(it[KEY_FINANCE_ACCOUNT_SELECTION]) }
+        dataStore.data
+            // Any DataStore write re-emits every key; re-decode and rebuild
+            // Finance only when this value actually changed.
+            .map { it[KEY_FINANCE_ACCOUNT_SELECTION] }
+            .distinctUntilChanged()
+            .map { FinanceAccountSelectionCodec.decode(it) }
 
     override suspend fun setFinanceAccountSelection(value: FinanceAccountSelection) {
         dataStore.edit { it[KEY_FINANCE_ACCOUNT_SELECTION] = FinanceAccountSelectionCodec.encode(value) }

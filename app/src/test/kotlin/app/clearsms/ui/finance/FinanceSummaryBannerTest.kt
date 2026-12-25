@@ -246,7 +246,7 @@ class FinanceSummaryBannerTest {
             tx(1, 10_000.0, TransactionType.CREDIT, now, account = "1111").copy(accountId = 1),
             tx(2, 15_000.0, TransactionType.DEBIT, now, account = "2222").copy(accountId = 2),
             tx(3, 20_000.0, TransactionType.DEBIT, now, account = "2222").copy(accountId = 2),
-            // A legacy row with no account link still resolves by (bank, last-4).
+            // An ungrouped account: counted in All accounts only.
             tx(4, 100.0, TransactionType.CREDIT, now, account = "3333"),
             tx(5, 0.0, TransactionType.CREDIT, now - 40L * 86_400_000L, account = "1111").copy(accountId = 1),
             tx(6, 0.0, TransactionType.CREDIT, now - 80L * 86_400_000L, account = "2222").copy(accountId = 2),

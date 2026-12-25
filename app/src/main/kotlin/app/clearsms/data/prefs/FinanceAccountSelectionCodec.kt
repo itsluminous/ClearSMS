@@ -6,26 +6,30 @@ import app.clearsms.ui.finance.FinanceAccountScope
 import app.clearsms.ui.finance.FinanceAccountSelection
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * Stores account groups, nicknames and the scope as one JSON value, keyed
  * by (bank, last-4) and never by database row IDs.
  *
- * The reader is lenient, like the settings-backup reader: an entry it does
- * not understand (a group or scope from a newer app version, a blank
- * account) is skipped and the rest is kept. Anything unreadable as a whole
- * falls back to the default - ALL, nothing grouped - which is exactly the
- * Finance screen of a user who never used groups. It never falls back to
- * an empty view that would show ₹0.
+ * The reader is lenient, like the settings-backup reader. Each entry is
+ * read on its own: one it does not understand (a group or scope from a
+ * newer app version, a blank account, a wrong field type) is skipped and
+ * the rest is kept. A value unreadable as a whole falls back to the
+ * default - ALL, nothing grouped - which is exactly the Finance screen of
+ * a user who never used groups. It never falls back to an empty view that
+ * would show ₹0.
  */
 internal object FinanceAccountSelectionCodec {
     @Serializable
     private data class StoredAccount(
         val bankName: String,
         val accountNumber: String,
-    ) {
-        fun key(): FinanceAccountKey? = FinanceAccountKey.from(bankName, accountNumber)
-    }
+    )
 
     @Serializable
     private data class StoredGroup(
@@ -34,18 +38,20 @@ internal object FinanceAccountSelectionCodec {
     )
 
     @Serializable
-    private data class StoredAccountLabel(
+    private data class StoredNickname(
         val account: StoredAccount,
-        val subtitle: String,
+        val nickname: String,
     )
 
     @Serializable
     private data class StoredSelection(
-        val version: Int = 1,
-        val scope: String = FinanceAccountScope.ALL.name,
-        val groups: List<StoredGroup> = emptyList(),
-        val accountLabels: List<StoredAccountLabel> = emptyList(),
+        val version: Int,
+        val scope: String,
+        val groups: List<StoredGroup>,
+        val nicknames: List<StoredNickname>,
     )
+
+    private const val VERSION = 1
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -57,40 +63,49 @@ internal object FinanceAccountSelectionCodec {
         json.encodeToString(
             StoredSelection.serializer(),
             StoredSelection(
-                version = 1,
+                version = VERSION,
                 scope = selection.scope.name,
                 groups =
                     selection.groups.keys.sortedWith(keyOrder).map { key ->
                         StoredGroup(stored(key), selection.groups.getValue(key).name)
                     },
-                accountLabels =
+                nicknames =
                     selection.accountLabels.keys.sortedWith(keyOrder).map { key ->
-                        StoredAccountLabel(stored(key), selection.accountLabels.getValue(key))
+                        StoredNickname(stored(key), selection.accountLabels.getValue(key))
                     },
             ),
         )
 
     fun decode(value: String?): FinanceAccountSelection {
         if (value.isNullOrBlank()) return FinanceAccountSelection()
-        val decoded =
-            runCatching { json.decodeFromString(StoredSelection.serializer(), value) }
-                .getOrElse { return FinanceAccountSelection() }
+        val root = runCatching { json.parseToJsonElement(value) }.getOrNull() as? JsonObject ?: return FinanceAccountSelection()
         val groups = mutableMapOf<FinanceAccountKey, FinanceAccountGroup>()
-        for (entry in decoded.groups) {
-            val key = entry.account.key() ?: continue
-            val group = FinanceAccountGroup.entries.firstOrNull { it.name == entry.group } ?: continue
+        for (entry in root.array("groups")) {
+            val key = entry.accountKey() ?: continue
+            val group = FinanceAccountGroup.entries.firstOrNull { it.name == entry.string("group") } ?: continue
             groups[key] = group
         }
         val labels = mutableMapOf<FinanceAccountKey, String>()
-        for (entry in decoded.accountLabels) {
-            val key = entry.account.key() ?: continue
-            val label = entry.subtitle.trim().take(FinanceAccountSelection.MAX_LABEL_LENGTH)
-            if (label.isNotEmpty()) labels[key] = label
+        // "accountLabels" / "subtitle" is the field name the feature's first
+        // version wrote; it is still read so those nicknames survive.
+        for (entry in root.array("nicknames") + root.array("accountLabels")) {
+            val key = entry.accountKey() ?: continue
+            val label = (entry.string("nickname") ?: entry.string("subtitle")).orEmpty().trim()
+            if (label.isNotEmpty() && key !in labels) labels[key] = label.take(FinanceAccountSelection.MAX_LABEL_LENGTH)
         }
-        return FinanceAccountSelection(
-            scope = FinanceAccountScope.entries.firstOrNull { it.name == decoded.scope } ?: FinanceAccountScope.ALL,
-            groups = groups,
-            accountLabels = labels,
-        )
+        val scope = FinanceAccountScope.entries.firstOrNull { it.name == root.string("scope") } ?: FinanceAccountScope.ALL
+        return FinanceAccountSelection(scope = scope, groups = groups, accountLabels = labels)
+    }
+
+    private fun JsonObject.array(name: String): List<JsonElement> = (this[name] as? JsonArray).orEmpty()
+
+    private fun JsonElement.string(name: String): String? =
+        ((this as? JsonObject)?.get(name) as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+
+    private fun JsonElement.accountKey(): FinanceAccountKey? {
+        val account = (this as? JsonObject)?.get("account") as? JsonObject ?: return null
+        val bank = account.string("bankName") ?: return null
+        val number = account.string("accountNumber") ?: return null
+        return FinanceAccountKey.from(bank, number)
     }
 }

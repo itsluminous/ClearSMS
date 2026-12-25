@@ -821,7 +821,7 @@
     <!-- Finance account groups -->
     <string name="finance_scope_all">Все счета</string>
     <string name="finance_scope_personal">Личные</string>
-    <string name="finance_scope_business">Рабочие</string>
+    <string name="finance_scope_business">Бизнес</string>
     <string name="finance_scope_other">Другие</string>
     <string name="finance_scope_change">Изменить, какие счета учитываются</string>
     <string name="finance_summary_value_desc_scoped">Этот месяц, только %5$s: итого %1$s, получено %2$s, потрачено %3$s, транзакций: %4$d</string>
