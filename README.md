@@ -233,6 +233,7 @@ by `scripts/translation_status.py` and checked by a unit test.
 | Hindi | `hi` | 849 / 849 | 100% |
 | Polish | `pl` | 849 / 849 | 100% |
 | Russian | `ru` | 849 / 849 | 100% |
+| Chinese (Simplified) | `zh-rCN` | 849 / 849 | 100% |
 
 Coverage counts strings the translation defines, out of 849 translatable items in English (each plural counted once); it measures presence, not quality. Regenerate with `python3 scripts/translation_status.py`.
 <!-- translation-status:end -->
