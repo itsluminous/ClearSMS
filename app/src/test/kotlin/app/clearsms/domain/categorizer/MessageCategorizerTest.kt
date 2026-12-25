@@ -108,6 +108,33 @@ class MessageCategorizerTest {
     }
 
     @Test
+    fun `promotional offer from a promotional sender stays promotional`() {
+        val senderId = SenderIdLookup { SenderInfo("Example Pay", Category.PROMOTIONAL, null) }
+        val result =
+            categorizer(senderIdLookup = senderId).categorize(
+                sender = "EXAMPLE",
+                body = "Get a 10% Cashback on your 2nd utility bill paid over Rs 500/- today. StopAd? SMS NO EXAMPLE",
+                userRules = emptyList(),
+                builtinRules = emptyList(),
+            )
+        assertThat(result.category).isEqualTo(Category.PROMOTIONAL)
+    }
+
+    @Test
+    fun `completed transaction from promotional sender is still lifted`() {
+        val senderId = SenderIdLookup { SenderInfo("Example Bank", Category.PROMOTIONAL, null) }
+        val result =
+            categorizer(senderIdLookup = senderId).categorize(
+                sender = "EXAMPLE",
+                body = "Rs.500 debited from A/c XX1234. Avl Bal Rs.4,500. T&C apply.",
+                userRules = emptyList(),
+                builtinRules = emptyList(),
+            )
+        assertThat(result.category).isEqualTo(Category.IMPORTANT)
+        assertThat(result.subCategory).isEqualTo(SubCategory.TRANSACTION)
+    }
+
+    @Test
     fun `content fallback detects scam - filed as SPAM and flagged`() {
         val result =
             categorizer().categorize(

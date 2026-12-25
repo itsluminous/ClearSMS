@@ -1483,6 +1483,13 @@ class MessageRepositoryImpl(
                     null
                 }
 
+                // Prepaid airtime advances lend airtime against the next
+                // top-up: never a transaction, from the parser (already null
+                // there) or from rule extracts.
+                transactionParser.isCreditAdvance(evalBody) -> {
+                    null
+                }
+
                 parsedTx != null -> {
                     mergeTransaction(parsedTx, result.typed, result.subCategory)
                 }
@@ -1613,6 +1620,13 @@ class MessageRepositoryImpl(
             transactionParser.requestedAmount(evalBody)?.let {
                 merged["requested_amount"] = it.toString()
             }
+        }
+        // A prepaid airtime advance moved no money either: a rule's raw
+        // "amount"/"type" extracts must not render as a credit the Finance
+        // tab never recorded.
+        if (transactionParser.isCreditAdvance(evalBody)) {
+            merged.remove("amount")
+            merged.remove("type")
         }
 
         return Enriched(

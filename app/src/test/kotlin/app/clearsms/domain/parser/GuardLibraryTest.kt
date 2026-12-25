@@ -102,6 +102,68 @@ class GuardLibraryTest {
     }
 
     @Test
+    fun `offer amount guard matches the amount on offer, not money that moved`() {
+        assertThat(matches(GuardId.OFFER_AMOUNT, "Buy 2 and get 1 FREE or Rs2000 OFF")).isTrue()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "your 2nd utility bill paid over Rs 500/- today")).isTrue()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "cashback on purchase above Rs.5,000")).isTrue()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "LKR 5 billion was allocated for a programme")).isTrue()
+        // Real movements and their footers are not offer amounts.
+        assertThat(matches(GuardId.OFFER_AMOUNT, "Rs.500 debited from A/c XX1234. T&C apply")).isFalse()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "Rs.2,000 off-us ATM withdrawal")).isFalse()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "Rs.50 cashback received in your wallet")).isFalse()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "You have made a purchase of Rs. 6999.00")).isFalse()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "Purchase at STOP & SHOP for Rs.1,250.00")).isFalse()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "POS txn at A CUT ABOVE Rs 1250.00")).isFalse()
+        assertThat(matches(GuardId.OFFER_AMOUNT, "Premium for just Rs.99. Paid via UPI")).isFalse()
+    }
+
+    @Test
+    fun `offer verb guard matches a purchase that is only possible`() {
+        assertThat(matches(GuardId.OFFER_VERB, "Eligible to purchase up to 2 devices!")).isTrue()
+        assertThat(matches(GuardId.OFFER_VERB, "Purchase at EXAMPLE for Rs.500 authorised")).isFalse()
+        assertThat(matches(GuardId.OFFER_VERB, "You have purchased Example Premium for just Rs.99")).isFalse()
+        assertThat(matches(GuardId.OFFER_VERB, "You have purchased 2 tickets for Rs 400 which must be collected")).isFalse()
+    }
+
+    @Test
+    fun `telco bonus guard and its money context stand-down`() {
+        assertThat(matches(GuardId.TELCO_BONUS, "You have received Rs. 100/- Bonus.")).isTrue()
+        assertThat(matches(GuardId.TELCO_BONUS, "You have received Rs.100 bonus on your reload!")).isTrue()
+        assertThat(matches(GuardId.TELCO_BONUS, "Rs.25,000 received towards annual bonus")).isFalse()
+        assertThat(matches(GuardId.MONEY_CONTEXT, "You have received Rs.5,000 bonus.\nUPI Ref 000000000001")).isTrue()
+        assertThat(matches(GuardId.MONEY_CONTEXT, "A/c XX1234: received Rs.25,000 bonus.")).isTrue()
+        assertThat(matches(GuardId.MONEY_CONTEXT, "You have received Rs.5,000 bonus. Reference No 000000000001.")).isTrue()
+        assertThat(matches(GuardId.MONEY_CONTEXT, "Credited to SB XX1234 on 12-08-26. UTR AXIS1234567890")).isTrue()
+        assertThat(matches(GuardId.MONEY_CONTEXT, "Dear customer, You have received Rs. 100/- Bonus.")).isFalse()
+    }
+
+    @Test
+    fun `credit advance guard fires on airtime advances being granted`() {
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Talktime loan of Rs.10 credited to your account")).isTrue()
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Emergency data of 1GB credited to your number")).isTrue()
+        assertThat(
+            matches(
+                GuardId.CREDIT_ADVANCE,
+                "an Auto Loan of Rs. 100/-. The processing fee of Rs.2/- will not be charged if you reload within 24 hours",
+            ),
+        ).isTrue()
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Auto Loan EMI of Rs.15,230.00 paid for loan no 12345678")).isFalse()
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Recharge of Rs 100 successful. Talktime credit Rs 81.75")).isFalse()
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Recharge of Rs 299 is successful. Talktime loan of Rs 10 recovered.")).isFalse()
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Rs.25 paid towards Emergency Data loan. Payment received.")).isFalse()
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Your Auto Loan of Rs.6,50,000 has been credited. Top-up loans available")).isFalse()
+        assertThat(matches(GuardId.CREDIT_ADVANCE, "Rs.2,50,000 credited under Emergency Credit Line Guarantee Scheme")).isFalse()
+    }
+
+    @Test
+    fun `credit advance repaid sees a completed payment but not a future recovery`() {
+        assertThat(matches(GuardId.CREDIT_ADVANCE_REPAID, "Recharge of Rs 299 is successful")).isTrue()
+        assertThat(matches(GuardId.CREDIT_ADVANCE_REPAID, "Rs 12 deducted towards Talktime loan")).isTrue()
+        assertThat(matches(GuardId.CREDIT_ADVANCE_REPAID, "Rs.500 credited to your wallet XX1234.")).isTrue()
+        assertThat(matches(GuardId.CREDIT_ADVANCE_REPAID, "Rs.12 will be deducted on next recharge.")).isFalse()
+    }
+
+    @Test
     fun `voucher guard fires on coupon and voucher grants`() {
         assertThat(matches(GuardId.VOUCHER, "Your Rs.500 voucher from your Credit Card expires on 30-09-26")).isTrue()
         assertThat(matches(GuardId.VOUCHER, "Use promo code SAVE20 by 31-08-26")).isTrue()
@@ -365,6 +427,30 @@ class GuardLibraryTest {
 
             GuardId.SALES_OFFER -> {
                 listOf("Offer valid till 31-10-2026")
+            }
+
+            GuardId.OFFER_AMOUNT -> {
+                listOf("Get Rs.500 OFF on your first order")
+            }
+
+            GuardId.OFFER_VERB -> {
+                listOf("Eligible to purchase up to 2 devices!")
+            }
+
+            GuardId.TELCO_BONUS -> {
+                listOf("You have received Rs. 100/- Bonus.")
+            }
+
+            GuardId.MONEY_CONTEXT -> {
+                listOf("credited to your A/c XX1234")
+            }
+
+            GuardId.CREDIT_ADVANCE -> {
+                listOf("Talktime loan of Rs.10 credited to your account")
+            }
+
+            GuardId.CREDIT_ADVANCE_REPAID -> {
+                listOf("Recharge of Rs 299 is successful")
             }
 
             GuardId.TIER_PREMIUM -> {

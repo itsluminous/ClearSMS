@@ -60,6 +60,24 @@ enum class GuardId(
     /** Sales-offer markers - a dated pitch is never promoted as a bill. */
     SALES_OFFER("sales_offer"),
 
+    /** Offer amounts ("Rs 2000 OFF", "paid over Rs 500") - always scrubbed before transaction detection. */
+    OFFER_AMOUNT("offer_amount"),
+
+    /** Purchase verbs that only name a possibility ("Eligible to purchase") - scrubbed before transaction detection. */
+    OFFER_VERB("offer_verb"),
+
+    /** A telco's prepaid bonus ("received Rs 100 Bonus.") - scrubbed unless [MONEY_CONTEXT] matches. */
+    TELCO_BONUS("telco_bonus"),
+
+    /** Account / payment-rail words - stands down [TELCO_BONUS]. */
+    MONEY_CONTEXT("money_context"),
+
+    /** Prepaid airtime advances being granted ("Talktime loan of Rs 10 credited") - never a transaction. */
+    CREDIT_ADVANCE("credit_advance"),
+
+    /** A completed payment in an advance message ("Recharge ... successful") - stands down [CREDIT_ADVANCE]. */
+    CREDIT_ADVANCE_REPAID("credit_advance_repaid"),
+
     /** "Premium" as a product tier - suppresses insurance evidence. */
     TIER_PREMIUM("tier_premium"),
 
