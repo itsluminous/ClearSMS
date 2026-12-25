@@ -46,7 +46,7 @@ class IppbIngestionTest {
 
     private val smsCharges =
         "Rs.1.77 is debited to A/C XX1234 towards SMS Alert charges for JUL-SEP 2026. " +
-            "Avl Bal: Rs. 1000.00 on 18-11-2026 13:33:28-IPPB"
+            "Avl Bal: Rs. 1000.00 on 01-10-2026 10:00:00-IPPB"
 
     @Before
     fun setUp() {

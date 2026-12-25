@@ -56,7 +56,7 @@ class SenderBankResolutionTest {
     fun `ippb sender resolves to a plausible issuer so its account can be created`() {
         val body =
             "Rs.1.77 is debited to A/C XX1234 towards SMS Alert charges for JUL-SEP 2026. " +
-                "Avl Bal: Rs. 1000.00 on 18-11-2026 13:33:28-IPPB"
+                "Avl Bal: Rs. 1000.00 on 01-10-2026 10:00:00-IPPB"
         val name = SenderNameResolver.bankNameFor("VM-IPBMSG-S", body)
         assertThat(name).isEqualTo("India Post Payments Bank")
         assertThat(SenderNameResolver.isPlausibleIssuer(name)).isTrue()
