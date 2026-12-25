@@ -829,5 +829,6 @@
     <string name="account_group_none">Bez grupy</string>
     <string name="account_group_help">Dodaj to konto do grupy, aby liczyć je osobno w danych za ten miesiąc na karcie Finanse. Konto i jego wiadomości się nie zmieniają.</string>
     <string name="account_nickname_label">Pseudonim (opcjonalnie)</string>
+    <string name="account_group_unavailable">Grupy wymagają znanego banku. To konto jest liczone we Wszystkich kontach, dopóki wiadomość nie poda jego banku.</string>
     <string name="account_group_edit">Zmień grupę lub pseudonim</string>
 </resources>

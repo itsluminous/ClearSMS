@@ -807,5 +807,6 @@
     <string name="account_group_none">कोई समूह नहीं</string>
     <string name="account_group_help">इस खाते को किसी समूह में रखें, ताकि फ़ाइनेंस टैब के इस महीने के आँकड़ों में इसे अलग से गिना जा सके। खाता और उसके संदेश नहीं बदलते।</string>
     <string name="account_nickname_label">उपनाम (वैकल्पिक)</string>
+    <string name="account_group_unavailable">समूह के लिए बैंक का नाम पता होना ज़रूरी है। जब तक कोई संदेश इसके बैंक का नाम नहीं बताता, यह खाता सभी खातों में गिना जाता है।</string>
     <string name="account_group_edit">समूह या उपनाम बदलें</string>
 </resources>

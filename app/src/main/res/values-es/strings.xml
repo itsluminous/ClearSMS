@@ -819,5 +819,6 @@
     <string name="account_group_none">Sin grupo</string>
     <string name="account_group_help">Pon esta cuenta en un grupo para contarla por separado en las cifras de este mes de la pestaña Finanzas. La cuenta y sus mensajes no cambian.</string>
     <string name="account_nickname_label">Apodo (opcional)</string>
+    <string name="account_group_unavailable">Los grupos necesitan un banco conocido. Esta cuenta cuenta en Todas las cuentas hasta que un mensaje indique su banco.</string>
     <string name="account_group_edit">Cambiar grupo o apodo</string>
 </resources>

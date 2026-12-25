@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -819,20 +818,15 @@ private fun MonthScopeSelector(
     scopeName: String,
     usedGroups: List<FinanceAccountGroup>,
     onScopeChange: (FinanceAccountScope) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val changeLabel = stringResource(R.string.finance_scope_change)
     val options = listOf(FinanceAccountScope.ALL) + FinanceAccountScope.entries.filter { it.group in usedGroups }
-    Box {
+    Box(modifier) {
         TextButton(
             onClick = { menuOpen = true },
-            // Capped so a long group name at a large font size ellipsizes
-            // instead of squeezing the "This month" title to nothing.
-            modifier =
-                Modifier
-                    .heightIn(min = 48.dp)
-                    .widthIn(max = 168.dp)
-                    .semantics { onClick(label = changeLabel, action = null) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { onClick(label = changeLabel, action = null) },
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
         ) {
             Text(
@@ -957,6 +951,11 @@ private fun MonthSummaryCard(
                         scopeName = scopeName,
                         usedGroups = usedGroups,
                         onScopeChange = onScopeChange,
+                        // At most half the header, so a long group name at a
+                        // large font size ellipsizes instead of squeezing the
+                        // "This month" title; both use the full width they need
+                        // when it is there.
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
                 Icon(

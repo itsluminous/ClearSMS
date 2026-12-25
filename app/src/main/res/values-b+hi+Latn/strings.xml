@@ -817,5 +817,6 @@
     <string name="account_group_none">Koi group nahi</string>
     <string name="account_group_help">Is account ko kisi group mein daalein, taaki Finance tab ke is mahine ke figures mein ise alag se gina jaaye. Account aur uske messages nahi badalte.</string>
     <string name="account_nickname_label">Nickname (optional)</string>
+    <string name="account_group_unavailable">Group ke liye bank ka naam pata hona zaroori hai. Jab tak koi message iske bank ka naam nahi batata, yeh account Saare accounts mein gina jaata hai.</string>
     <string name="account_group_edit">Group ya nickname badlein</string>
 </resources>

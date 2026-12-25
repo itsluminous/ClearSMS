@@ -83,7 +83,7 @@ internal object FinanceAccountSelectionCodec {
         for (entry in root.array("groups")) {
             val key = entry.accountKey() ?: continue
             val group = FinanceAccountGroup.entries.firstOrNull { it.name == entry.string("group") } ?: continue
-            groups[key] = group
+            if (key !in groups) groups[key] = group
         }
         val labels = mutableMapOf<FinanceAccountKey, String>()
         // "accountLabels" / "subtitle" is the field name the feature's first
@@ -94,7 +94,7 @@ internal object FinanceAccountSelectionCodec {
             if (label.isNotEmpty() && key !in labels) labels[key] = label.take(FinanceAccountSelection.MAX_LABEL_LENGTH)
         }
         val scope = FinanceAccountScope.entries.firstOrNull { it.name == root.string("scope") } ?: FinanceAccountScope.ALL
-        return FinanceAccountSelection(scope = scope, groups = groups, accountLabels = labels)
+        return FinanceAccountSelection(scope = scope, groups = groups, accountLabels = labels).normalized()
     }
 
     private fun JsonObject.array(name: String): List<JsonElement> = (this[name] as? JsonArray).orEmpty()

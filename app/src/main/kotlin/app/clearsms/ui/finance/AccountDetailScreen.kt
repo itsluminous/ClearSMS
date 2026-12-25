@@ -154,7 +154,9 @@ fun AccountDetailScreen(
     ) { padding ->
         if (state.loaded && state.groups.isEmpty() && state.filter == TxFilter.ALL) {
             Column(Modifier.fillMaxSize().padding(padding)) {
-                if (state.canGroup) {
+                if (!state.canGroup) {
+                    AccountGroupUnavailable(Modifier.padding(16.dp))
+                } else {
                     AccountGroupRow(
                         group = state.group,
                         nickname = state.nickname,
@@ -178,9 +180,11 @@ fun AccountDetailScreen(
                     .PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (state.canGroup) {
-                item(key = "group") {
+            item(key = "group") {
+                if (state.canGroup) {
                     AccountGroupRow(group = state.group, nickname = state.nickname, onClick = { groupDialogOpen = true })
+                } else {
+                    AccountGroupUnavailable()
                 }
             }
             item(key = "chart") {
@@ -410,6 +414,21 @@ private fun AccountGroupRow(
         modifier = modifier.fillMaxWidth(),
     ) {
         AccountGroupListItem(group, nickname, onClick)
+    }
+}
+
+/** Shown instead of the group row for an "Unknown bank" account, so its absence is explained. */
+@Composable
+private fun AccountGroupUnavailable(modifier: Modifier = Modifier) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.account_group_title)) },
+            supportingContent = { Text(stringResource(R.string.account_group_unavailable)) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
     }
 }
 

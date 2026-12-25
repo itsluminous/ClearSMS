@@ -197,6 +197,19 @@ class FinanceViewModel
                             buildState(transactions, accounts, page, selection)
                         }
                     }.onEach { state ->
+                        // The stored scope points at a group no live account
+                        // is in (its accounts were removed): the card already
+                        // shows All accounts, and the selector is gone, so
+                        // store ALL too. Otherwise grouping an account later
+                        // would narrow the figures without the user choosing it.
+                        val stored = state.accountSelection.scope
+                        if (stored != FinanceAccountScope.ALL && state.monthScope == FinanceAccountScope.ALL) {
+                            viewModelScope.launch(ioDispatcher) {
+                                settingsRepository.updateFinanceAccountSelection {
+                                    if (it.scope == stored) it.copy(scope = FinanceAccountScope.ALL) else it
+                                }
+                            }
+                        }
                         // The requested page arrived (or the list is exhausted) - clear the pending flag.
                         val satisfied = state.latestTransactions.size >= txLimit.value || !state.hasMoreTransactions
                         if (satisfied) loadingMore.value = false

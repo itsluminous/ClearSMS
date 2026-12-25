@@ -995,5 +995,6 @@
     <string name="account_group_none">No group</string>
     <string name="account_group_help">Put this account in a group to count it on its own in the Finance tab\'s This month figures. The account and its messages do not change.</string>
     <string name="account_nickname_label">Nickname (optional)</string>
+    <string name="account_group_unavailable">Groups need a known bank. This account counts in All accounts until a message names its bank.</string>
     <string name="account_group_edit">Change group or nickname</string>
 </resources>

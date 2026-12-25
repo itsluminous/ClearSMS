@@ -809,5 +809,6 @@
     <string name="account_group_none">Keine Gruppe</string>
     <string name="account_group_help">Ordne dieses Konto einer Gruppe zu, um es in den Zahlen für diesen Monat im Finanzen-Tab getrennt zu zählen. Das Konto und seine Nachrichten bleiben unverändert.</string>
     <string name="account_nickname_label">Spitzname (optional)</string>
+    <string name="account_group_unavailable">Gruppen brauchen eine bekannte Bank. Dieses Konto zählt unter Alle Konten, bis eine Nachricht seine Bank nennt.</string>
     <string name="account_group_edit">Gruppe oder Spitzname ändern</string>
 </resources>

@@ -235,6 +235,47 @@ class FinanceSummaryBannerTest {
             job.cancel()
         }
 
+    @Test
+    fun `a stored scope whose accounts are all gone is stored back as all accounts`() =
+        runTest(dispatcher) {
+            val now = ZonedDateTime.now().toInstant().toEpochMilli()
+            val accounts = scopeAccounts(now)
+            finance.accounts.value = accounts
+            finance.transactions.value = scopeTransactions(now)
+            // Business holds only a key for an account row that was removed.
+            settings.financeAccountSelection.value =
+                FinanceAccountSelection(
+                    scope = FinanceAccountScope.BUSINESS,
+                    groups =
+                        mapOf(
+                            FinanceAccountKey("Bank", "9999") to FinanceAccountGroup.BUSINESS,
+                            checkNotNull(FinanceAccountKey.from(accounts[0])) to FinanceAccountGroup.PERSONAL,
+                        ),
+                )
+            val vm = viewModel()
+            val job = launch { vm.uiState.collect {} }
+            assertThat(vm.uiState.value.monthScope).isEqualTo(FinanceAccountScope.ALL)
+            assertThat(settings.financeAccountSelection.value.scope).isEqualTo(FinanceAccountScope.ALL)
+            // So putting an account in Business later does not narrow the card by itself.
+            settings.updateFinanceAccountSelection {
+                it.withGroup(
+                    checkNotNull(FinanceAccountKey.from(accounts[1])),
+                    FinanceAccountGroup.BUSINESS,
+                )
+            }
+            assertThat(vm.uiState.value.monthScope).isEqualTo(FinanceAccountScope.ALL)
+            job.cancel()
+        }
+
+    @Test
+    fun `picking the scope already shown still stores it`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            settings.financeAccountSelection.value = FinanceAccountSelection(scope = FinanceAccountScope.OTHER)
+            vm.setMonthScope(FinanceAccountScope.ALL)
+            assertThat(settings.financeAccountSelection.value.scope).isEqualTo(FinanceAccountScope.ALL)
+        }
+
     /** Personal (1111), business (2222) and an ungrouped third account (3333). */
     private fun scopeAccounts(now: Long) =
         listOf("1111", "2222", "3333").mapIndexed { i, number ->

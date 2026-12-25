@@ -6,7 +6,9 @@ import app.clearsms.ui.finance.FinanceAccountKey
 import app.clearsms.ui.finance.FinanceAccountScope
 import app.clearsms.ui.finance.FinanceAccountSelection
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
@@ -30,8 +32,9 @@ class FinanceAccountSelectionCodecTest {
 
     @Test
     fun `every scope, group and nickname round trips`() {
+        val withOther = selection.withGroup(FinanceAccountKey("Bank B", "9999"), FinanceAccountGroup.OTHER)
         FinanceAccountScope.entries.forEach { scope ->
-            val value = selection.copy(scope = scope)
+            val value = withOther.copy(scope = scope)
             assertThat(roundTrip(value)).isEqualTo(value)
         }
     }
@@ -96,6 +99,44 @@ class FinanceAccountSelectionCodecTest {
         assertThat(decoded.scope).isEqualTo(FinanceAccountScope.ALL)
         assertThat(decoded.groups).containsExactly(business, FinanceAccountGroup.BUSINESS)
     }
+
+    @Test
+    fun `a scope whose group has no entry is read as all accounts`() {
+        val dangling =
+            """{"scope":"BUSINESS","groups":[{"account":{"bankName":"Bank A","accountNumber":"1234"},"group":"PERSONAL"}]}"""
+        assertThat(FinanceAccountSelectionCodec.decode(dangling).scope).isEqualTo(FinanceAccountScope.ALL)
+        // Its only Business entry has a blank bank, which is dropped: same result.
+        val blankOnly = """{"scope":"BUSINESS","groups":[{"account":{"bankName":"","accountNumber":"1"},"group":"BUSINESS"}]}"""
+        assertThat(FinanceAccountSelectionCodec.decode(blankOnly).scope).isEqualTo(FinanceAccountScope.ALL)
+    }
+
+    @Test
+    fun `duplicate entries resolve to the first one, for groups and nicknames alike`() {
+        val dupes =
+            """
+            {"groups":[{"account":{"bankName":"Bank A","accountNumber":"1234"},"group":"PERSONAL"},
+                       {"account":{"bankName":"Bank A","accountNumber":"1234"},"group":"BUSINESS"}],
+             "nicknames":[{"account":{"bankName":"Bank A","accountNumber":"1234"},"nickname":"New"}],
+             "accountLabels":[{"account":{"bankName":"Bank A","accountNumber":"1234"},"subtitle":"Old"}]}
+            """.trimIndent()
+        val decoded = FinanceAccountSelectionCodec.decode(dupes)
+        assertThat(decoded.groups).containsExactly(personal, FinanceAccountGroup.PERSONAL)
+        assertThat(decoded.accountLabels).containsExactly(personal, "New")
+    }
+
+    @Test
+    fun `an unrelated settings write does not re-emit the selection`() =
+        runBlocking<Unit> {
+            val store = InMemoryPreferencesDataStore()
+            val repository = SettingsRepositoryImpl(store)
+            repository.setFinanceAccountSelection(selection)
+            val emissions = mutableListOf<FinanceAccountSelection>()
+            val job = launch(Dispatchers.Unconfined) { repository.financeAccountSelection.collect { emissions += it } }
+            repository.setShowBalance(false)
+            repository.setShowBalance(true)
+            job.cancel()
+            assertThat(emissions).containsExactly(selection)
+        }
 
     @Test
     fun `nicknames written under the first version's field names still decode`() {

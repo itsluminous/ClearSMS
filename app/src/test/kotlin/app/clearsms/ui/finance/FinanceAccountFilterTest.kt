@@ -168,8 +168,16 @@ class FinanceAccountFilterTest {
         assertThat(emptied.scope).isEqualTo(FinanceAccountScope.ALL)
         // Grouping an account as Business again does not re-narrow the figures.
         assertThat(emptied.withGroup(key(otherBank), FinanceAccountGroup.BUSINESS).scope).isEqualTo(FinanceAccountScope.ALL)
+        // Moving the last Business account to another group also empties it.
+        assertThat(business.withGroup(key(office), FinanceAccountGroup.OTHER).scope).isEqualTo(FinanceAccountScope.ALL)
         // Emptying a different group keeps the chosen scope.
         assertThat(business.withGroup(key(personal), null).withGroup(key(card), null).scope).isEqualTo(FinanceAccountScope.BUSINESS)
+    }
+
+    @Test
+    fun `a key cannot be built with a blank part`() {
+        assertThat(runCatching { FinanceAccountKey("", "1234") }.isFailure).isTrue()
+        assertThat(FinanceAccountKey.from("Bank A", " ")).isNull()
     }
 
     @Test

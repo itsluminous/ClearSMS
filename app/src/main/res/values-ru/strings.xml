@@ -829,5 +829,6 @@
     <string name="account_group_none">Без группы</string>
     <string name="account_group_help">Добавьте счёт в группу, чтобы учитывать его отдельно в цифрах этого месяца на вкладке «Финансы». Счёт и его сообщения не меняются.</string>
     <string name="account_nickname_label">Псевдоним (необязательно)</string>
+    <string name="account_group_unavailable">Для групп нужен известный банк. Этот счёт учитывается во «Всех счетах», пока сообщение не назовёт его банк.</string>
     <string name="account_group_edit">Изменить группу или псевдоним</string>
 </resources>

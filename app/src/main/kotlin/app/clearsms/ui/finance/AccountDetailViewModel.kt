@@ -67,7 +67,11 @@ data class AccountDetailUiState(
     val balanceGated: Boolean = false,
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
-    /** False when the account has no number to key a group on; the group row is then hidden. */
+    /**
+     * False for an account with no number or an unknown bank (see
+     * [FinanceAccountKey]): the screen then explains that it cannot be
+     * grouped instead of offering the editor.
+     */
     val canGroup: Boolean = false,
     /** The Finance account group this account is in, null for none. */
     val group: FinanceAccountGroup? = null,

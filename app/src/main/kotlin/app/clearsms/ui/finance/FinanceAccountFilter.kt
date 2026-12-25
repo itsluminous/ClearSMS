@@ -10,11 +10,20 @@ import app.clearsms.data.db.TransactionEntity
  * once a message names its bank, so a key taken from it would go stale and
  * silently drop the group; such accounts cannot be grouped and count in
  * All accounts only.
+ *
+ * Limit: the key follows the bank NAME. If a later app version renames a
+ * bank (a newly curated issuer name), that account's group and nickname no
+ * longer match and must be set again; its money then counts in All only,
+ * never in a wrong group.
  */
 data class FinanceAccountKey(
     val bankName: String,
     val accountNumber: String,
 ) {
+    init {
+        require(bankName.isNotBlank() && accountNumber.isNotBlank()) { "use FinanceAccountKey.from for unchecked input" }
+    }
+
     companion object {
         fun from(account: AccountEntity): FinanceAccountKey? = from(account.bankName, account.accountNumber)
 
@@ -87,6 +96,16 @@ data class FinanceAccountSelection(
     fun usedGroups(accounts: List<AccountEntity>): List<FinanceAccountGroup> {
         val used = accounts.mapNotNullTo(mutableSetOf()) { groupOf(FinanceAccountKey.from(it)) }
         return FinanceAccountGroup.entries.filter { it in used }
+    }
+
+    /**
+     * This selection with a scope whose group holds no group entry at all
+     * reset to ALL. Applied on every read, so a restored, older or
+     * partly-unreadable value can never point at an empty group.
+     */
+    fun normalized(): FinanceAccountSelection {
+        val group = scope.group ?: return this
+        return if (group in groups.values) this else copy(scope = FinanceAccountScope.ALL)
     }
 
     /**
