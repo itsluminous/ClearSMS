@@ -222,7 +222,25 @@ class FinanceViewModel
             val total = transactions.size
             // Headline totals go through MonthSummary so self-transfers and
             // card-bill payments are not double counted (see its kdoc).
-            val monthTotals = MonthSummary.compute(monthTxs, MonthSummary.cardIdentity(accounts))
+            val monthStart =
+                currentMonth
+                    .atDay(1)
+                    .atStartOfDay(zone)
+                    .toInstant()
+                    .toEpochMilli()
+            val nextMonthStart =
+                currentMonth
+                    .plusMonths(1)
+                    .atDay(1)
+                    .atStartOfDay(zone)
+                    .toInstant()
+                    .toEpochMilli()
+            val pairingRows =
+                transactions.filter {
+                    it.timestamp >= monthStart - ReceiptEchoPairing.WINDOW_MS &&
+                        it.timestamp < nextMonthStart + ReceiptEchoPairing.WINDOW_MS
+                }
+            val monthTotals = MonthSummary.compute(monthTxs, MonthSummary.cardIdentity(accounts), pairingRows)
             val nowMs = System.currentTimeMillis()
             val accountSplit =
                 StaleAccounts.partition(

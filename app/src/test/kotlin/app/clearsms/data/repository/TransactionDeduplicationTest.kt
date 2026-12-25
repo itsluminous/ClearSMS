@@ -40,6 +40,17 @@ class TransactionDeduplicationTest {
     )
 
     @Test
+    fun `collapsing two alerts keeps card-payment evidence from either row`() {
+        val alert = tx(id = 1, reference = null).copy(cardPayment = true)
+        val statementLine = tx(id = 2, reference = "REF12345678").copy(cardPayment = false)
+
+        assertThat(TransactionDeduplication.collapse(alert, statementLine).cardPayment).isTrue()
+        assertThat(TransactionDeduplication.collapse(statementLine, alert).cardPayment).isTrue()
+        assertThat(TransactionDeduplication.collapseCrossBank(statementLine, alert).cardPayment).isTrue()
+        assertThat(TransactionDeduplication.collapseCrossBank(alert, statementLine).cardPayment).isTrue()
+    }
+
+    @Test
     fun `same reference on the same account is a duplicate even days apart`() {
         val a = tx(id = 1, reference = "UPI123456789", timestamp = 0)
         val b = tx(id = 2, reference = "upi123456789", timestamp = 5L * 86_400_000L)

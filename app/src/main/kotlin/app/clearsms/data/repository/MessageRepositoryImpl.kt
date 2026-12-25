@@ -1494,7 +1494,7 @@ class MessageRepositoryImpl(
                 else -> {
                     null
                 }
-            }
+            }?.let { it.copy(cardPayment = transactionParser.recordsCardPayment(it, evalBody)) }
 
         // Delivery expectations only come from messages the categorizer
         // already recognized as deliveries - the parser is not allowed to
@@ -1682,6 +1682,7 @@ class MessageRepositoryImpl(
                     category = tx.merchantCategory,
                     rawSmsId = messageId,
                     note = preservedNote,
+                    cardPayment = tx.cardPayment,
                 )
             // Banks alert the same payment more than once (spend alert +
             // statement line), and a UPI payment is echoed by a SECOND bank

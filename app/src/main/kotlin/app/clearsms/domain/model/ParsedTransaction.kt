@@ -21,4 +21,6 @@ data class ParsedTransaction(
     val referenceNumber: String? = null,
     val merchantCategory: MerchantCategory = MerchantCategory.OTHER,
     val accountType: AccountType = AccountType.SAVINGS,
+    /** The message records a card payment (see [app.clearsms.data.db.TransactionEntity.cardPayment]). */
+    val cardPayment: Boolean = false,
 )

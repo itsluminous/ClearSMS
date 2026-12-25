@@ -29,7 +29,7 @@ import java.time.ZoneId
         ThreadPinEntity::class,
         AttachmentEntity::class,
     ],
-    version = 24,
+    version = 25,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -151,6 +151,14 @@ import java.time.ZoneId
         // providers number rows independently. Pure addition: existing rows
         // get NULL, which the unique index exempts.
         AutoMigration(from = 23, to = 24),
+        // v24 -> v25: adds transactions.cardPayment (NOT NULL, default 0) -
+        // whether the source SMS records a payment charged to a card (the
+        // card's own alert, or a receipt naming a funding card).
+        // Read-only evidence for the Finance month total, which counts a
+        // merchant receipt and its card alert once (ReceiptEchoPairing).
+        // Pure addition: no stored row changes, existing rows read false
+        // (never paired) until the re-sort re-derives them from their text.
+        AutoMigration(from = 24, to = 25),
     ],
 )
 @TypeConverters(Converters::class)

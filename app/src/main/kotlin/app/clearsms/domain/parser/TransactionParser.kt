@@ -378,6 +378,68 @@ class TransactionParser(
      */
     fun accountTypeOf(body: String): AccountType = detectAccountType(body)
 
+    /**
+     * True when [body] says the payment was charged to a card - the funding
+     * clause a merchant or wallet receipt carries ("Your payment of Rs.X to
+     * <biller> from visa credit card has been made successfully", "paid
+     * using your credit card"). The clause must sit in the SAME sentence as,
+     * and after, the payment's amount - [amount] when given (the figure the
+     * transaction recorded), else the first amount in the body - so a
+     * promotional footer ("Next time pay with your credit card"), a card
+     * named in another sentence about another figure, or a network badge
+     * never counts. A card that is the payment's destination ("from your
+     * bank account to your credit card", "credit card bill") is not its
+     * funding.
+     */
+    fun namesCardFunding(
+        body: String,
+        amount: Double? = null,
+    ): Boolean {
+        val context = currencyContext()
+        val figures =
+            buildList {
+                AMOUNT_REGEX.findAll(body).forEach { add(it to markedFigure(it.value, it.groupValues[1], context)) }
+                FOREIGN_AMOUNT_REGEX.findAll(body).forEach {
+                    add(it to Figure.of(it.groupValues[2], CurrencyCatalog.of(it.groupValues[1])))
+                }
+                MARKED_AMOUNT_REGEX.findAll(body).forEach {
+                    add(it to markedFigure(it.value, it.groupValues[1].ifEmpty { it.groupValues[2] }, context))
+                }
+            }.filter { (_, figure) -> figure != null }
+                .sortedBy { (match, _) -> match.range.first }
+        val anchors =
+            if (amount == null) {
+                listOfNotNull(figures.firstOrNull())
+            } else {
+                figures.filter { (_, figure) -> figure?.amount == amount }
+            }
+        // Every figure equal to the payment must carry the clause: when the
+        // same amount appears twice ("every Rs.100 spent using your credit
+        // card. Your wallet payment of Rs.100"), a clause next to only one of
+        // them proves nothing about the payment.
+        return anchors.isNotEmpty() &&
+            anchors.all { (match, _) ->
+                val rest = body.substring(match.range.last + 1)
+                val sentence = SENTENCE_END_REGEX.find(rest)?.let { rest.substring(0, it.range.first) } ?: rest
+                CARD_FUNDING_REGEX.containsMatchIn(sentence)
+            }
+    }
+
+    /**
+     * Whether [transaction], parsed from [body], records a payment charged to
+     * a card: the card's own alert (card wording AND a last-4), or a receipt
+     * whose funding clause names a card ([namesCardFunding]). A row with no
+     * last-4 can only qualify through the funding clause, which is what lets
+     * [app.clearsms.ui.finance.ReceiptEchoPairing] treat it as a receipt.
+     * Feeds [app.clearsms.data.db.TransactionEntity.cardPayment].
+     */
+    fun recordsCardPayment(
+        transaction: ParsedTransaction,
+        body: String,
+    ): Boolean =
+        namesCardFunding(body, transaction.amount) ||
+            (transaction.accountType == AccountType.CREDIT_CARD && !transaction.accountLast4.isNullOrBlank())
+
     private fun detectAccountType(body: String): AccountType =
         when {
             // Money spent FROM a wallet ("from Reimbursement Wallet linked to
@@ -968,6 +1030,43 @@ class TransactionParser(
                     "|\\b[A-Za-z]{0,10}card\\s+(?:no\\.?|number|ending|[Xx*]*\\d{3,4})",
             )
         val WALLET_REGEX = Regex("(?i)\\bwallet\\b")
+
+        /**
+         * A funding clause naming a card: "from/via/using/through/with/by",
+         * up to three words (an issuer or network name, never a word that
+         * makes the card a destination, a bill or another funding source),
+         * then "credit card" / "debit card" not followed by bill wording, or
+         * the bare network name ("from visa", "using Mastercard"). A network
+         * badge ("Verified by Visa", "secured by RuPay") never counts.
+         */
+        val CARD_FUNDING_REGEX =
+            Regex(
+                "(?i)(?<!(?:verified|powered|secured|protected|backed)\\s{1,3})" +
+                    "\\b(?:from|via|using|through|with|by)\\s+(?:your\\s+|a\\s+|the\\s+)?" +
+                    "(?:(?:(?!(?:to|towards|into|onto|for|against|account|acct|a/c|savings|wallet|bills?)\\b)" +
+                    "[a-z]+\\s+){0,3}?" +
+                    "(?:credit|debit)\\s*card(?!\\s*(?:bills?|dues?|payments?|statements?|outstanding|limit)\\b)" +
+                    "|(?:visa|master\\s?card|amex|rupay)\\b)",
+            )
+
+        /**
+         * End of a sentence: ".", "!" or "?" before whitespace, the end or a
+         * capital letter (a missing space), a semicolon, or a line break. A
+         * decimal point ("Rs.2500.00") or a dotted name ("netflix.com") is
+         * never one, and the period of a common abbreviation ("Rs. 25",
+         * "Pvt Ltd. from", "Ref No. 12") is one only before a capitalised
+         * word ("... Pvt Ltd. Next time ...").
+         */
+        val SENTENCE_END_REGEX =
+            Regex(
+                "[!?](?=\\s|$|[A-Z])" +
+                    "|(?<!\\b(?i:$ABBREVIATIONS))\\.(?=\\s|$|[A-Z])" +
+                    "|(?<=\\b(?i:$ABBREVIATIONS))\\.(?=\\s+[A-Z])" +
+                    "|[;\\n]",
+            )
+
+        /** Abbreviations whose period ends a sentence only when a capitalised word follows. */
+        const val ABBREVIATIONS = "rs|no|ltd|pvt|co|inc|ref|txn|a/c|acct"
 
         /** Money moving FROM a wallet, or a wallet that merely fronts a card. */
         val WALLET_SOURCE_REGEX = Regex("(?i)\\bfrom\\b[^\\n]{0,40}?\\bwallet\\b|\\bwallet\\s+linked\\b")

@@ -10,6 +10,79 @@ class TransactionParserTest {
     private val parser = TransactionParser()
 
     @Test
+    fun `a receipt's card funding clause is detected, a card mention is not`() {
+        assertThat(
+            parser.namesCardFunding(
+                "Your payment of Rs.2500.00 to Sample Biller from visa credit card has been made successfully.",
+            ),
+        ).isTrue()
+        assertThat(parser.namesCardFunding("Rs.499 paid using your Example Bank Credit Card at Sample Store.")).isTrue()
+        assertThat(parser.namesCardFunding("Payment of Rs.120 via Mastercard was successful.")).isTrue()
+        assertThat(parser.namesCardFunding("Your wallet payment of Rs.2500.00 to Sample Merchant was successful.")).isFalse()
+        assertThat(parser.namesCardFunding("Apply for a credit card today and get Rs.500 cashback.")).isFalse()
+        assertThat(parser.namesCardFunding("Rs.500 debited from A/c XX1234 for your credit card bill.")).isFalse()
+        // A card named outside the payment's own sentence, a card as the
+        // destination, and network badges are not funding clauses.
+        assertThat(
+            parser.namesCardFunding(
+                "Your payment of Rs.500.00 to Sample Biller was successful. Next time pay with your credit card for 5% off.",
+            ),
+        ).isFalse()
+        assertThat(parser.namesCardFunding("Payment of Rs.5000 from your bank account to credit card is successful.")).isFalse()
+        assertThat(parser.namesCardFunding("Payment of Rs.5000 made with your credit card bill payment option.")).isFalse()
+        assertThat(parser.namesCardFunding("Payment of Rs.300 to Sample Store successful, secured by Visa.")).isFalse()
+        assertThat(parser.namesCardFunding("Verified by Visa: payment of Rs.300 to Sample Store successful.")).isFalse()
+        assertThat(parser.namesCardFunding("Thank you for paying by credit card.")).isFalse()
+        // The first REAL amount anchors the clause; a card named before it,
+        // after a missing space, or as another source or destination is not
+        // a funding clause.
+        assertThat(
+            parser.namesCardFunding(
+                "Earn 5 pts on every Rs.100 spent using your credit card. Your wallet payment of Rs.2500.00 was successful.",
+                amount = 2500.0,
+            ),
+        ).isFalse()
+        assertThat(parser.namesCardFunding("Payment of Rs.500.00 was successful.Next time pay with your credit card.")).isFalse()
+        assertThat(parser.namesCardFunding("Payment of Rs.500.00 done; pay with your credit card next time.")).isFalse()
+        assertThat(parser.namesCardFunding("Rs.500 moved from your wallet towards credit card dues.")).isFalse()
+        assertThat(parser.namesCardFunding("Rs.500 paid from savings into your credit card.")).isFalse()
+        assertThat(parser.namesCardFunding("Rs.500 paid with your credit card bills option.")).isFalse()
+        assertThat(parser.namesCardFunding("Payment of Rs.300 successful, protected  by Visa.")).isFalse()
+        assertThat(parser.namesCardFunding("Rs.500 paid to Sample Traders Pvt Ltd. Next time pay using your credit card.")).isFalse()
+        assertThat(
+            parser.namesCardFunding(
+                "Earn 5 pts on every Rs.100 spent using your credit card. Your wallet payment of Rs.100.00 was successful.",
+                amount = 100.0,
+            ),
+        ).isFalse()
+    }
+
+    @Test
+    fun `card funding is found after other currency markers, abbreviations and a spurious rs`() {
+        assertThat(
+            parser.namesCardFunding("Your payment of LKR 2,500.00 to Sample Biller from visa credit card has been made successfully."),
+        ).isTrue()
+        assertThat(parser.namesCardFunding("Rs.2500.00 to Sample Biller (Pvt) Ltd. from visa credit card was successful.")).isTrue()
+        assertThat(parser.namesCardFunding("Rs.2500.00 (fee Rs. 25) to Sample Biller paid using your credit card.")).isTrue()
+        assertThat(parser.namesCardFunding("Rs.499 paid using your Bank of Sample Credit Card at Sample Store.")).isTrue()
+        assertThat(
+            parser.namesCardFunding("Your payment of Rs.499.00 to sample.example.com from visa credit card has been made successfully."),
+        ).isTrue()
+        assertThat(parser.namesCardFunding("Rs.2500.00 paid to Sample Ref No. 12345 using your credit card.")).isTrue()
+        assertThat(
+            parser.namesCardFunding("Dear Customers, your payment of Rs.2500.00 to Sample Biller from visa credit card is done."),
+        ).isTrue()
+    }
+
+    @Test
+    fun `a card alert with a last-4 records a card payment, a savings debit does not`() {
+        val card = "Rs.2500.00 spent on Example Bank Credit Card XX1234 at SAMPLEPAY on 02-08-26."
+        assertThat(parser.recordsCardPayment(parser.parse("EXAMPLEBANK", card)!!, card)).isTrue()
+        val savings = "Sent Rs.500.00 From HDFC Bank A/C x1234 To SWIGGY On 12/07/26 Ref 519912345678"
+        assertThat(parser.recordsCardPayment(parser.parse("VM-HDFCBK-S", savings)!!, savings)).isFalse()
+    }
+
+    @Test
     fun `hdfc sent from account debit`() {
         val result =
             parser.parse(

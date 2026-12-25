@@ -139,6 +139,49 @@ class BackupRestoreSafetyTest {
         }
 
     @Test
+    fun `card funding evidence survives backup and restore, and old files read false`() =
+        runBlocking {
+            db.messageDao().insert(message(1))
+            db.transactionDao().insert(
+                app.clearsms.data.db.TransactionEntity(
+                    amount = 10.0,
+                    type = app.clearsms.domain.model.TransactionType.DEBIT,
+                    accountNumber = "",
+                    bankName = "",
+                    timestamp = 1,
+                    rawSmsId = 1,
+                    cardPayment = true,
+                ),
+            )
+            val bytes = ByteArrayOutputStream().also { manager.exportTo(it) }.toByteArray()
+
+            // Restore wipes and refills every table.
+            manager.importFrom(ByteArrayInputStream(bytes))
+            assertThat(
+                db
+                    .transactionDao()
+                    .getAll()
+                    .single()
+                    .cardPayment,
+            ).isTrue()
+
+            val oldFile =
+                """
+                {"formatVersion":1,"createdAt":1,
+                 "transactions":[{"id":7,"amount":10.0,"type":"DEBIT","accountNumber":"","bankName":"",
+                    "timestamp":1,"category":"OTHER","rawSmsId":7}]}
+                """.trimIndent()
+            manager.importFrom(document(oldFile))
+            assertThat(
+                db
+                    .transactionDao()
+                    .getAll()
+                    .single { it.id == 7L }
+                    .cardPayment,
+            ).isFalse()
+        }
+
+    @Test
     fun `transaction rows with unknown type are skipped and counted`() =
         runBlocking {
             val backup =

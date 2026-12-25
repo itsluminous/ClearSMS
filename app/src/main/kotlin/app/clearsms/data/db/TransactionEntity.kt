@@ -56,4 +56,16 @@ data class TransactionEntity(
     val rawSmsId: Long,
     /** Free-form note added by the user. */
     val note: String? = null,
+    /**
+     * True when the source SMS records a payment charged to a CARD: either
+     * the card's own alert (a card transaction naming its last-4), or a
+     * merchant/wallet receipt whose funding clause names a card ("... from
+     * visa credit card"). See [app.clearsms.domain.parser.TransactionParser.recordsCardPayment].
+     * Set at derivation time from the message text; added in v25 with the
+     * default false, so a row stored before then is never paired until the
+     * re-sort re-derives it. Only read by
+     * [app.clearsms.ui.finance.ReceiptEchoPairing].
+     */
+    @ColumnInfo(defaultValue = "0")
+    val cardPayment: Boolean = false,
 )

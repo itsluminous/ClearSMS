@@ -201,6 +201,7 @@ object TransactionDeduplication {
                     ?: winner.referenceNumber
                     ?: loser.referenceNumber,
             note = mergeNotes(winner.note, loser.note),
+            cardPayment = winner.cardPayment || loser.cardPayment,
         )
 
     /** Tier 1: same normalized reference on the same account, any time gap. */
@@ -262,6 +263,7 @@ object TransactionDeduplication {
                     ?: keep.referenceNumber
                     ?: drop.referenceNumber,
             note = mergeNotes(keep.note, drop.note),
+            cardPayment = keep.cardPayment || drop.cardPayment,
         )
     }
 
