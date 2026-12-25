@@ -153,8 +153,8 @@ Points worth copying:
 - **`priority`**: institution-specific rules sit at 100–500, generic ones ≤ 50,
   scam checks ~600. Higher wins.
 - **`regions`**: leave it out for an Indian rule; it then runs for everyone, as
-  every rule always has. Set it (`["PK"]`) for a rule written for another
-  country.
+  every rule always has. Set it to the folder's country (`["PK"]`) on every
+  rule written for another country; the build fails without it.
 
 ## 5. Write patterns that cannot hang the app
 

@@ -7,7 +7,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)(?:DVCBOCONGAN|BO\\s*CONG\\s*AN)",
-        "body_pattern": "(?i)Cong\\s+DVC\\s+Bo\\s+Cong\\s+an\\s+Ho\\s+so\\s+(\\S+)[\\s\\S]{0,60}?(?:da\\s+co\\s+ket\\s+qua|da\\s+duoc\\s+tiep\\s+nhan)"
+        "body_pattern": "(?i)Cong\\s+DVC\\s+Bo\\s+Cong\\s+an\\s+Ho\\s+so\\s+(\\S+)[\\s\\S]{0,60}?(?:da\\s+co\\s+ket\\s+qua|da\\s+duoc\\s+tiep\\s+nhan)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -24,7 +27,10 @@
       "name": "Vietnam Public Security and Safety Notice",
       "priority": 280,
       "match": {
-        "sender_pattern": "(?i)(?:BO\\s*CONG\\s*AN|BOCONGAN|CATP_HaNoi|BCD\\s*QUOCGIA|BCD\\s*PTDSQG|UBND_HaNoi|CHINH\\s*PHU|CUC_CSGT)"
+        "sender_pattern": "(?i)(?:BO\\s*CONG\\s*AN|BOCONGAN|CATP_HaNoi|BCD\\s*QUOCGIA|BCD\\s*PTDSQG|UBND_HaNoi|CHINH\\s*PHU|CUC_CSGT)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",

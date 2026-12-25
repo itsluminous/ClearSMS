@@ -1,5 +1,8 @@
 package app.clearsms.data.rules
 
+import app.clearsms.domain.categorizer.ContactLookup
+import app.clearsms.domain.categorizer.MessageCategorizer
+import app.clearsms.domain.categorizer.SenderIdLookup
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -19,10 +22,9 @@ import java.io.File
  * above the scam band, a mobile-number rule filing strangers as Personal)
  * before they ship:
  *
- * 1. rule documents live in a known country folder (or `india`), and a
- *    folder's rules declare exactly its country in `match.regions`. The
- *    rules in [UNTAGGED_RULE_IDS] predate the field and are tagged in a
- *    follow-up; a rule added there now must be tagged;
+ * 1. rule documents live in a known country folder (or `india`), and
+ *    every rule in a country folder declares exactly that folder's country
+ *    in `match.regions`, with no exceptions;
  * 2. no regional rule files Personal (only the user's contacts grant it)
  *    or Spam, flags a scam, or sits above [MAX_REGIONAL_PRIORITY], the top
  *    of the institution band. Spam and scam rules are never gated at
@@ -116,28 +118,9 @@ class RegionalRulesContractTest {
             regionalRules().mapNotNull { (folder, rule) ->
                 val country = FOLDER_COUNTRIES.getValue(folder)
                 val regions = rule.match.regions
-                when {
-                    regions.isEmpty() && rule.id in UNTAGGED_RULE_IDS -> null
-                    regions != listOf(country) -> "${rule.id}: regions $regions must be [$country]"
-                    else -> null
-                }
+                if (regions != listOf(country)) "${rule.id}: regions $regions must be [$country]" else null
             }
         assertThat(problems).isEmpty()
-    }
-
-    @Test
-    fun `the untagged list only shrinks`() {
-        val byId = regionalRules().associate { it.second.id to it.second }
-        assertThat(UNTAGGED_RULE_IDS - byId.keys).isEmpty()
-        // A tagged rule must leave the list, so the waiver can never cover a tag removed later.
-        assertThat(
-            UNTAGGED_RULE_IDS.filter {
-                byId
-                    .getValue(it)
-                    .match.regions
-                    .isNotEmpty()
-            },
-        ).isEmpty()
     }
 
     @Test
@@ -158,6 +141,35 @@ class RegionalRulesContractTest {
                 .filter { it.action.category.equals("spam", true) || it.action.subCategory.equals("scam", true) }
                 .flatMap { bareNumberProblems(it) }
         assertThat(problems).isEmpty()
+    }
+
+    /**
+     * An exempted match must change nothing: with the regional rule removed,
+     * the rest of the bundled set must still file the sample the same way
+     * and read the same code. Otherwise the exemption hides a real misfile.
+     */
+    @Test
+    fun `every exempted cross-region match is harmless`() {
+        val bundled = ruleDocuments().flatMap { it.second.rules }
+        val categorizer =
+            MessageCategorizer(
+                ruleEngine = RuleEngine(),
+                senderIdLookup = SenderIdLookup { null },
+                contactLookup = ContactLookup { false },
+            )
+        for ((ruleId, bodies) in CROSS_REGION_EXEMPT) {
+            val samples = CROSS_REGION_CORPUS.filter { it.body in bodies }
+            // An exempted body edited out of the corpus would leave nothing to check.
+            assertThat(samples.map { it.body }).containsExactlyElementsIn(bodies)
+            for (sample in samples) {
+                val with = categorizer.categorize(sample.sender, sample.body, emptyList(), bundled)
+                val without = categorizer.categorize(sample.sender, sample.body, emptyList(), bundled.filter { it.id != ruleId })
+                assertThat(with.matchedRuleId).isEqualTo(ruleId)
+                assertThat(without.category).isEqualTo(with.category)
+                assertThat(without.subCategory).isEqualTo(with.subCategory)
+                assertThat(without.extracted).isEqualTo(with.extracted)
+            }
+        }
     }
 
     @Test
@@ -309,52 +321,6 @@ class RegionalRulesContractTest {
         const val INDIA_FOLDER = "india"
 
         /**
-         * Rules that shipped before `regions` existed. Their tags land in a
-         * follow-up change; until then each runs for everyone, as it always
-         * has. The list may only shrink: a new rule must be tagged.
-         */
-        val UNTAGGED_RULE_IDS =
-            setOf(
-                "hbl-otp-01",
-                "hbl-service-notice-01",
-                "meezan-card-purchase-01",
-                "meezan-bill-payment-01",
-                "meezan-transfer-out-01",
-                "meezan-transfer-in-01",
-                "meezan-atm-withdrawal-01",
-                "meezan-profit-credit-01",
-                "meezan-credit-01",
-                "meezan-reversal-01",
-                "meezan-cash-deposit-01",
-                "meezan-ecommerce-otp-01",
-                "meezan-service-notice-01",
-                "jazzcash-loan-offer-01",
-                "bidv-debit-01",
-                "bidv-credit-01",
-                "bidv-otp-01",
-                "bidv-otp-02",
-                "tpbank-debit-01",
-                "tpbank-credit-01",
-                "tpbank-creditcard-debit-01",
-                "tpbank-statement-bill-01",
-                "tpbank-otp-01",
-                "tpbank-alert-01",
-                "vn-generic-otp-01",
-                "vn-generic-otp-02",
-                "vn-generic-otp-03",
-                "vn-gov-public-service-01",
-                "vn-gov-public-advisory-01",
-                "vn-generali-insurance-due-01",
-                "vn-generali-insurance-notice-01",
-                "vn-service-account-notice-01",
-                "vinaphone-data-balance-01",
-                "vinaphone-promo-offer-01",
-                "vinaphone-service-notice-01",
-                "vn-flight-schedule-change-01",
-                "vn-travel-account-notice-01",
-            )
-
-        /**
          * Top of the institution band (docs/adding-rules.md: institution
          * rules 100-500, scam checks about 600). Higher outranks every other
          * country's bank rules, and from 600 the generic scam rules too.
@@ -394,10 +360,12 @@ class RegionalRulesContractTest {
         /**
          * Rule id -> the corpus samples it is allowed to match. Only
          * `vn-generic-otp-01`, a body-only Vietnamese OTP rule whose English
-         * branch already catches other countries' wording ("Your OTP for
-         * login: 4821"), and only for that sample. It predates this contract. The follow-up that tags them `VN` must
-         * first give that English wording a generic rule of its own, so no
-         * other country's OTP loses its code; then this list empties.
+         * branch also reads other countries' wording ("Your OTP for login:
+         * 4821"), and only for that sample. Its `VN` tag cannot help here:
+         * the sample's bare sender shows no country, so every rule runs.
+         * The match is allowed because it is harmless, and a test proves
+         * it: without the Vietnamese rule, `generic-otp-06` reads the same
+         * code from the same message. Nothing else may join this list.
          */
         val CROSS_REGION_EXEMPT: Map<String, Set<String>> =
             mapOf("vn-generic-otp-01" to setOf("Your OTP for login: 4821. Do not share."))

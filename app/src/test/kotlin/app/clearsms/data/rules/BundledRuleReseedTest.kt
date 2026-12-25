@@ -158,6 +158,104 @@ class BundledRuleReseedTest {
             assertThat(rows.getValue("noisy").source).isEqualTo(RuleSources.BUILTIN)
         }
 
+    /**
+     * `generic-otp-06` takes over the English wording `vn-generic-otp-01`
+     * read for every country before that rule was scoped to Vietnam. A user
+     * who switched the Vietnamese rule off must not get that wording back.
+     */
+    @Test
+    fun `a rule split out of a disabled rule arrives disabled`() =
+        runBlocking {
+            loader.reseed(RuleDocument("1.0", listOf(bundled("vn-generic-otp-01"), bundled("fine"))))
+            db.ruleDao().setEnabled("vn-generic-otp-01", false)
+
+            val logStart = System.currentTimeMillis()
+            loader.reseed(RuleDocument("1.1", listOf(bundled("vn-generic-otp-01"), bundled("generic-otp-06"), bundled("fine"))))
+
+            val rows = db.ruleDao().getAll().associateBy { it.id }
+            assertThat(rows.getValue("generic-otp-06").enabled).isFalse()
+            assertThat(seededDisabledLines(logStart)).hasSize(1)
+            assertThat(rows.getValue("vn-generic-otp-01").enabled).isFalse()
+            assertThat(rows.getValue("fine").enabled).isTrue()
+        }
+
+    @Test
+    fun `a split rule arrives enabled when its parent is on, and keeps the user's own choice afterwards`() =
+        runBlocking {
+            // Fresh install: nothing to inherit.
+            val logStart = System.currentTimeMillis()
+            loader.reseed(RuleDocument("1.1", listOf(bundled("vn-generic-otp-01"), bundled("generic-otp-06"))))
+            assertThat(db.ruleDao().getAll().all { it.enabled }).isTrue()
+            assertThat(seededDisabledLines(logStart)).isEmpty()
+
+            // Once the split rule has a row, its own flag wins over its parent's.
+            db.ruleDao().setEnabled("vn-generic-otp-01", false)
+            loader.reseed(RuleDocument("1.2", listOf(bundled("vn-generic-otp-01"), bundled("generic-otp-06"))))
+            val rows = db.ruleDao().getAll().associateBy { it.id }
+            assertThat(rows.getValue("generic-otp-06").enabled).isTrue()
+            assertThat(rows.getValue("vn-generic-otp-01").enabled).isFalse()
+
+            // An updating user whose parent rule is on gets the split rule on.
+            db.ruleDao().deleteBySource(RuleSources.BUILTIN)
+            loader.reseed(RuleDocument("1.0", listOf(bundled("vn-generic-otp-01"))))
+            loader.reseed(RuleDocument("1.1", listOf(bundled("vn-generic-otp-01"), bundled("generic-otp-06"))))
+            assertThat(
+                db
+                    .ruleDao()
+                    .getAll()
+                    .associateBy { it.id }
+                    .getValue("generic-otp-06")
+                    .enabled,
+            ).isTrue()
+        }
+
+    private fun seededDisabledLines(sinceMs: Long) =
+        app.clearsms.diagnostics.Diag.buffer
+            .snapshot(sinceMs = sinceMs)
+            .filter { "seeded disabled" in it.text }
+
+    /** A renamed rule would end the inheritance silently. */
+    @Test
+    fun `every split rule and the rule it came from ship in the bundled asset`() {
+        val asset =
+            listOf(java.io.File("src/main/assets/default_rules.json"), java.io.File("app/src/main/assets/default_rules.json"))
+                .first { it.exists() }
+        val ids =
+            json
+                .decodeFromString(RuleDocument.serializer(), asset.readText())
+                .rules
+                .map { it.id }
+                .toSet()
+        assertThat(BundledRuleLoader.INHERITS_DISABLED_FROM).isNotEmpty()
+        for ((child, parent) in BundledRuleLoader.INHERITS_DISABLED_FROM) {
+            assertThat(ids).containsAtLeast(child, parent)
+        }
+    }
+
+    @Test
+    fun `a split rule inherits a parent parked by a pre-0_21 version`() =
+        runBlocking {
+            val uiStore = InMemoryPreferencesDataStore()
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val loader = BundledRuleLoader(context, db.ruleDao(), json, dataStore, uiStore)
+            val parent = bundled("vn-generic-otp-01")
+            uiStore.edit { prefs ->
+                prefs[stringSetPreferencesKey("disabled_rules")] =
+                    setOf("builtin|" + json.encodeToString(RuleDefinition.serializer(), parent))
+            }
+
+            loader.reseed(RuleDocument("1.1", listOf(parent, bundled("generic-otp-06"))))
+
+            assertThat(
+                db
+                    .ruleDao()
+                    .getAll()
+                    .associateBy { it.id }
+                    .getValue("generic-otp-06")
+                    .enabled,
+            ).isFalse()
+        }
+
     @Test
     fun `reseed replaces stale builtins and drops ones no longer shipped`() =
         runBlocking {

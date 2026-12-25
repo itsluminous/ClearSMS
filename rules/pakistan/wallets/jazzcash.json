@@ -19,6 +19,9 @@
           "due on",
           "credited",
           "deducted"
+        ],
+        "regions": [
+          "PK"
         ]
       },
       "action": {

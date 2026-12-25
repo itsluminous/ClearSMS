@@ -7,7 +7,10 @@
       "priority": 300,
       "match": {
         "sender_pattern": "(?i)Generali-VN",
-        "body_pattern": "(?i)dong\\s+phi\\s+BH\\s+([\\d.,]+)\\s*VND\\s+cho\\s+HD\\s+(\\d+)"
+        "body_pattern": "(?i)dong\\s+phi\\s+BH\\s+([\\d.,]+)\\s*VND\\s+cho\\s+HD\\s+(\\d+)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
@@ -29,6 +32,9 @@
         "sender_pattern": "(?i)Generali-VN",
         "guards_none": [
           "otp_mention"
+        ],
+        "regions": [
+          "VN"
         ]
       },
       "action": {
@@ -44,7 +50,10 @@
       "priority": 200,
       "match": {
         "sender_pattern": "(?i)(?:ShopBack|GOTIT\\.VN|Mediplus)",
-        "body_pattern": "(?i)(?:t[aà]i\\s+kho[aả]n|thong\\s+tin|c[aậ]p\\s+nh[aậ]t)"
+        "body_pattern": "(?i)(?:t[aà]i\\s+kho[aả]n|thong\\s+tin|c[aậ]p\\s+nh[aậ]t)",
+        "regions": [
+          "VN"
+        ]
       },
       "action": {
         "category": "important",
