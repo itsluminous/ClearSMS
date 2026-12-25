@@ -119,6 +119,35 @@ class GuardsNoneTest {
     }
 
     @Test
+    fun `otp_code_present matches an actual code and not an advisory that only names OTPs`() {
+        assertThat(RuleGuards.isKnown("otp_code_present")).isTrue()
+        val codes =
+            listOf(
+                "Your OTP is 482913",
+                "OTP: 4821 for login",
+                "482913 is your Vi App OTP",
+                "Use OTP 482913 to login",
+                "482913 is your One Time Password (OTP) for Vi App login.",
+                "OTP for Vi App login is 482913.",
+                "Your OTP for Vi login: 482913.",
+                "Use 482913 as OTP to login to Vi App.",
+                "Your Vi App login code is 4821.",
+                "4821 is your one-time password for Vi App.",
+                "Enter 482913 to login to Vi App.",
+            )
+        for (body in codes) assertThat(RuleGuards.matches("otp_code_present", body)).isTrue()
+        val advisories =
+            listOf(
+                "Vi never asks for your OTP.",
+                "Do not share OTP with anyone. Recharge Rs 299",
+                "Do not share OTP. Recharge Rs 299 now.",
+                "OTP valid for 10 mins.",
+                "OTP 1234567890123 is too long",
+            )
+        for (body in advisories) assertThat(RuleGuards.matches("otp_code_present", body)).isFalse()
+    }
+
+    @Test
     fun `malformed extension document degrades to no extension guards`() {
         assertThat(RuleGuards.parse("{ not json")).isEmpty()
         assertThat(RuleGuards.parse(null)).isEmpty()

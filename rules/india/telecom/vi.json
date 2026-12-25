@@ -30,7 +30,10 @@
       "priority": 230,
       "match": {
         "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
-        "body_pattern": "(?i)data\\s+(?:balance|left|remaining|quota)[\\s\\S]{0,20}?([\\d.]+)\\s*(?:GB|MB)"
+        "body_pattern": "(?i)data\\s+(?:balance|left|remaining|quota)[\\s\\S]{0,20}?([\\d.]+)\\s*(?:GB|MB)",
+        "guards_none": [
+          "otp_code_present"
+        ]
       },
       "action": {
         "category": "important",
@@ -49,7 +52,10 @@
       "priority": 250,
       "match": {
         "sender_pattern": "(?i)(?:VICARE|MYVI|VIFIBR|^(?:[A-Z]{2}-)?6111\\d{2}(?:-[SPTG])?$)",
-        "body_pattern": "(?i)(?:your[^\\n]{0,30}?\\b(?:plan|pack)\\b(?:\\s+(?:for|on)\\s+[^\\n]{0,40}?)?\\s+(?:is\\s+(?:about\\s+to\\s+)?expiring|is\\s+about\\s+to\\s+expire|has\\s+expired|expires|will\\s+expire)\\b|\\bvalidity\\b[^\\n]{0,40}?\\b(?:is\\s+expiring|has\\s+expired|expires|will\\s+expire)\\b)"
+        "body_pattern": "(?i)(?:your[^\\n]{0,30}?\\b(?:plan|pack)\\b(?:\\s+(?:for|on)\\s+[^\\n]{0,40}?)?\\s+(?:is\\s+(?:about\\s+to\\s+)?expiring|is\\s+about\\s+to\\s+expire|has\\s+expired|expires|will\\s+expire)\\b|\\bvalidity\\b[^\\n]{0,40}?\\b(?:is\\s+expiring|has\\s+expired|expires|will\\s+expire)\\b)",
+        "guards_none": [
+          "otp_code_present"
+        ]
       },
       "action": {
         "category": "important",
