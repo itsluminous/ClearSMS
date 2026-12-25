@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "cn-promo-telco-01",
+      "name": "CN carrier marketing (member offers / opt-out)",
+      "priority": 430,
+      "match": {
+        "sender_pattern": "^(?:10086|10010|10000|10099)$",
+        "body_pattern": "(?:退订|回复R|好礼|抽奖|话费券|红包|福利|领取|优惠)",
+        "body_must_not_contain": [
+          "余额不足",
+          "欠费",
+          "停机",
+          "已用",
+          "剩余",
+          "账单"
+        ],
+        "regions": [
+          "CN"
+        ]
+      },
+      "action": {
+        "category": "promotional",
+        "sub_category": "offer"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    },
+    {
+      "id": "cn-telco-01",
+      "name": "CN carrier short code",
+      "priority": 420,
+      "match": {
+        "sender_pattern": "^(?:10010|10086|10000|10099|10015|10016)$",
+        "body_pattern": "[\\u4e00-\\u9fff]",
+        "regions": [
+          "CN"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bill"
+      },
+      "contributed_by": "H1DDENADM1N",
+      "created_at": "2026-12-04T00:00:00Z"
+    }
+  ]
+}

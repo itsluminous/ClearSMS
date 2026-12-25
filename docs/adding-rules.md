@@ -95,7 +95,7 @@ with related debit/credit/balance rules grouped together. Only create a new file
 for a genuinely new institution.
 
 **Writing for a country other than India?** Use that country's folder
-(`rules/pakistan/`, `rules/vietnam/`, or a new one) and add
+(`rules/pakistan/`, `rules/vietnam/`, `rules/china/`, or a new one) and add
 `"regions": ["<ISO code>"]` inside `match`. The app then skips the rule for
 senders that show another country, and a unit test rejects regional rules that
 file Personal or Spam, flag a scam, sit above priority 500, use a bare number
