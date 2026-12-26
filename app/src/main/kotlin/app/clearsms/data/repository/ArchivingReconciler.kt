@@ -47,6 +47,9 @@ class ArchivingReconciler
          * notice. Deletes nothing.
          */
         suspend fun unarchiveEverything(): Int {
+            // Read-only checks first: with nothing flagged (the usual cold
+            // start with archiving off) no write transaction is taken.
+            if (!repository.anyArchivedFlag()) return 0
             val conversations = repository.observeArchivedCount().first()
             repository.unarchiveAll()
             return conversations

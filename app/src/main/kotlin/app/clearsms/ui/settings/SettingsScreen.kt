@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -559,136 +560,148 @@ private fun SettingsRowsHost(
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             snackbarHostState.showSnackbar(
-                when (event) {
-                    SettingsEvent.BackupDone -> {
-                        backupDone
-                    }
+                message =
+                    when (event) {
+                        SettingsEvent.BackupDone -> {
+                            backupDone
+                        }
 
-                    SettingsEvent.BackupFailed -> {
-                        backupFailed
-                    }
+                        SettingsEvent.BackupFailed -> {
+                            backupFailed
+                        }
 
-                    SettingsEvent.BackupDirectoryDeclined -> {
-                        resources.getString(R.string.settings_backup_dir_declined)
-                    }
+                        SettingsEvent.BackupDirectoryDeclined -> {
+                            resources.getString(R.string.settings_backup_dir_declined)
+                        }
 
-                    is SettingsEvent.RestoreDone -> {
-                        val r = event.result
-                        buildString {
-                            append(
-                                resources.getString(
-                                    R.string.settings_restore_done_counts,
-                                    r.messages,
-                                    r.transactions,
-                                    r.accounts,
-                                    r.rules,
-                                    r.reminders,
-                                ),
-                            )
-                            if (r.defaultedValues > 0 || r.skippedRows > 0) {
-                                append(' ')
+                        is SettingsEvent.RestoreDone -> {
+                            val r = event.result
+                            buildString {
                                 append(
                                     resources.getString(
-                                        R.string.settings_restore_done_issues,
-                                        r.defaultedValues,
-                                        r.skippedRows,
+                                        R.string.settings_restore_done_counts,
+                                        r.messages,
+                                        r.transactions,
+                                        r.accounts,
+                                        r.rules,
+                                        r.reminders,
                                     ),
                                 )
-                            }
-                            if (event.unarchived > 0) {
-                                append(' ')
-                                append(
-                                    resources.getQuantityString(R.plurals.settings_archived_off_done, event.unarchived, event.unarchived),
-                                )
+                                if (r.defaultedValues > 0 || r.skippedRows > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getString(
+                                            R.string.settings_restore_done_issues,
+                                            r.defaultedValues,
+                                            r.skippedRows,
+                                        ),
+                                    )
+                                }
+                                if (event.unarchived > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getQuantityString(
+                                            R.plurals.settings_archived_off_done,
+                                            event.unarchived,
+                                            event.unarchived,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    is SettingsEvent.RestoreFailed -> {
-                        event.reason
-                            ?.let { resources.getString(R.string.settings_restore_failed_reason, it) }
-                            ?: restoreFailed
-                    }
+                        is SettingsEvent.RestoreFailed -> {
+                            event.reason
+                                ?.let { resources.getString(R.string.settings_restore_failed_reason, it) }
+                                ?: restoreFailed
+                        }
 
-                    SettingsEvent.SettingsBackupDone -> {
-                        resources.getString(R.string.settings_backup_settings_done)
-                    }
+                        SettingsEvent.SettingsBackupDone -> {
+                            resources.getString(R.string.settings_backup_settings_done)
+                        }
 
-                    SettingsEvent.SettingsBackupFailed -> {
-                        resources.getString(R.string.settings_backup_settings_failed)
-                    }
+                        SettingsEvent.SettingsBackupFailed -> {
+                            resources.getString(R.string.settings_backup_settings_failed)
+                        }
 
-                    is SettingsEvent.SettingsRestoreDone -> {
-                        buildString {
-                            append(
-                                resources.getString(
-                                    R.string.settings_restore_settings_done,
-                                    event.result.applied,
-                                ),
-                            )
-                            if (event.result.rules > 0) {
-                                append(' ')
+                        is SettingsEvent.SettingsRestoreDone -> {
+                            buildString {
                                 append(
                                     resources.getString(
-                                        R.string.settings_restore_settings_rules,
-                                        event.result.rules,
+                                        R.string.settings_restore_settings_done,
+                                        event.result.applied,
                                     ),
                                 )
-                            }
-                            if (event.result.skipped > 0) {
-                                append(' ')
-                                append(
-                                    resources.getString(
-                                        R.string.settings_restore_settings_skipped,
-                                        event.result.skipped,
-                                    ),
-                                )
-                            }
-                            if (event.unarchived > 0) {
-                                append(' ')
-                                append(
-                                    resources.getQuantityString(R.plurals.settings_archived_off_done, event.unarchived, event.unarchived),
-                                )
+                                if (event.result.rules > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getString(
+                                            R.string.settings_restore_settings_rules,
+                                            event.result.rules,
+                                        ),
+                                    )
+                                }
+                                if (event.result.skipped > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getString(
+                                            R.string.settings_restore_settings_skipped,
+                                            event.result.skipped,
+                                        ),
+                                    )
+                                }
+                                if (event.unarchived > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getQuantityString(
+                                            R.plurals.settings_archived_off_done,
+                                            event.unarchived,
+                                            event.unarchived,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    SettingsEvent.SettingsRestoreFailed -> {
-                        resources.getString(R.string.settings_restore_settings_failed)
-                    }
+                        SettingsEvent.SettingsRestoreFailed -> {
+                            resources.getString(R.string.settings_restore_settings_failed)
+                        }
 
-                    is SettingsEvent.SortDone -> {
-                        resources.getString(R.string.settings_sort_done_count, event.count)
-                    }
+                        is SettingsEvent.SortDone -> {
+                            resources.getString(R.string.settings_sort_done_count, event.count)
+                        }
 
-                    is SettingsEvent.ArchivingTurnedOff -> {
-                        resources.getQuantityString(R.plurals.settings_archived_off_done, event.count, event.count)
-                    }
+                        is SettingsEvent.ArchivingTurnedOff -> {
+                            resources.getQuantityString(R.plurals.settings_archived_off_done, event.count, event.count)
+                        }
 
-                    is SettingsEvent.OtpCleared -> {
-                        resources.getString(R.string.settings_clear_otp_done, event.count)
-                    }
+                        is SettingsEvent.OtpCleared -> {
+                            resources.getString(R.string.settings_clear_otp_done, event.count)
+                        }
 
-                    SettingsEvent.OtpClearEmpty -> {
-                        resources.getString(R.string.settings_clear_otp_empty)
-                    }
+                        SettingsEvent.OtpClearEmpty -> {
+                            resources.getString(R.string.settings_clear_otp_empty)
+                        }
 
-                    SettingsEvent.LastSectionKept -> {
-                        resources.getString(R.string.settings_last_section_kept)
-                    }
+                        SettingsEvent.LastSectionKept -> {
+                            resources.getString(R.string.settings_last_section_kept)
+                        }
 
-                    SettingsEvent.MuteRefusedBlocked -> {
-                        resources.getString(R.string.settings_mute_refused_blocked)
-                    }
+                        SettingsEvent.MuteRefusedBlocked -> {
+                            resources.getString(R.string.settings_mute_refused_blocked)
+                        }
 
-                    SettingsEvent.DirectCallDenied -> {
-                        resources.getString(R.string.settings_direct_call_denied)
-                    }
+                        SettingsEvent.DirectCallDenied -> {
+                            resources.getString(R.string.settings_direct_call_denied)
+                        }
 
-                    SettingsEvent.DirectCallRevoked -> {
-                        resources.getString(R.string.settings_direct_call_revoked)
-                    }
-                },
+                        SettingsEvent.DirectCallRevoked -> {
+                            resources.getString(R.string.settings_direct_call_revoked)
+                        }
+                    },
+                // A restore that also moved archived conversations back says
+                // so in a third sentence: give it time to be read.
+                duration = if (event.restoreUnarchived() > 0) SnackbarDuration.Long else SnackbarDuration.Short,
             )
         }
     }
@@ -2993,3 +3006,11 @@ private fun HighlightedRow(
         content()
     }
 }
+
+/** Archived conversations a restore event put back in the inbox; 0 for any other event. */
+private fun SettingsEvent.restoreUnarchived(): Int =
+    when (this) {
+        is SettingsEvent.RestoreDone -> unarchived
+        is SettingsEvent.SettingsRestoreDone -> unarchived
+        else -> 0
+    }

@@ -558,6 +558,8 @@ class MessageRepositoryImpl(
 
     override suspend fun unarchiveAll(): Int = messageDao.unarchiveAll()
 
+    override suspend fun anyArchivedFlag(): Boolean = messageDao.anyArchivedFlag()
+
     override suspend fun insertIncoming(
         sender: String,
         body: String,

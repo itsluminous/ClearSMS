@@ -244,6 +244,8 @@ class SettingsViewModelArchivingOffTest {
     @Test
     fun `turning off with nothing archived needs no question`() =
         runTest(dispatcher) {
+            // An older message still flagged under an unarchived newest one.
+            messages.strayArchivedFlags = true
             val vm = viewModel()
 
             vm.setArchivingEnabled(false)
@@ -251,6 +253,8 @@ class SettingsViewModelArchivingOffTest {
 
             assertThat(vm.pendingArchivingOff.value).isNull()
             assertThat(settings.archivingEnabled.value).isFalse()
+            // The stray flag is cleared anyway, so no thread can hide later.
+            assertThat(messages.unarchiveAllCalls).isEqualTo(1)
         }
 
     @Test

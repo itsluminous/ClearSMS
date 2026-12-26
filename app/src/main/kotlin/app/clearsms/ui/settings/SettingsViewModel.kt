@@ -159,7 +159,7 @@ sealed interface SettingsEvent {
     data class RestoreDone(
         val result: RestoreResult,
         /** Archived conversations the restore put back in the inbox because archiving is off. */
-        val unarchived: Int = 0,
+        val unarchived: Int,
     ) : SettingsEvent
 
     /** Restore failed; [reason] is a human-readable cause when known. */
@@ -175,7 +175,7 @@ sealed interface SettingsEvent {
     data class SettingsRestoreDone(
         val result: SettingsRestoreResult,
         /** Archived conversations the restore put back in the inbox because archiving is off. */
-        val unarchived: Int = 0,
+        val unarchived: Int,
     ) : SettingsEvent
 
     /** Settings restore failed: not a settings backup, or unreadable. */
@@ -582,13 +582,14 @@ class SettingsViewModel
 
         /** The user agreed: unarchive everything, then turn archiving off, and say so. */
         fun confirmArchivingOff() {
-            val count = pendingArchivingOffFlow.value ?: return
+            if (pendingArchivingOffFlow.value == null) return
             pendingArchivingOffFlow.value = null
             launchIo {
                 // Leaving Settings mid-write must not stop half way: both
-                // writes finish once the user has agreed.
-                withContext(NonCancellable) { turnArchivingOff() }
-                events.emit(SettingsEvent.ArchivingTurnedOff(count))
+                // writes finish once the user has agreed. The notice reports
+                // what actually moved, not the dialog's earlier count.
+                val moved = withContext(NonCancellable) { turnArchivingOff() }
+                events.emit(SettingsEvent.ArchivingTurnedOff(moved))
             }
         }
 
@@ -602,9 +603,10 @@ class SettingsViewModel
          * switch stays on, so no conversation is left archived where
          * nothing would show it.
          */
-        private suspend fun turnArchivingOff() {
-            archivingReconciler.unarchiveEverything()
+        private suspend fun turnArchivingOff(): Int {
+            val moved = archivingReconciler.unarchiveEverything()
             settings.setArchivingEnabled(false)
+            return moved
         }
 
         // After a restore ArchivingReconciler.reconcile() runs: archiving

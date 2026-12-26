@@ -96,6 +96,8 @@ class ArchivingReconcilerTest {
                         override fun observeArchivedCount() = dao.observeArchivedCount()
 
                         override suspend fun unarchiveAll(): Int = dao.unarchiveAll()
+
+                        override suspend fun anyArchivedFlag(): Boolean = dao.anyArchivedFlag()
                     }
 
                 ArchivingReconciler(settings, repo, scope).reconcile()

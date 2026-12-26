@@ -69,7 +69,9 @@ class ArchivedInboxRowDataTest {
                 // Turning archiving off: every flag clears (stray ones on
                 // older and binned messages included), and nothing is
                 // deleted - every row is still there, binned or not.
+                assertThat(dao.anyArchivedFlag()).isTrue()
                 assertThat(dao.unarchiveAll()).isEqualTo(5)
+                assertThat(dao.anyArchivedFlag()).isFalse()
                 assertThat(dao.observeArchivedCount().first()).isEqualTo(0)
                 assertThat(dao.observeArchivedSenders(limit = 20).first()).isEmpty()
                 val ids = (1L..6L).map { dao.getById(it) }
