@@ -11,6 +11,7 @@ import app.clearsms.data.backup.RestoreResult
 import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.backup.SettingsRestoreResult
 import app.clearsms.data.prefs.SettingsRepository
+import app.clearsms.data.repository.ArchivingReconciler
 import app.clearsms.data.repository.MessageRepository
 import app.clearsms.data.repository.SenderBlocker
 import app.clearsms.data.repository.SenderMuter
@@ -248,6 +249,7 @@ class SettingsViewModel
         private val workManager: WorkManager,
         private val balanceVisibility: BalanceVisibility,
         private val reminderAlarmScheduler: ReminderAlarmScheduler,
+        private val archivingReconciler: ArchivingReconciler,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val busy = MutableStateFlow(false)
@@ -601,17 +603,13 @@ class SettingsViewModel
             settings.setArchivingEnabled(false)
         }
 
-        /**
-         * After a restore: archiving off means nothing may stay archived,
-         * so a restored archived conversation (a message backup restored
-         * while off, or a settings backup that turns archiving off) goes
-         * back to the inbox instead of disappearing from it. Restoring IS
-         * the user's choice of those settings and messages, so it does not
-         * ask again. Only the archived flag changes.
-         */
-        private suspend fun reconcileArchiving() {
-            if (!settings.archivingEnabled.first()) messageRepository.unarchiveAll()
-        }
+        // After a restore ArchivingReconciler.reconcile() runs: archiving
+        // off means nothing may stay archived, so a restored archived
+        // conversation (a message backup restored while off, or a settings
+        // backup that turns archiving off) goes back to the inbox instead of
+        // disappearing from it, and the snackbar says how many did.
+        // Restoring IS the user's choice of those settings and messages, so
+        // it does not ask again. Only the archived flag changes.
 
         fun setShowRichAvatars(value: Boolean) = launchIo { settings.setShowRichAvatars(value) }
 
@@ -953,11 +951,18 @@ class SettingsViewModel
             launchIo {
                 busy.value = true
                 try {
-                    val result =
-                        context.contentResolver.openInputStream(uri)?.use { backupManager.importFrom(it) }
+                    // Import and reconcile finish together even if Settings
+                    // closes mid-restore: a restore that committed must not
+                    // skip the reconcile. The app-start reconcile covers
+                    // process death.
+                    val (result, moved) =
+                        withContext(NonCancellable) {
+                            val restored = context.contentResolver.openInputStream(uri)?.use { backupManager.importFrom(it) }
+                            restored to (if (restored != null) archivingReconciler.reconcile() else 0)
+                        }
                     if (result != null) {
-                        reconcileArchiving()
                         events.emit(SettingsEvent.RestoreDone(result))
+                        if (moved > 0) events.emit(SettingsEvent.ArchivingTurnedOff(moved))
                     } else {
                         events.emit(SettingsEvent.RestoreFailed())
                     }
@@ -998,11 +1003,15 @@ class SettingsViewModel
             launchIo {
                 busy.value = true
                 try {
-                    val result =
-                        context.contentResolver.openInputStream(uri)?.use { settingsBackupManager.importFrom(it) }
+                    // As for the message restore: import and reconcile together.
+                    val (result, moved) =
+                        withContext(NonCancellable) {
+                            val restored = context.contentResolver.openInputStream(uri)?.use { settingsBackupManager.importFrom(it) }
+                            restored to (if (restored != null) archivingReconciler.reconcile() else 0)
+                        }
                     if (result != null) {
-                        reconcileArchiving()
                         events.emit(SettingsEvent.SettingsRestoreDone(result))
+                        if (moved > 0) events.emit(SettingsEvent.ArchivingTurnedOff(moved))
                     } else {
                         events.emit(SettingsEvent.SettingsRestoreFailed)
                     }

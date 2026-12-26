@@ -12,6 +12,9 @@ import app.clearsms.data.backup.RoomUserRuleStore
 import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.db.ClearSmsDatabase
 import app.clearsms.data.db.MessageEntity
+import app.clearsms.data.prefs.SettingsRepository
+import app.clearsms.data.prefs.SettingsRepositoryImpl
+import app.clearsms.data.repository.ArchivingReconciler
 import app.clearsms.data.repository.SenderBlocker
 import app.clearsms.data.repository.SenderMuter
 import app.clearsms.data.rules.RuleImporter
@@ -31,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -100,12 +104,15 @@ class SettingsViewModelArchivingOffTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** A real (empty) message backup and settings backup on disk, for the restore paths. */
-    private suspend fun backupFile(settingsFile: Boolean): Uri {
+    private suspend fun backupFile(
+        settingsFile: Boolean,
+        source: InMemoryPreferencesDataStore = InMemoryPreferencesDataStore(),
+    ): Uri {
         val file = File.createTempFile(if (settingsFile) "settings" else "messages", ".json", context.cacheDir)
         file.outputStream().use { out ->
             if (settingsFile) {
                 SettingsBackupManager(
-                    InMemoryPreferencesDataStore(),
+                    source,
                     json,
                     appVersion = "test",
                     userRules = RoomUserRuleStore(db),
@@ -118,21 +125,30 @@ class SettingsViewModelArchivingOffTest {
         return Uri.fromFile(file)
     }
 
-    private fun viewModel(): SettingsViewModel {
-        val senderMuter = SenderMuter(settings)
+    /**
+     * The real view model over [repo] (the fake by default). [settingsStore]
+     * is the DataStore its settings backup reads and writes; pass the one
+     * behind a [SettingsRepositoryImpl] so a restored file really changes
+     * the switch the view model reads.
+     */
+    private fun viewModel(
+        repo: SettingsRepository = settings,
+        settingsStore: InMemoryPreferencesDataStore = InMemoryPreferencesDataStore(),
+    ): SettingsViewModel {
+        val senderMuter = SenderMuter(repo)
         val vm =
             SettingsViewModel(
                 context = context,
-                settings = settings,
+                settings = repo,
                 uiPrefs = UiPrefs(InMemoryPreferencesDataStore()),
                 messageRepository = messages,
-                senderBlocker = SenderBlocker(settings, messages, senderMuter, InMemoryPreferencesDataStore(), scope),
+                senderBlocker = SenderBlocker(repo, messages, senderMuter, InMemoryPreferencesDataStore(), scope),
                 senderMuter = senderMuter,
                 contactSuggestions = ContactSuggestions(context),
                 backupManager = BackupManager(db, json),
                 settingsBackupManager =
                     SettingsBackupManager(
-                        InMemoryPreferencesDataStore(),
+                        settingsStore,
                         json,
                         appVersion = "test",
                         userRules = RoomUserRuleStore(db),
@@ -140,7 +156,8 @@ class SettingsViewModelArchivingOffTest {
                     ),
                 workManager = WorkManager.getInstance(context),
                 balanceVisibility = BalanceVisibility(),
-                reminderAlarmScheduler = ReminderAlarmScheduler(context, db.reminderDao(), settings),
+                reminderAlarmScheduler = ReminderAlarmScheduler(context, db.reminderDao(), repo),
+                archivingReconciler = ArchivingReconciler(repo, messages, scope),
                 ioDispatcher = dispatcher,
             )
         return fixture.own(vm)
@@ -322,6 +339,31 @@ class SettingsViewModelArchivingOffTest {
             }
 
             assertThat(messages.unarchiveAllCalls).isEqualTo(1)
+            assertThat(messages.archived.value).isEmpty()
+        }
+
+    @Test
+    fun `a settings file that turns archiving off empties the archive and says how many moved`() =
+        runTest(dispatcher) {
+            // A file written on a device with archiving off.
+            val oldDevice = InMemoryPreferencesDataStore()
+            SettingsRepositoryImpl(oldDevice).setArchivingEnabled(false)
+            val uri = backupFile(settingsFile = true, source = oldDevice)
+            // This device: archiving on, two conversations archived.
+            val store = InMemoryPreferencesDataStore()
+            val repo = SettingsRepositoryImpl(store)
+            messages.archived.value = listOf(archived(1), archived(2))
+            val vm = viewModel(repo = repo, settingsStore = store)
+
+            vm.eventFlow.test {
+                vm.restoreSettingsFrom(uri)
+                advanceUntilIdle()
+                assertThat(awaitItem()).isInstanceOf(SettingsEvent.SettingsRestoreDone::class.java)
+                assertThat(awaitItem()).isEqualTo(SettingsEvent.ArchivingTurnedOff(2))
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            assertThat(repo.archivingEnabled.first()).isFalse()
             assertThat(messages.archived.value).isEmpty()
         }
 

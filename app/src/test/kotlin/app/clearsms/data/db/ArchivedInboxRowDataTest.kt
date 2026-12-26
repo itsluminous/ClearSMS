@@ -13,11 +13,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The Settings switch for the inbox's Archived row is on by default, and the DAO feeds the row one sender per thread. */
+/** Archiving is on by default, the DAO feeds the inbox's Archived row one sender per thread, and unarchiving deletes nothing. */
 @RunWith(RobolectricTestRunner::class)
 class ArchivedInboxRowDataTest {
     @Test
-    fun `the Archived row switch is on by default`() =
+    fun `archiving is on by default`() =
         runBlocking {
             val repo = SettingsRepositoryImpl(InMemoryPreferencesDataStore())
             assertThat(repo.archivingEnabled.first()).isTrue()
