@@ -1,0 +1,9 @@
+- Lock the app with your phone's screen lock, and hide message text in notifications (Settings → Privacy)
+- Pull down in the inbox to see archived chats
+- Delete a conversation from its own menu, with Undo
+- Track cash by hand (off by default)
+- Group accounts as Personal, Business or Other
+- Added Simplified Chinese and rules for China
+- Offers and duplicate card receipts no longer count as spending
+- The keyboard now capitalises sentences
+- More bank and carrier messages sorted correctly
