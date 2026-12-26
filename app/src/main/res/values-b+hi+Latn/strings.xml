@@ -205,8 +205,18 @@
     <string name="archived_title">Archived</string>
     <string name="settings_section_messages">Messages</string>
     <string name="settings_archived">Archived messages</string>
-    <string name="settings_archived_summary_on">Archived conversations dekhne ke liye inbox ke top par neeche kheenchein. Kholne ke liye tap karein.</string>
-    <string name="settings_archived_summary_off">Off: archived conversations sirf yahan dikhti hain. Kholne ke liye tap karein.</string>
+    <string name="settings_archived_summary_on">Inbox mein conversations ko swipe ya select karke archive karein, phir unhe dekhne ke liye inbox ke top par neeche kheenchein. Kholne ke liye tap karein.</string>
+    <string name="settings_archived_summary_off">Off: conversations archive nahi ki ja sakti. Kholne ke liye tap karein.</string>
+    <string name="settings_archived_off_title">Archive karna band karein?</string>
+    <plurals name="settings_archived_off_text">
+        <item quantity="one">Aapki %d archived conversation baaki messages ke saath inbox mein wapas aa jayegi.</item>
+        <item quantity="other">Aapki saari %d archived conversations baaki messages ke saath inbox mein wapas aa jayengi.</item>
+    </plurals>
+    <string name="settings_archived_off_confirm">Band karein</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="one">%d archived conversation inbox mein bhej di gayi</item>
+        <item quantity="other">%d archived conversations inbox mein bhej di gayin</item>
+    </plurals>
     <string name="action_show_archived">Archived dikhayein</string>
     <string name="inbox_archived_pull_hint">Archived dekhne ke liye kheenchte rahein</string>
     <string name="inbox_archived_release_hint">Archived dekhne ke liye chhodein</string>
@@ -218,6 +228,7 @@
         <item quantity="one">Archived, %d conversation</item>
         <item quantity="other">Archived, %d conversations</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">Archived, kuch bhi archived nahi</string>
     <string name="archived_empty_title">Kuch bhi archived nahi</string>
     <string name="archived_empty_subtitle">Jo conversations aap archive karte hain, woh yahan dikhti hain.</string>
     <string name="action_unarchive">Unarchive karein</string>

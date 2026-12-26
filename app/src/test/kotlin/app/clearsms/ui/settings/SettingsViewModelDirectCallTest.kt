@@ -12,6 +12,7 @@ import app.clearsms.data.backup.BackupManager
 import app.clearsms.data.backup.RoomUserRuleStore
 import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.db.ClearSmsDatabase
+import app.clearsms.data.repository.ArchivingReconciler
 import app.clearsms.data.repository.SenderBlocker
 import app.clearsms.data.repository.SenderMuter
 import app.clearsms.data.rules.RuleImporter
@@ -116,6 +117,7 @@ class SettingsViewModelDirectCallTest {
                 workManager = WorkManager.getInstance(context),
                 balanceVisibility = BalanceVisibility(),
                 reminderAlarmScheduler = ReminderAlarmScheduler(context, db.reminderDao(), settings),
+                archivingReconciler = ArchivingReconciler(settings, messages, scope),
                 ioDispatcher = dispatcher,
             )
         return fixture.own(vm)

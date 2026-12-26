@@ -11,6 +11,7 @@ import app.clearsms.data.backup.RestoreResult
 import app.clearsms.data.backup.SettingsBackupManager
 import app.clearsms.data.backup.SettingsRestoreResult
 import app.clearsms.data.prefs.SettingsRepository
+import app.clearsms.data.repository.ArchivingReconciler
 import app.clearsms.data.repository.MessageRepository
 import app.clearsms.data.repository.SenderBlocker
 import app.clearsms.data.repository.SenderMuter
@@ -51,6 +52,7 @@ import app.clearsms.work.ReminderAlarmScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class SettingsUiState(
@@ -74,8 +77,8 @@ data class SettingsUiState(
     val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
     /** Recycle bin for deleted messages (30-day retention); default ON. */
     val recycleBinEnabled: Boolean = true,
-    /** The inbox's hidden Archived row and its pull gesture (issue #184); default ON. */
-    val archivedInboxRow: Boolean = true,
+    /** Archiving on: inbox Archive actions and the pull-down Archived row (issue #184); default ON. */
+    val archivingEnabled: Boolean = true,
     val showRichAvatars: Boolean = true,
     /** Privacy gate: false masks Finance balances behind the device lock. */
     val showBalance: Boolean = true,
@@ -155,6 +158,8 @@ sealed interface SettingsEvent {
     /** Restore succeeded; carries per-table counts and any defaulted/skipped tallies. */
     data class RestoreDone(
         val result: RestoreResult,
+        /** Archived conversations the restore put back in the inbox because archiving is off. */
+        val unarchived: Int,
     ) : SettingsEvent
 
     /** Restore failed; [reason] is a human-readable cause when known. */
@@ -169,6 +174,8 @@ sealed interface SettingsEvent {
     /** Settings restore succeeded; carries applied/skipped entry counts. */
     data class SettingsRestoreDone(
         val result: SettingsRestoreResult,
+        /** Archived conversations the restore put back in the inbox because archiving is off. */
+        val unarchived: Int,
     ) : SettingsEvent
 
     /** Settings restore failed: not a settings backup, or unreadable. */
@@ -182,6 +189,11 @@ sealed interface SettingsEvent {
 
     /** Manual re-sort finished; [count] messages were re-categorized. */
     data class SortDone(
+        val count: Int,
+    ) : SettingsEvent
+
+    /** Archiving was turned off and [count] archived conversations went back to the inbox. */
+    data class ArchivingTurnedOff(
         val count: Int,
     ) : SettingsEvent
 
@@ -241,6 +253,7 @@ class SettingsViewModel
         private val workManager: WorkManager,
         private val balanceVisibility: BalanceVisibility,
         private val reminderAlarmScheduler: ReminderAlarmScheduler,
+        private val archivingReconciler: ArchivingReconciler,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val busy = MutableStateFlow(false)
@@ -251,6 +264,14 @@ class SettingsViewModel
         /** Non-null while the OTP-cleanup confirmation dialog should be showing. */
         private val pendingOtpClearFlow = MutableStateFlow<PendingOtpClear?>(null)
         val pendingOtpClear: StateFlow<PendingOtpClear?> = pendingOtpClearFlow
+
+        /**
+         * Non-null while turning archiving off waits for the user's answer:
+         * how many conversations are archived (and would go back to the
+         * inbox).
+         */
+        private val pendingArchivingOffFlow = MutableStateFlow<Int?>(null)
+        val pendingArchivingOff: StateFlow<Int?> = pendingArchivingOffFlow
 
         private val events = MutableSharedFlow<SettingsEvent>()
         val eventFlow: SharedFlow<SettingsEvent> = events
@@ -341,7 +362,7 @@ class SettingsViewModel
             val logoBackground: LogoBackground = LogoBackground.NONE,
             /** Filled by the third combine stage. */
             val recycleBinEnabled: Boolean = true,
-            val archivedInboxRow: Boolean = true,
+            val archivingEnabled: Boolean = true,
             /** Filled by the fourth combine stage. */
             val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
             /** Filled by the fifth combine stage (GitHub #157). */
@@ -392,9 +413,9 @@ class SettingsViewModel
             ).combine(settings.logoBackground) { appearance, logoBackground ->
                 appearance.copy(logoBackground = logoBackground)
             }.combine(
-                combine(settings.recycleBinEnabled, settings.archivedInboxRow, ::Pair),
-            ) { appearance, (binEnabled, archivedRow) ->
-                appearance.copy(recycleBinEnabled = binEnabled, archivedInboxRow = archivedRow)
+                combine(settings.recycleBinEnabled, settings.archivingEnabled, ::Pair),
+            ) { appearance, (binEnabled, archiving) ->
+                appearance.copy(recycleBinEnabled = binEnabled, archivingEnabled = archiving)
             }.combine(settings.messageSortOrder) { appearance, sortOrder ->
                 appearance.copy(messageSortOrder = sortOrder)
             }.combine(settings.messageTextSize) { appearance, textSize ->
@@ -486,7 +507,7 @@ class SettingsViewModel
                     showTransactionDetails = appearanceState.showTransactionDetails,
                     messageSortOrder = appearanceState.messageSortOrder,
                     recycleBinEnabled = appearanceState.recycleBinEnabled,
-                    archivedInboxRow = appearanceState.archivedInboxRow,
+                    archivingEnabled = appearanceState.archivingEnabled,
                     showRichAvatars = appearanceState.showRichAvatars,
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
@@ -535,7 +556,66 @@ class SettingsViewModel
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
 
-        fun setArchivedInboxRow(value: Boolean) = launchIo { settings.setArchivedInboxRow(value) }
+        /**
+         * Settings -> Messages -> Archived messages. ON turns archiving on at
+         * once. OFF puts every archived conversation back in the inbox, so
+         * with at least one archived it only ASKS first: the count backs the
+         * confirmation dialog via [pendingArchivingOff] and nothing changes
+         * until [confirmArchivingOff]. With nothing archived it turns off
+         * straight away (clearing any stray flag on older messages, which
+         * moves no conversation).
+         */
+        fun setArchivingEnabled(value: Boolean) =
+            launchIo {
+                if (value) {
+                    pendingArchivingOffFlow.value = null
+                    settings.setArchivingEnabled(true)
+                    return@launchIo
+                }
+                val archived = messageRepository.observeArchivedCount().first()
+                if (archived > 0) {
+                    pendingArchivingOffFlow.value = archived
+                } else {
+                    turnArchivingOff()
+                }
+            }
+
+        /** The user agreed: unarchive everything, then turn archiving off, and say so. */
+        fun confirmArchivingOff() {
+            if (pendingArchivingOffFlow.value == null) return
+            pendingArchivingOffFlow.value = null
+            launchIo {
+                // Leaving Settings mid-write must not stop half way: both
+                // writes finish once the user has agreed. The notice reports
+                // what actually moved, not the dialog's earlier count.
+                val moved = withContext(NonCancellable) { turnArchivingOff() }
+                events.emit(SettingsEvent.ArchivingTurnedOff(moved))
+            }
+        }
+
+        /** The user cancelled: archiving stays on and nothing changes. */
+        fun dismissArchivingOff() {
+            pendingArchivingOffFlow.value = null
+        }
+
+        /**
+         * Unarchive first, switch off second: if the unarchive fails the
+         * switch stays on, so no conversation is left archived where
+         * nothing would show it.
+         */
+        private suspend fun turnArchivingOff(): Int {
+            val moved = archivingReconciler.unarchiveEverything()
+            settings.setArchivingEnabled(false)
+            return moved
+        }
+
+        // After a restore ArchivingReconciler.reconcile() runs: archiving
+        // off means nothing may stay archived, so a restored archived
+        // conversation (a message backup restored while off, or a settings
+        // backup that turns archiving off) goes back to the inbox instead of
+        // disappearing from it, and the snackbar says how many did.
+        // Restoring IS the user's choice of those settings and messages, so
+        // it does not ask again. Only the archived flag changes.
 
         fun setShowRichAvatars(value: Boolean) = launchIo { settings.setShowRichAvatars(value) }
 
@@ -877,10 +957,18 @@ class SettingsViewModel
             launchIo {
                 busy.value = true
                 try {
-                    val result =
-                        context.contentResolver.openInputStream(uri)?.use { backupManager.importFrom(it) }
+                    // Import and reconcile finish together even if Settings
+                    // closes mid-restore: a restore that committed must not
+                    // skip the reconcile. The app-start reconcile covers
+                    // process death.
+                    val (result, moved) =
+                        withContext(NonCancellable) {
+                            val restored = context.contentResolver.openInputStream(uri)?.use { backupManager.importFrom(it) }
+                            restored to (if (restored != null) archivingReconciler.reconcile() else 0)
+                        }
                     if (result != null) {
-                        events.emit(SettingsEvent.RestoreDone(result))
+                        // One snackbar: a second event would wait behind the first.
+                        events.emit(SettingsEvent.RestoreDone(result, unarchived = moved))
                     } else {
                         events.emit(SettingsEvent.RestoreFailed())
                     }
@@ -921,10 +1009,14 @@ class SettingsViewModel
             launchIo {
                 busy.value = true
                 try {
-                    val result =
-                        context.contentResolver.openInputStream(uri)?.use { settingsBackupManager.importFrom(it) }
+                    // As for the message restore: import and reconcile together.
+                    val (result, moved) =
+                        withContext(NonCancellable) {
+                            val restored = context.contentResolver.openInputStream(uri)?.use { settingsBackupManager.importFrom(it) }
+                            restored to (if (restored != null) archivingReconciler.reconcile() else 0)
+                        }
                     if (result != null) {
-                        events.emit(SettingsEvent.SettingsRestoreDone(result))
+                        events.emit(SettingsEvent.SettingsRestoreDone(result, unarchived = moved))
                     } else {
                         events.emit(SettingsEvent.SettingsRestoreFailed)
                     }

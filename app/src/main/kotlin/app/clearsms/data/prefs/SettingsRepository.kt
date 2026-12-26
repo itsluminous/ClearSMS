@@ -65,14 +65,20 @@ interface SettingsRepository {
     suspend fun setRecycleBinEnabled(value: Boolean)
 
     /**
-     * Whether the inbox carries the hidden Archived row that a pull at the
-     * top of the list unfolds (issue #184). Default ON. It only decides
-     * whether the inbox offers the row and the pull gesture: archiving
-     * itself, and the Archived screen in Settings, work either way.
+     * Settings -> Messages -> Archived messages: whether ARCHIVING is on.
+     * Default ON. On, the inbox offers Archive (swipe and selection bar)
+     * and the hidden Archived row a pull at the top of the list unfolds
+     * (issue #184), empty or not. Off, the inbox offers no way to archive
+     * and no row; the Settings switch unarchives everything before it
+     * stores OFF. The Archived screen itself stays reachable from Settings
+     * either way. Stored as `archiving_enabled`, a NEW key: the old
+     * `archived_inbox_row` (v0.27.0) meant only "hide the pull-down row",
+     * so a stored `false` there must not turn archiving off and hide the
+     * archive; it is left unread and archiving starts on.
      */
-    val archivedInboxRow: Flow<Boolean>
+    val archivingEnabled: Flow<Boolean>
 
-    suspend fun setArchivedInboxRow(value: Boolean)
+    suspend fun setArchivingEnabled(value: Boolean)
 
     /**
      * Privacy gate for the Finance tab: when false, balances (account

@@ -188,10 +188,17 @@ data class InboxUiState(
     val recycleBinEnabled: Boolean = true,
     /**
      * What the inbox's hidden Archived row shows (issue #184), or null when
-     * the row must not exist at all: the Settings switch is off, or nothing
-     * is archived. Null also means no pull gesture.
+     * the row must not exist at all: archiving is off. With archiving on and
+     * nothing archived the row still exists, empty ([ArchivedRowSummary.isEmpty]).
+     * Null also means no pull gesture.
      */
     val archivedRow: ArchivedRowSummary? = null,
+    /**
+     * Settings -> Messages -> Archived messages. Off means the inbox offers
+     * no way to archive: no Archive in the selection bar, and [swipeStart]
+     * and [swipeEnd] already have Archive mapped to no swipe.
+     */
+    val archivingEnabled: Boolean = true,
     /**
      * False only for the placeholder the StateFlow starts on, before the
      * first settings + counts emission; true on every real state. The
@@ -406,14 +413,15 @@ class InboxViewModel
         private val contactsVersion = MutableStateFlow(0)
 
         /**
-         * The Archived row's count and newest names (issue #184). With the
-         * Settings switch off the archive is not even queried, so the row and
-         * its gesture cost nothing; with it on, a count and the sender column
-         * of the newest few archived threads are read - never the full rows
-         * the Archived screen loads.
+         * The Archived row's count and newest names (issue #184). With
+         * archiving off the archive is not even queried, so the row and its
+         * gesture cost nothing; with it on, a count and the sender column of
+         * the newest few archived threads are read - never the full rows the
+         * Archived screen loads. A count of 0 still makes a row: it says
+         * nothing is archived.
          */
         private val archivedRow: Flow<ArchivedRowSummary?> =
-            settings.archivedInboxRow
+            settings.archivingEnabled
                 .distinctUntilChanged()
                 .flatMapLatest { enabled ->
                     if (!enabled) {
@@ -442,6 +450,7 @@ class InboxViewModel
             val mutedSenders: Set<String> = emptySet(),
             val recycleBinEnabled: Boolean = true,
             val archivedRow: ArchivedRowSummary? = null,
+            val archivingEnabled: Boolean = true,
         )
 
         private val chrome =
@@ -457,6 +466,15 @@ class InboxViewModel
                 .combine(settings.mutedSenders) { chrome, muted -> chrome.copy(mutedSenders = muted) }
                 .combine(settings.recycleBinEnabled) { chrome, bin -> chrome.copy(recycleBinEnabled = bin) }
                 .combine(archivedRow) { chrome, archived -> chrome.copy(archivedRow = archived) }
+                .combine(settings.archivingEnabled) { chrome, archiving ->
+                    // With archiving off an Archive swipe does nothing; the
+                    // stored choice is kept for when it is turned back on.
+                    chrome.copy(
+                        archivingEnabled = archiving,
+                        swipeStart = chrome.swipeStart.effective(archiving),
+                        swipeEnd = chrome.swipeEnd.effective(archiving),
+                    )
+                }
 
         val uiState: StateFlow<InboxUiState> =
             combine(
@@ -482,6 +500,7 @@ class InboxViewModel
                     mutedSenders = chromeState.mutedSenders,
                     recycleBinEnabled = chromeState.recycleBinEnabled,
                     archivedRow = chromeState.archivedRow,
+                    archivingEnabled = chromeState.archivingEnabled,
                     // Every input above has emitted at least once, so these
                     // are the user's values, not the defaults (issue #63).
                     loaded = true,
@@ -531,8 +550,14 @@ class InboxViewModel
             viewModelScope.launch(ioDispatcher) { messageRepository.markRead(messageId, read) }
         }
 
+        /**
+         * The inbox swipe's archive. Refused while archiving is off: the
+         * screen offers no Archive then, and this keeps a stale gesture or a
+         * race with the Settings switch from archiving anything.
+         */
         fun archive(messageId: Long) {
             viewModelScope.launch(ioDispatcher) {
+                if (!settings.archivingEnabled.first()) return@launch
                 undoManager.stageArchiveMessage(messageId)
                 undoEvents.send(UndoUiEvent.Archived(1))
             }
@@ -625,10 +650,12 @@ class InboxViewModel
             }
         }
 
+        /** The selection bar's Archive; refused while archiving is off, like [archive]. */
         fun archiveSelected() {
             val ids = selectionState.value.selected.toList()
             exitSelection()
             viewModelScope.launch(ioDispatcher) {
+                if (!settings.archivingEnabled.first()) return@launch
                 val count = undoManager.stageArchiveThreads(ids)
                 if (count > 0) undoEvents.send(UndoUiEvent.Archived(count))
             }

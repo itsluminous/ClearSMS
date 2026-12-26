@@ -44,7 +44,7 @@ class AlwaysSortAsMenuContractTest {
                 SelectionAction.ALWAYS_SORT_AS,
             ).inOrder()
         // Never inline: it must not displace the read/archive/delete trio.
-        assertThat(SelectionBarLayout.inlineActions).doesNotContain(SelectionAction.ALWAYS_SORT_AS)
+        assertThat(SelectionBarLayout.inlineActions(archivingEnabled = true)).doesNotContain(SelectionAction.ALWAYS_SORT_AS)
     }
 
     @Test

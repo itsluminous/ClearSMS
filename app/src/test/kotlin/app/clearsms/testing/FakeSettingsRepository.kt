@@ -61,10 +61,10 @@ open class FakeSettingsRepository : SettingsRepository {
         recycleBinEnabled.value = value
     }
 
-    override val archivedInboxRow = MutableStateFlow(true)
+    override val archivingEnabled = MutableStateFlow(true)
 
-    override suspend fun setArchivedInboxRow(value: Boolean) {
-        archivedInboxRow.value = value
+    override suspend fun setArchivingEnabled(value: Boolean) {
+        archivingEnabled.value = value
     }
 
     override val mmsSendingEnabled = MutableStateFlow(true)

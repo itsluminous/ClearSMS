@@ -97,7 +97,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -258,7 +257,16 @@ fun InboxScreen(
     // Screen reader, Switch Access or keyboard: the row is always shown and
     // there is no gesture to perform.
     val assistive = rememberAssistiveNavigationActive()
-    val archivedRow = state.archivedRow.takeIf { state.loaded }
+    // With no conversation anywhere (inbox and archive both empty) the inbox
+    // shows its empty state instead of the list, so there is no row to pull
+    // for: an empty Archived row there would only repeat that state.
+    val inboxAndArchiveEmpty =
+        state.loaded &&
+            items.loadState.refresh is LoadState.NotLoading &&
+            items.itemCount == 0 &&
+            state.filter == InboxFilterState() &&
+            state.archivedRow?.isEmpty != false
+    val archivedRow = state.archivedRow.takeIf { state.loaded && !inboxAndArchiveEmpty }
     val gestureAllowed =
         ArchivedRevealGesture.allowed(
             rowExists = archivedRow != null,
@@ -278,8 +286,8 @@ fun InboxScreen(
             )
         }
     LaunchedEffect(gestureAllowed) { if (!gestureAllowed) reveal.cancelPull() }
-    // Nothing archived any more, or the Settings switch turned off: fold, so
-    // a later archive does not reappear already open.
+    // Archiving turned off (or the inbox emptied out entirely): fold, so the
+    // row does not reappear already open.
     LaunchedEffect(archivedRow == null, state.loaded) { if (state.loaded && archivedRow == null) reveal.fold() }
     // "Folds again once scrolled out of view": the open row leaves the
     // viewport (it can only leave upwards) and folds while nobody sees it -
@@ -361,8 +369,7 @@ fun InboxScreen(
         }
     val fabPlacement = InboxFabPlacement.placement(windowHeight)
     val showArchivedLabel = stringResource(R.string.action_show_archived)
-    val archivedRowDescription =
-        archivedRow?.let { pluralStringResource(R.plurals.inbox_archived_row_description, it.count, it.count) }.orEmpty()
+    val archivedRowDescription = archivedRow?.let { archivedRowDescription(it) }.orEmpty()
     Scaffold(
         // The reveal sits OUTSIDE the bar's connection on purpose - see
         // ArchivedRevealConnection for the ordering it relies on.
@@ -386,6 +393,7 @@ fun InboxScreen(
                         } else {
                             null
                         },
+                    archivingEnabled = state.archivingEnabled,
                     onClose = viewModel::exitSelection,
                     onDelete = { confirmDelete = true },
                     onArchive = viewModel::archiveSelected,
@@ -545,10 +553,11 @@ fun InboxScreen(
             // already the moment the pills became the user's.
             if (!state.loaded) {
                 // Settings not read yet: the body stays quiet (see above).
-            } else if (emptyLoaded && state.filter == InboxFilterState() && archivedRow == null) {
-                // Nothing in the inbox and nothing archived. With an archive
-                // the list below stays, so the Archived row and its pull
-                // still exist when every conversation is archived.
+            } else if (inboxAndArchiveEmpty) {
+                // Nothing in the inbox and nothing archived (or archiving
+                // off). With an archive the list below stays, so the Archived
+                // row and its pull still exist when every conversation is
+                // archived.
                 EmptyState(
                     icon = Icons.Outlined.Inbox,
                     title = stringResource(R.string.inbox_empty_title),
@@ -835,6 +844,8 @@ private fun InboxSelectionBar(
     singleItem: InboxItem?,
     /** Whether [singleItem]'s sender is muted - flips the Mute entry to Unmute. */
     singleItemMuted: Boolean,
+    /** Settings -> Messages -> Archived messages: without it the bar has no Archive. */
+    archivingEnabled: Boolean,
     onClose: () -> Unit,
     onDelete: () -> Unit,
     onArchive: () -> Unit,
@@ -865,22 +876,40 @@ private fun InboxSelectionBar(
             )
         },
         actions = {
-            // Inline trio, most-used first (SelectionBarLayout.inlineActions).
-            TooltipIconButton(
-                label = stringResource(R.string.action_mark_read_unread),
-                onClick = onToggleRead,
-                icon = Icons.Outlined.MarkEmailRead,
-            )
-            TooltipIconButton(
-                label = stringResource(R.string.action_archive),
-                onClick = onArchive,
-                icon = Icons.Outlined.Archive,
-            )
-            TooltipIconButton(
-                label = stringResource(R.string.ui_action_delete),
-                onClick = onDelete,
-                icon = Icons.Outlined.Delete,
-            )
+            // Inline icons, most-used first, rendered FROM
+            // SelectionBarLayout.inlineActions so Archive cannot appear
+            // while archiving is off.
+            SelectionBarLayout.inlineActions(archivingEnabled).forEach { action ->
+                when (action) {
+                    SelectionAction.TOGGLE_READ -> {
+                        TooltipIconButton(
+                            label = stringResource(R.string.action_mark_read_unread),
+                            onClick = onToggleRead,
+                            icon = Icons.Outlined.MarkEmailRead,
+                        )
+                    }
+
+                    SelectionAction.ARCHIVE -> {
+                        TooltipIconButton(
+                            label = stringResource(R.string.action_archive),
+                            onClick = onArchive,
+                            icon = Icons.Outlined.Archive,
+                        )
+                    }
+
+                    SelectionAction.DELETE -> {
+                        TooltipIconButton(
+                            label = stringResource(R.string.ui_action_delete),
+                            onClick = onDelete,
+                            icon = Icons.Outlined.Delete,
+                        )
+                    }
+
+                    else -> {
+                        Unit
+                    }
+                }
+            }
             TooltipIconButton(
                 label = stringResource(R.string.action_more_options),
                 onClick = { menuOpen = true },

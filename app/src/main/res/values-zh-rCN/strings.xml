@@ -204,8 +204,16 @@
     <string name="archived_title">已归档</string>
     <string name="settings_section_messages">消息</string>
     <string name="settings_archived">已归档消息</string>
-    <string name="settings_archived_summary_on">在收件箱顶部下拉，即可显示已归档的会话。点按打开。</string>
-    <string name="settings_archived_summary_off">关闭：已归档的会话只在这里显示。点按打开。</string>
+    <string name="settings_archived_summary_on">在收件箱中滑动或选择会话即可归档，然后在收件箱顶部下拉即可显示它们。点按打开。</string>
+    <string name="settings_archived_summary_off">关闭：无法归档会话。点按打开。</string>
+    <string name="settings_archived_off_title">要关闭归档吗？</string>
+    <plurals name="settings_archived_off_text">
+        <item quantity="other">全部 %d 个已归档的会话将回到收件箱，与你的其他消息放在一起。</item>
+    </plurals>
+    <string name="settings_archived_off_confirm">关闭</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="other">已将 %d 个已归档的会话移回收件箱</item>
+    </plurals>
     <string name="action_show_archived">显示已归档的会话</string>
     <string name="inbox_archived_pull_hint">继续下拉以显示“已归档”</string>
     <string name="inbox_archived_release_hint">松开以显示“已归档”</string>
@@ -215,6 +223,7 @@
     <plurals name="inbox_archived_row_description">
         <item quantity="other">已归档，%d 个会话</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">已归档，没有已归档内容</string>
     <string name="archived_empty_title">没有已归档内容</string>
     <string name="archived_empty_subtitle">你归档的会话会显示在这里。</string>
     <string name="action_unarchive">取消归档</string>

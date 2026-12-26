@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -447,6 +448,7 @@ private fun SettingsRowsHost(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingOtpClear by viewModel.pendingOtpClear.collectAsStateWithLifecycle()
+    val pendingArchivingOff by viewModel.pendingArchivingOff.collectAsStateWithLifecycle()
     val senderSuggestions by viewModel.senderSuggestions.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
@@ -558,120 +560,148 @@ private fun SettingsRowsHost(
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             snackbarHostState.showSnackbar(
-                when (event) {
-                    SettingsEvent.BackupDone -> {
-                        backupDone
-                    }
+                message =
+                    when (event) {
+                        SettingsEvent.BackupDone -> {
+                            backupDone
+                        }
 
-                    SettingsEvent.BackupFailed -> {
-                        backupFailed
-                    }
+                        SettingsEvent.BackupFailed -> {
+                            backupFailed
+                        }
 
-                    SettingsEvent.BackupDirectoryDeclined -> {
-                        resources.getString(R.string.settings_backup_dir_declined)
-                    }
+                        SettingsEvent.BackupDirectoryDeclined -> {
+                            resources.getString(R.string.settings_backup_dir_declined)
+                        }
 
-                    is SettingsEvent.RestoreDone -> {
-                        val r = event.result
-                        buildString {
-                            append(
-                                resources.getString(
-                                    R.string.settings_restore_done_counts,
-                                    r.messages,
-                                    r.transactions,
-                                    r.accounts,
-                                    r.rules,
-                                    r.reminders,
-                                ),
-                            )
-                            if (r.defaultedValues > 0 || r.skippedRows > 0) {
-                                append(' ')
+                        is SettingsEvent.RestoreDone -> {
+                            val r = event.result
+                            buildString {
                                 append(
                                     resources.getString(
-                                        R.string.settings_restore_done_issues,
-                                        r.defaultedValues,
-                                        r.skippedRows,
+                                        R.string.settings_restore_done_counts,
+                                        r.messages,
+                                        r.transactions,
+                                        r.accounts,
+                                        r.rules,
+                                        r.reminders,
                                     ),
                                 )
+                                if (r.defaultedValues > 0 || r.skippedRows > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getString(
+                                            R.string.settings_restore_done_issues,
+                                            r.defaultedValues,
+                                            r.skippedRows,
+                                        ),
+                                    )
+                                }
+                                if (event.unarchived > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getQuantityString(
+                                            R.plurals.settings_archived_off_done,
+                                            event.unarchived,
+                                            event.unarchived,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    is SettingsEvent.RestoreFailed -> {
-                        event.reason
-                            ?.let { resources.getString(R.string.settings_restore_failed_reason, it) }
-                            ?: restoreFailed
-                    }
+                        is SettingsEvent.RestoreFailed -> {
+                            event.reason
+                                ?.let { resources.getString(R.string.settings_restore_failed_reason, it) }
+                                ?: restoreFailed
+                        }
 
-                    SettingsEvent.SettingsBackupDone -> {
-                        resources.getString(R.string.settings_backup_settings_done)
-                    }
+                        SettingsEvent.SettingsBackupDone -> {
+                            resources.getString(R.string.settings_backup_settings_done)
+                        }
 
-                    SettingsEvent.SettingsBackupFailed -> {
-                        resources.getString(R.string.settings_backup_settings_failed)
-                    }
+                        SettingsEvent.SettingsBackupFailed -> {
+                            resources.getString(R.string.settings_backup_settings_failed)
+                        }
 
-                    is SettingsEvent.SettingsRestoreDone -> {
-                        buildString {
-                            append(
-                                resources.getString(
-                                    R.string.settings_restore_settings_done,
-                                    event.result.applied,
-                                ),
-                            )
-                            if (event.result.rules > 0) {
-                                append(' ')
+                        is SettingsEvent.SettingsRestoreDone -> {
+                            buildString {
                                 append(
                                     resources.getString(
-                                        R.string.settings_restore_settings_rules,
-                                        event.result.rules,
+                                        R.string.settings_restore_settings_done,
+                                        event.result.applied,
                                     ),
                                 )
-                            }
-                            if (event.result.skipped > 0) {
-                                append(' ')
-                                append(
-                                    resources.getString(
-                                        R.string.settings_restore_settings_skipped,
-                                        event.result.skipped,
-                                    ),
-                                )
+                                if (event.result.rules > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getString(
+                                            R.string.settings_restore_settings_rules,
+                                            event.result.rules,
+                                        ),
+                                    )
+                                }
+                                if (event.result.skipped > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getString(
+                                            R.string.settings_restore_settings_skipped,
+                                            event.result.skipped,
+                                        ),
+                                    )
+                                }
+                                if (event.unarchived > 0) {
+                                    append(' ')
+                                    append(
+                                        resources.getQuantityString(
+                                            R.plurals.settings_archived_off_done,
+                                            event.unarchived,
+                                            event.unarchived,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    SettingsEvent.SettingsRestoreFailed -> {
-                        resources.getString(R.string.settings_restore_settings_failed)
-                    }
+                        SettingsEvent.SettingsRestoreFailed -> {
+                            resources.getString(R.string.settings_restore_settings_failed)
+                        }
 
-                    is SettingsEvent.SortDone -> {
-                        resources.getString(R.string.settings_sort_done_count, event.count)
-                    }
+                        is SettingsEvent.SortDone -> {
+                            resources.getString(R.string.settings_sort_done_count, event.count)
+                        }
 
-                    is SettingsEvent.OtpCleared -> {
-                        resources.getString(R.string.settings_clear_otp_done, event.count)
-                    }
+                        is SettingsEvent.ArchivingTurnedOff -> {
+                            resources.getQuantityString(R.plurals.settings_archived_off_done, event.count, event.count)
+                        }
 
-                    SettingsEvent.OtpClearEmpty -> {
-                        resources.getString(R.string.settings_clear_otp_empty)
-                    }
+                        is SettingsEvent.OtpCleared -> {
+                            resources.getString(R.string.settings_clear_otp_done, event.count)
+                        }
 
-                    SettingsEvent.LastSectionKept -> {
-                        resources.getString(R.string.settings_last_section_kept)
-                    }
+                        SettingsEvent.OtpClearEmpty -> {
+                            resources.getString(R.string.settings_clear_otp_empty)
+                        }
 
-                    SettingsEvent.MuteRefusedBlocked -> {
-                        resources.getString(R.string.settings_mute_refused_blocked)
-                    }
+                        SettingsEvent.LastSectionKept -> {
+                            resources.getString(R.string.settings_last_section_kept)
+                        }
 
-                    SettingsEvent.DirectCallDenied -> {
-                        resources.getString(R.string.settings_direct_call_denied)
-                    }
+                        SettingsEvent.MuteRefusedBlocked -> {
+                            resources.getString(R.string.settings_mute_refused_blocked)
+                        }
 
-                    SettingsEvent.DirectCallRevoked -> {
-                        resources.getString(R.string.settings_direct_call_revoked)
-                    }
-                },
+                        SettingsEvent.DirectCallDenied -> {
+                            resources.getString(R.string.settings_direct_call_denied)
+                        }
+
+                        SettingsEvent.DirectCallRevoked -> {
+                            resources.getString(R.string.settings_direct_call_revoked)
+                        }
+                    },
+                // A restore that also moved archived conversations back says
+                // so in a third sentence: give it time to be read.
+                duration = if (event.restoreUnarchived() > 0) SnackbarDuration.Long else SnackbarDuration.Short,
             )
         }
     }
@@ -942,8 +972,10 @@ private fun SettingsRowsHost(
         SettingsDialog.SWIPE_START -> {
             RadioDialog(
                 title = stringResource(R.string.settings_swipe_right),
-                options = SwipeAction.entries.map { it to swipeActionLabel(it) },
-                selected = state.swipeActionStart,
+                // Archive is offered only while archiving is on; a stored
+                // Archive then reads as what it does: nothing.
+                options = SwipeAction.choices(state.archivingEnabled).map { it to swipeActionLabel(it) },
+                selected = state.swipeActionStart.effective(state.archivingEnabled),
                 onSelect = {
                     viewModel.setSwipeActionStart(it)
                     dialog = null
@@ -955,8 +987,10 @@ private fun SettingsRowsHost(
         SettingsDialog.SWIPE_END -> {
             RadioDialog(
                 title = stringResource(R.string.settings_swipe_left),
-                options = SwipeAction.entries.map { it to swipeActionLabel(it) },
-                selected = state.swipeActionEnd,
+                // Archive is offered only while archiving is on; a stored
+                // Archive then reads as what it does: nothing.
+                options = SwipeAction.choices(state.archivingEnabled).map { it to swipeActionLabel(it) },
+                selected = state.swipeActionEnd.effective(state.archivingEnabled),
                 onSelect = {
                     viewModel.setSwipeActionEnd(it)
                     dialog = null
@@ -1184,6 +1218,26 @@ private fun SettingsRowsHost(
             onDismiss = viewModel::dismissClearOtp,
         )
     }
+
+    // Turning archiving off with conversations archived: they all go back
+    // to the inbox, so ask first. Same AlertDialog + TextButton pair as the
+    // other Settings confirmations; Cancel (or Back, or a tap outside) keeps
+    // archiving on and changes nothing.
+    pendingArchivingOff?.let { count ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissArchivingOff,
+            title = { Text(stringResource(R.string.settings_archived_off_title)) },
+            text = { Text(pluralStringResource(R.plurals.settings_archived_off_text, count, count)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmArchivingOff) {
+                    Text(stringResource(R.string.settings_archived_off_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissArchivingOff) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
 }
 
 /**
@@ -1308,13 +1362,16 @@ private fun settingsRowEntries(
         // can target one without each branch having to remember to say so.
         val entry =
             when (item) {
-                // Tap opens the Archived screen; the trailing switch turns the
-                // inbox's hidden Archived row and its pull gesture on or off
-                // (issue #184). Archiving itself works either way.
+                // Tap opens the Archived screen (like the Recycle bin row, also
+                // while off, so anything a restore brought back archived stays
+                // reachable); the trailing switch turns archiving itself on or
+                // off: the inbox's swipe and selection-bar Archive, and its
+                // pull-down Archived row (issue #184). Turning it off with
+                // conversations archived asks first (pendingArchivingOff).
                 SettingsItem.ARCHIVED -> {
                     val archivedSummary =
                         stringResource(
-                            if (state.archivedInboxRow) {
+                            if (state.archivingEnabled) {
                                 R.string.settings_archived_summary_on
                             } else {
                                 R.string.settings_archived_summary_off
@@ -1325,9 +1382,9 @@ private fun settingsRowEntries(
                             icon = Icons.Outlined.Archive,
                             title = title,
                             subtitle = archivedSummary,
-                            checked = state.archivedInboxRow,
+                            checked = state.archivingEnabled,
                             onClick = onArchived,
-                            onToggle = viewModel::setArchivedInboxRow,
+                            onToggle = viewModel::setArchivingEnabled,
                         )
                     }
                 }
@@ -1722,13 +1779,13 @@ private fun settingsRowEntries(
                 }
 
                 SettingsItem.SWIPE_RIGHT -> {
-                    row(section, title, swipeActionLabel(state.swipeActionStart)) {
+                    row(section, title, swipeActionLabel(state.swipeActionStart.effective(state.archivingEnabled))) {
                         openDialog(SettingsDialog.SWIPE_START)
                     }
                 }
 
                 SettingsItem.SWIPE_LEFT -> {
-                    row(section, title, swipeActionLabel(state.swipeActionEnd)) {
+                    row(section, title, swipeActionLabel(state.swipeActionEnd.effective(state.archivingEnabled))) {
                         openDialog(SettingsDialog.SWIPE_END)
                     }
                 }
@@ -2187,7 +2244,7 @@ private fun ToggleRow(
  * Row that both navigates (tap anywhere) and carries a trailing switch -
  * the Recycle bin row opens the bin while its switch flips the delete
  * behaviour, and the Archived row opens the Archived screen while its
- * switch turns the inbox's pull-to-reveal row on or off.
+ * switch turns archiving on or off.
  */
 @Composable
 private fun NavigableToggleRow(
@@ -2949,3 +3006,11 @@ private fun HighlightedRow(
         content()
     }
 }
+
+/** Archived conversations a restore event put back in the inbox; 0 for any other event. */
+private fun SettingsEvent.restoreUnarchived(): Int =
+    when (this) {
+        is SettingsEvent.RestoreDone -> unarchived
+        is SettingsEvent.SettingsRestoreDone -> unarchived
+        else -> 0
+    }

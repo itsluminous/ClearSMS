@@ -195,8 +195,18 @@
     <string name="archived_title">संग्रहित</string>
     <string name="settings_section_messages">संदेश</string>
     <string name="settings_archived">संग्रहित संदेश</string>
-    <string name="settings_archived_summary_on">संग्रहित बातचीत देखने के लिए इनबॉक्स में सबसे ऊपर नीचे की ओर खींचें। खोलने के लिए टैप करें।</string>
-    <string name="settings_archived_summary_off">बंद: संग्रहित बातचीत सिर्फ़ यहां दिखती हैं। खोलने के लिए टैप करें।</string>
+    <string name="settings_archived_summary_on">इनबॉक्स में बातचीत को स्वाइप करके या चुनकर संग्रहित करें, फिर उन्हें देखने के लिए इनबॉक्स में सबसे ऊपर नीचे की ओर खींचें। खोलने के लिए टैप करें।</string>
+    <string name="settings_archived_summary_off">बंद: बातचीत संग्रहित नहीं की जा सकती। खोलने के लिए टैप करें।</string>
+    <string name="settings_archived_off_title">संग्रहित करना बंद करें?</string>
+    <plurals name="settings_archived_off_text">
+        <item quantity="one">आपकी %d संग्रहित बातचीत आपके बाकी संदेशों के साथ इनबॉक्स में वापस आ जाएगी।</item>
+        <item quantity="other">आपकी सभी %d संग्रहित बातचीत आपके बाकी संदेशों के साथ इनबॉक्स में वापस आ जाएंगी।</item>
+    </plurals>
+    <string name="settings_archived_off_confirm">बंद करें</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="one">%d संग्रहित बातचीत इनबॉक्स में भेजी गई</item>
+        <item quantity="other">%d संग्रहित बातचीत इनबॉक्स में भेजी गईं</item>
+    </plurals>
     <string name="action_show_archived">संग्रहित दिखाएं</string>
     <string name="inbox_archived_pull_hint">संग्रहित देखने के लिए खींचते रहें</string>
     <string name="inbox_archived_release_hint">संग्रहित देखने के लिए छोड़ें</string>
@@ -208,6 +218,7 @@
         <item quantity="one">संग्रहित, %d बातचीत</item>
         <item quantity="other">संग्रहित, %d बातचीत</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">संग्रहित, कुछ भी संग्रहित नहीं</string>
     <string name="archived_empty_title">कुछ भी संग्रहित नहीं</string>
     <string name="archived_empty_subtitle">आपकी संग्रहित की गई बातचीत यहां दिखती हैं।</string>
     <string name="action_unarchive">संग्रह से निकालें</string>

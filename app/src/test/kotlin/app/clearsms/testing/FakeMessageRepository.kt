@@ -191,6 +191,22 @@ open class FakeMessageRepository : MessageRepository {
         archived: Boolean,
     ) = Unit
 
+    /** Empties [archived] (the conversations go back to the inbox) and counts each call. */
+    var unarchiveAllCalls = 0
+
+    /** Stray flags the [archived] list does not show (older or binned messages). */
+    var strayArchivedFlags = false
+
+    override suspend fun anyArchivedFlag(): Boolean = strayArchivedFlags || archived.value.isNotEmpty()
+
+    override suspend fun unarchiveAll(): Int {
+        strayArchivedFlags = false
+        unarchiveAllCalls++
+        val count = archived.value.size
+        archived.value = emptyList()
+        return count
+    }
+
     override suspend fun insertIncoming(
         sender: String,
         body: String,

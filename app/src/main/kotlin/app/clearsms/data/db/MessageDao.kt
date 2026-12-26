@@ -919,6 +919,19 @@ interface MessageDao {
         archived: Boolean,
     )
 
+    /**
+     * Clears the archived flag on every message, binned ones included:
+     * turning archiving off puts every archived conversation back in the
+     * inbox. Only the flag changes; no message is deleted. Returns the
+     * number of rows changed.
+     */
+    @Query("UPDATE messages SET isArchived = 0 WHERE isArchived = 1")
+    suspend fun unarchiveAll(): Int
+
+    /** Whether any message at all carries the archived flag (binned and older ones included). */
+    @Query("SELECT EXISTS(SELECT 1 FROM messages WHERE isArchived = 1)")
+    suspend fun anyArchivedFlag(): Boolean
+
     @Query("UPDATE messages SET isBlockedSender = :blocked WHERE normalizedSender = :normalizedSender")
     suspend fun setBlockedSender(
         normalizedSender: String,

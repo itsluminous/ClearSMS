@@ -117,9 +117,11 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.BooleanEntry("show_transaction_details"),
             SettingsBackupEntry.StringEntry("message_sort_order"),
             SettingsBackupEntry.BooleanEntry("recycle_bin_enabled"),
-            // The inbox's pull-to-reveal Archived row (issue #184): a plain
-            // display choice, restored like the Unread switch.
-            SettingsBackupEntry.BooleanEntry("archived_inbox_row"),
+            // Archiving on or off (Settings -> Messages -> Archived messages).
+            // A new key: the old archived_inbox_row only hid the pull-down
+            // row (#184), so an old file's false must not switch archiving
+            // off; it is not restored.
+            SettingsBackupEntry.BooleanEntry("archiving_enabled"),
             SettingsBackupEntry.BooleanEntry("mms_sending_enabled"),
             SettingsBackupEntry.BooleanEntry("delayed_send_enabled"),
             SettingsBackupEntry.StringEntry("delayed_send_delay"),

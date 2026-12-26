@@ -13,16 +13,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The Settings switch for the inbox's Archived row is on by default, and the DAO feeds the row one sender per thread. */
+/** Archiving is on by default, the DAO feeds the inbox's Archived row one sender per thread, and unarchiving deletes nothing. */
 @RunWith(RobolectricTestRunner::class)
 class ArchivedInboxRowDataTest {
     @Test
-    fun `the Archived row switch is on by default`() =
+    fun `archiving is on by default`() =
         runBlocking {
             val repo = SettingsRepositoryImpl(InMemoryPreferencesDataStore())
-            assertThat(repo.archivedInboxRow.first()).isTrue()
-            repo.setArchivedInboxRow(false)
-            assertThat(repo.archivedInboxRow.first()).isFalse()
+            assertThat(repo.archivingEnabled.first()).isTrue()
+            repo.setArchivingEnabled(false)
+            assertThat(repo.archivingEnabled.first()).isFalse()
         }
 
     @Test
@@ -65,6 +65,20 @@ class ArchivedInboxRowDataTest {
                 assertThat(dao.observeArchivedSenders(limit = 20).first()).containsExactly("SENDER2", "SENDER1").inOrder()
                 assertThat(dao.observeArchivedSenders(limit = 1).first()).containsExactly("SENDER2")
                 assertThat(dao.observeArchivedCount().first()).isEqualTo(2)
+
+                // Turning archiving off: every flag clears (stray ones on
+                // older and binned messages included), and nothing is
+                // deleted - every row is still there, binned or not.
+                assertThat(dao.anyArchivedFlag()).isTrue()
+                assertThat(dao.unarchiveAll()).isEqualTo(5)
+                assertThat(dao.anyArchivedFlag()).isFalse()
+                assertThat(dao.observeArchivedCount().first()).isEqualTo(0)
+                assertThat(dao.observeArchivedSenders(limit = 20).first()).isEmpty()
+                val ids = (1L..6L).map { dao.getById(it) }
+                assertThat(ids.map { it?.isArchived }).containsExactly(false, false, false, false, false, false)
+                assertThat(ids.single { it?.id == 6L }?.deletedAt).isEqualTo(10L)
+                // A second pass finds nothing to change.
+                assertThat(dao.unarchiveAll()).isEqualTo(0)
             } finally {
                 db.close()
             }

@@ -40,9 +40,21 @@ class SelectionBarLayoutTest {
 
     @Test
     fun `at most three inline actions, most-used first`() {
-        assertThat(SelectionBarLayout.inlineActions)
+        assertThat(SelectionBarLayout.inlineActions(archivingEnabled = true))
             .containsExactly(SelectionAction.TOGGLE_READ, SelectionAction.ARCHIVE, SelectionAction.DELETE)
             .inOrder()
+    }
+
+    @Test
+    fun `with archiving off the bar offers no Archive`() {
+        assertThat(SelectionBarLayout.inlineActions(archivingEnabled = false))
+            .containsExactly(SelectionAction.TOGGLE_READ, SelectionAction.DELETE)
+            .inOrder()
+        // Nor does Archive move into the overflow.
+        for (single in listOf(true, false)) {
+            assertThat(SelectionBarLayout.overflowActions(allSelectedPinned = false, singleThread = single))
+                .doesNotContain(SelectionAction.ARCHIVE)
+        }
     }
 
     @Test
@@ -91,7 +103,7 @@ class SelectionBarLayoutTest {
     @Test
     fun `no action appears both inline and in the overflow`() {
         val overflow = SelectionBarLayout.overflowActions(allSelectedPinned = false, singleThread = true)
-        assertThat(SelectionBarLayout.inlineActions.intersect(overflow.toSet())).isEmpty()
+        assertThat(SelectionBarLayout.inlineActions(archivingEnabled = true).intersect(overflow.toSet())).isEmpty()
     }
 
     // endregion
