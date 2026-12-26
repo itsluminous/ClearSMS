@@ -272,6 +272,13 @@ interface MessageRepository {
     )
 
     /**
+     * Unarchives everything (Settings -> Messages -> Archived messages
+     * turned off): every archived conversation goes back to the inbox.
+     * Clears a flag only; deletes nothing. Returns the messages changed.
+     */
+    suspend fun unarchiveAll(): Int
+
+    /**
      * Ingests an incoming SMS: runs the categorizer and parsers, persists the
      * message plus any derived account / transaction / reminder rows, and
      * returns the enriched entity.

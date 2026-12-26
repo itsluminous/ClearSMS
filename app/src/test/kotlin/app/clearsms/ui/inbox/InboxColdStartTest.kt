@@ -258,6 +258,9 @@ class InboxColdStartTest {
                         unreadCounts = mapOf(Category.PERSONAL to 2, Category.OTP to 1),
                         pills = InboxPillConfig(order = InboxPill.entries.toList(), hidden = emptySet()),
                         totalUnread = 3,
+                        // Archiving is on by default, so the pull-down row
+                        // exists even with nothing archived (it says so).
+                        archivedRow = ArchivedRowSummary.EMPTY,
                         loaded = true,
                     ),
                 )
@@ -296,8 +299,12 @@ class InboxColdStartTest {
         assertThat(gate).isGreaterThan(-1)
         // The empty state also needs an empty archive (issue #184): with one,
         // the list stays so the Archived row and its pull still exist.
-        assertThat(inbox.indexOf("} else if (emptyLoaded && state.filter == InboxFilterState() && archivedRow == null) {", gate))
-            .isGreaterThan(gate)
+        assertThat(
+            inbox.indexOf(
+                "} else if (emptyLoaded && state.filter == InboxFilterState() && state.archivedRow?.isEmpty != false) {",
+                gate,
+            ),
+        ).isGreaterThan(gate)
         assertThat(empty).isGreaterThan(gate)
         assertThat(list).isGreaterThan(gate)
         assertThat(pills).isGreaterThan(gate)

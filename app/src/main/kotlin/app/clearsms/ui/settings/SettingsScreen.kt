@@ -447,6 +447,7 @@ private fun SettingsRowsHost(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingOtpClear by viewModel.pendingOtpClear.collectAsStateWithLifecycle()
+    val pendingArchivingOff by viewModel.pendingArchivingOff.collectAsStateWithLifecycle()
     val senderSuggestions by viewModel.senderSuggestions.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
@@ -942,8 +943,10 @@ private fun SettingsRowsHost(
         SettingsDialog.SWIPE_START -> {
             RadioDialog(
                 title = stringResource(R.string.settings_swipe_right),
-                options = SwipeAction.entries.map { it to swipeActionLabel(it) },
-                selected = state.swipeActionStart,
+                // Archive is offered only while archiving is on; a stored
+                // Archive then reads as what it does: nothing.
+                options = SwipeAction.choices(state.archivedInboxRow).map { it to swipeActionLabel(it) },
+                selected = state.swipeActionStart.effective(state.archivedInboxRow),
                 onSelect = {
                     viewModel.setSwipeActionStart(it)
                     dialog = null
@@ -955,8 +958,10 @@ private fun SettingsRowsHost(
         SettingsDialog.SWIPE_END -> {
             RadioDialog(
                 title = stringResource(R.string.settings_swipe_left),
-                options = SwipeAction.entries.map { it to swipeActionLabel(it) },
-                selected = state.swipeActionEnd,
+                // Archive is offered only while archiving is on; a stored
+                // Archive then reads as what it does: nothing.
+                options = SwipeAction.choices(state.archivedInboxRow).map { it to swipeActionLabel(it) },
+                selected = state.swipeActionEnd.effective(state.archivedInboxRow),
                 onSelect = {
                     viewModel.setSwipeActionEnd(it)
                     dialog = null
@@ -1184,6 +1189,26 @@ private fun SettingsRowsHost(
             onDismiss = viewModel::dismissClearOtp,
         )
     }
+
+    // Turning archiving off with conversations archived: they all go back
+    // to the inbox, so ask first. Same AlertDialog + TextButton pair as the
+    // other Settings confirmations; Cancel (or Back, or a tap outside) keeps
+    // archiving on and changes nothing.
+    pendingArchivingOff?.let { count ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissArchivingOff,
+            title = { Text(stringResource(R.string.settings_archived_off_title)) },
+            text = { Text(pluralStringResource(R.plurals.settings_archived_off_text, count, count)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmArchivingOff) {
+                    Text(stringResource(R.string.settings_archived_off_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissArchivingOff) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
 }
 
 /**
@@ -1308,9 +1333,12 @@ private fun settingsRowEntries(
         // can target one without each branch having to remember to say so.
         val entry =
             when (item) {
-                // Tap opens the Archived screen; the trailing switch turns the
-                // inbox's hidden Archived row and its pull gesture on or off
-                // (issue #184). Archiving itself works either way.
+                // Tap opens the Archived screen (like the Recycle bin row, also
+                // while off, so anything a restore brought back archived stays
+                // reachable); the trailing switch turns archiving itself on or
+                // off: the inbox's swipe and selection-bar Archive, and its
+                // pull-down Archived row (issue #184). Turning it off with
+                // conversations archived asks first (pendingArchivingOff).
                 SettingsItem.ARCHIVED -> {
                     val archivedSummary =
                         stringResource(
@@ -1722,13 +1750,13 @@ private fun settingsRowEntries(
                 }
 
                 SettingsItem.SWIPE_RIGHT -> {
-                    row(section, title, swipeActionLabel(state.swipeActionStart)) {
+                    row(section, title, swipeActionLabel(state.swipeActionStart.effective(state.archivedInboxRow))) {
                         openDialog(SettingsDialog.SWIPE_START)
                     }
                 }
 
                 SettingsItem.SWIPE_LEFT -> {
-                    row(section, title, swipeActionLabel(state.swipeActionEnd)) {
+                    row(section, title, swipeActionLabel(state.swipeActionEnd.effective(state.archivedInboxRow))) {
                         openDialog(SettingsDialog.SWIPE_END)
                     }
                 }

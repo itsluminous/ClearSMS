@@ -65,10 +65,15 @@ interface SettingsRepository {
     suspend fun setRecycleBinEnabled(value: Boolean)
 
     /**
-     * Whether the inbox carries the hidden Archived row that a pull at the
-     * top of the list unfolds (issue #184). Default ON. It only decides
-     * whether the inbox offers the row and the pull gesture: archiving
-     * itself, and the Archived screen in Settings, work either way.
+     * Settings -> Messages -> Archived messages: whether ARCHIVING is on.
+     * Default ON. On, the inbox offers Archive (swipe and selection bar)
+     * and the hidden Archived row a pull at the top of the list unfolds
+     * (issue #184), empty or not. Off, the inbox offers no way to archive
+     * and no row; the Settings switch unarchives everything before it
+     * stores OFF. The Archived screen itself stays reachable from Settings
+     * either way. The stored key keeps its original name
+     * (`archived_inbox_row`) so existing preferences and settings backups
+     * carry over.
      */
     val archivedInboxRow: Flow<Boolean>
 

@@ -66,7 +66,9 @@ import kotlin.math.roundToInt
 /**
  * What the inbox's hidden Archived row shows (issue #184): how many
  * conversations are archived - ALL of them, whatever pill or Unread view the
- * inbox is on - and the names of the newest few.
+ * inbox is on - and the names of the newest few. A count of 0 is a real
+ * state: with archiving on the row still unfolds, and says nothing is
+ * archived.
  */
 data class ArchivedRowSummary(
     val count: Int,
@@ -74,6 +76,9 @@ data class ArchivedRowSummary(
 ) {
     /** Conversations the row does not name ("and 9 more"). */
     val moreCount: Int get() = (count - newestNames.size).coerceAtLeast(0)
+
+    /** Nothing is archived: the row shows its empty line and no count badge. */
+    val isEmpty: Boolean get() = count <= 0
 
     companion object {
         /** Names the row spells out before "and N more". */
@@ -86,17 +91,21 @@ data class ArchivedRowSummary(
          */
         const val NAME_SCAN_LIMIT = 20
 
+        /** The row with nothing archived. */
+        val EMPTY = ArchivedRowSummary(count = 0, newestNames = emptyList())
+
         /**
          * The summary for [count] archived conversations whose newest ones
-         * came from [senders] (newest first), or null when nothing is
-         * archived - the row must then not exist at all.
+         * came from [senders] (newest first); [EMPTY] when nothing is
+         * archived. Whether the row exists at all is the archiving switch's
+         * call, not this one's.
          */
         fun from(
             count: Int,
             senders: List<String>,
             nameOf: (String) -> String,
-        ): ArchivedRowSummary? {
-            if (count <= 0) return null
+        ): ArchivedRowSummary {
+            if (count <= 0) return EMPTY
             val names = LinkedHashSet<String>()
             for (sender in senders.asSequence().take(NAME_SCAN_LIMIT)) {
                 if (names.size == NAMES_SHOWN) break
@@ -225,8 +234,8 @@ class ArchivedRevealState(
 /** Pure rules for whether, and when, the pull may happen. */
 object ArchivedRevealGesture {
     /**
-     * Whether the pull exists at all: only with a row to reveal (the
-     * Settings switch on and something archived), never in selection mode
+     * Whether the pull exists at all: only with a row to reveal (archiving
+     * on, whether or not anything is archived yet), never in selection mode
      * (like the swipes), and never while assistive navigation shows the
      * row permanently.
      */
@@ -498,12 +507,12 @@ fun ArchivedInboxRow(
 ) {
     val names = summary.newestNames.joinToString(", ")
     val supporting =
-        if (summary.moreCount > 0) {
-            pluralStringResource(R.plurals.inbox_archived_row_more, summary.moreCount, names, summary.moreCount)
-        } else {
-            names
+        when {
+            summary.isEmpty -> stringResource(R.string.archived_empty_title)
+            summary.moreCount > 0 -> pluralStringResource(R.plurals.inbox_archived_row_more, summary.moreCount, names, summary.moreCount)
+            else -> names
         }
-    val description = pluralStringResource(R.plurals.inbox_archived_row_description, summary.count, summary.count)
+    val description = archivedRowDescription(summary)
     val locale = rememberDisplayLocale()
     val countFormat = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val surface = MaterialTheme.colorScheme.surface
@@ -560,24 +569,43 @@ fun ArchivedInboxRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            trailingContent = {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Text(
-                        text = countFormat.format(summary.count),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.defaultMinSize(minWidth = 22.dp).padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-            },
+            // No badge when nothing is archived: "Nothing archived" says it,
+            // and a 0 pill would read as an unread count.
+            trailingContent =
+                if (summary.isEmpty) {
+                    null
+                } else {
+                    {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ) {
+                            Text(
+                                text = countFormat.format(summary.count),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.defaultMinSize(minWidth = 22.dp).padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                },
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
     }
 }
+
+/**
+ * The row's one spoken name: "Archived, 12 conversations", or, with nothing
+ * archived, the two lines it shows ("Archived, Nothing archived").
+ */
+@Composable
+fun archivedRowDescription(summary: ArchivedRowSummary): String =
+    if (summary.isEmpty) {
+        stringResource(R.string.archived_title) + ", " + stringResource(R.string.archived_empty_title)
+    } else {
+        pluralStringResource(R.plurals.inbox_archived_row_description, summary.count, summary.count)
+    }
 
 /** The pull's hint: "Keep pulling" until the threshold, "Release" after it. */
 @Composable

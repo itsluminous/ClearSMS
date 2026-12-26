@@ -199,8 +199,16 @@
     <string name="archived_title">Zarchiwizowane</string>
     <string name="settings_section_messages">Wiadomości</string>
     <string name="settings_archived">Zarchiwizowane wiadomości</string>
-    <string name="settings_archived_summary_on">Pociągnij w dół na górze skrzynki odbiorczej, aby pokazać zarchiwizowane rozmowy. Dotknij, aby otworzyć.</string>
-    <string name="settings_archived_summary_off">Wyłączone: zarchiwizowane rozmowy są widoczne tylko tutaj. Dotknij, aby otworzyć.</string>
+    <string name="settings_archived_summary_on">Archiwizuj rozmowy w skrzynce odbiorczej, przesuwając je lub zaznaczając, a potem pociągnij w dół na górze skrzynki, aby je pokazać. Dotknij, aby otworzyć.</string>
+    <string name="settings_archived_summary_off">Wyłączone: rozmów nie można archiwizować. Dotknij, aby otworzyć.</string>
+    <string name="settings_archived_off_title">Wyłączyć archiwizowanie?</string>
+    <plurals name="settings_archived_off_text">
+        <item quantity="one">Zarchiwizowana rozmowa (%d) wróci do skrzynki odbiorczej razem z innymi wiadomościami.</item>
+        <item quantity="few">Wszystkie zarchiwizowane rozmowy (%d) wrócą do skrzynki odbiorczej razem z innymi wiadomościami.</item>
+        <item quantity="many">Wszystkie zarchiwizowane rozmowy (%d) wrócą do skrzynki odbiorczej razem z innymi wiadomościami.</item>
+        <item quantity="other">Wszystkie zarchiwizowane rozmowy (%d) wrócą do skrzynki odbiorczej razem z innymi wiadomościami.</item>
+    </plurals>
+    <string name="settings_archived_off_confirm">Wyłącz</string>
     <string name="action_show_archived">Pokaż zarchiwizowane</string>
     <string name="inbox_archived_pull_hint">Ciągnij dalej, aby pokazać Zarchiwizowane</string>
     <string name="inbox_archived_release_hint">Puść, aby pokazać Zarchiwizowane</string>

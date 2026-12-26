@@ -136,7 +136,7 @@ class SelectionActionOrderContractTest {
 
     @Test
     fun `conversation-only - the inbox selection bar keeps its fixed layout and ignores the preference`() {
-        assertThat(SelectionBarLayout.inlineActions)
+        assertThat(SelectionBarLayout.inlineActions(archivingEnabled = true))
             .containsExactly(SelectionAction.TOGGLE_READ, SelectionAction.ARCHIVE, SelectionAction.DELETE)
             .inOrder()
         val inbox = source("ui/inbox/SelectionBarLayout.kt")

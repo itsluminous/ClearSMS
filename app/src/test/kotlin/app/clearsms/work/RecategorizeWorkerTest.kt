@@ -201,6 +201,8 @@ class RecategorizeWorkerTest {
                 archived: Boolean,
             ) = Unit
 
+            override suspend fun unarchiveAll(): Int = 0
+
             override suspend fun insertIncoming(
                 sender: String,
                 body: String,

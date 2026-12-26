@@ -199,8 +199,16 @@
     <string name="archived_title">Архив</string>
     <string name="settings_section_messages">Сообщения</string>
     <string name="settings_archived">Архивные сообщения</string>
-    <string name="settings_archived_summary_on">Потяните вниз в верхней части входящих, чтобы показать архивные переписки. Нажмите, чтобы открыть.</string>
-    <string name="settings_archived_summary_off">Выключено: архивные переписки видны только здесь. Нажмите, чтобы открыть.</string>
+    <string name="settings_archived_summary_on">Архивируйте переписки во входящих свайпом или выбором, а затем потяните вниз в верхней части входящих, чтобы их показать. Нажмите, чтобы открыть.</string>
+    <string name="settings_archived_summary_off">Выключено: переписки нельзя архивировать. Нажмите, чтобы открыть.</string>
+    <string name="settings_archived_off_title">Выключить архив?</string>
+    <plurals name="settings_archived_off_text">
+        <item quantity="one">Архивная переписка (%d) вернётся во входящие к остальным сообщениям.</item>
+        <item quantity="few">Все архивные переписки (%d) вернутся во входящие к остальным сообщениям.</item>
+        <item quantity="many">Все архивные переписки (%d) вернутся во входящие к остальным сообщениям.</item>
+        <item quantity="other">Все архивные переписки (%d) вернутся во входящие к остальным сообщениям.</item>
+    </plurals>
+    <string name="settings_archived_off_confirm">Выключить</string>
     <string name="action_show_archived">Показать архив</string>
     <string name="inbox_archived_pull_hint">Тяните дальше, чтобы показать архив</string>
     <string name="inbox_archived_release_hint">Отпустите, чтобы показать архив</string>

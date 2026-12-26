@@ -116,9 +116,9 @@ class AssistiveNavigationTest {
 }
 
 /**
- * The inbox state behind the Archived row: present with a count and names
- * while something is archived and the Settings switch is on; absent - so
- * no row and no pull - when the archive is empty or the switch is off.
+ * The inbox state behind the Archived row: present whenever archiving is
+ * on - with a count and names while something is archived, empty while
+ * nothing is; absent - so no row and no pull - when archiving is off.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -231,16 +231,16 @@ class InboxArchivedRowStateTest {
         }
 
     @Test
-    fun `with nothing archived the row does not exist`() =
+    fun `with nothing archived the row still exists, empty`() =
         runTest(dispatcher) {
             val vm = viewModel()
             backgroundScope.launch { vm.uiState.collect {} }
             advanceUntilIdle()
 
             assertThat(vm.uiState.value.loaded).isTrue()
-            assertThat(vm.uiState.value.archivedRow).isNull()
+            assertThat(vm.uiState.value.archivedRow).isEqualTo(ArchivedRowSummary.EMPTY)
 
-            // Archiving something brings the row; unarchiving it all removes it again.
+            // Archiving something fills the row in; unarchiving it all empties it again.
             repository.archived.value = listOf(archived(1, "ZOMATO"))
             advanceUntilIdle()
             assertThat(
@@ -249,7 +249,7 @@ class InboxArchivedRowStateTest {
             ).isEqualTo(1)
             repository.archived.value = emptyList()
             advanceUntilIdle()
-            assertThat(vm.uiState.value.archivedRow).isNull()
+            assertThat(vm.uiState.value.archivedRow).isEqualTo(ArchivedRowSummary.EMPTY)
         }
 
     @Test
@@ -309,7 +309,7 @@ class ArchivedRevealContractTest {
         val screen = source("ui/inbox/InboxScreen.kt")
         assertThat(screen).contains("stringResource(R.string.action_show_archived)")
         // An empty inbox with an archive keeps the list, so the row and the pull stay.
-        assertThat(screen).contains("emptyLoaded && state.filter == InboxFilterState() && archivedRow == null")
+        assertThat(screen).contains("emptyLoaded && state.filter == InboxFilterState() && state.archivedRow?.isEmpty != false")
         assertThat(screen).contains("accessibilityActions =")
         assertThat(source("ui/finance/FinanceScreen.kt")).doesNotContain("accessibilityActions")
         assertThat(source("ui/alerts/AlertsScreen.kt")).doesNotContain("accessibilityActions")

@@ -220,7 +220,10 @@ class InboxArchiveOffTest {
             // Archiving something fills the same row in.
             repository.archived.value = listOf(archived(1))
             advanceUntilIdle()
-            assertThat(vm.uiState.value.archivedRow?.count).isEqualTo(1)
+            assertThat(
+                vm.uiState.value.archivedRow
+                    ?.count,
+            ).isEqualTo(1)
         }
 
     @Test
@@ -236,4 +239,44 @@ class InboxArchiveOffTest {
             advanceUntilIdle()
             assertThat(vm.uiState.value.archivedRow).isNull()
         }
+}
+
+/**
+ * Source contracts for the UI wiring a unit test cannot drive: the
+ * selection bar renders FROM [SelectionBarLayout.inlineActions] with the
+ * archiving switch, the empty row says nothing is archived, and Settings
+ * asks before turning archiving off.
+ */
+class ArchiveOffContractTest {
+    private fun source(path: String) = java.io.File("src/main/kotlin/app/clearsms/$path").readText()
+
+    @Test
+    fun `the selection bar renders its inline icons from the layout, with the archiving switch`() {
+        val screen = source("ui/inbox/InboxScreen.kt")
+        assertThat(screen).contains("SelectionBarLayout.inlineActions(archivingEnabled).forEach")
+        assertThat(screen).contains("archivingEnabled = state.archivingEnabled,")
+        // The swipes read the ViewModel's effective actions, never the stored ones.
+        assertThat(screen).contains("else state.swipeStart")
+        assertThat(screen).contains("else state.swipeEnd")
+    }
+
+    @Test
+    fun `the empty Archived row says nothing is archived and shows no count badge`() {
+        val row = source("ui/inbox/ArchivedReveal.kt")
+        assertThat(row).contains("summary.isEmpty -> stringResource(R.string.archived_empty_title)")
+        assertThat(row).contains("if (summary.isEmpty) {\n                    null")
+    }
+
+    @Test
+    fun `Settings confirms turning archiving off with the shared dialog shape`() {
+        val settings = source("ui/settings/SettingsScreen.kt")
+        val dialog = settings.substringAfter("pendingArchivingOff?.let { count ->").substringBefore("\n    }\n")
+        assertThat(dialog).contains("AlertDialog(")
+        assertThat(dialog).contains("onDismissRequest = viewModel::dismissArchivingOff")
+        assertThat(dialog).contains("TextButton(onClick = viewModel::confirmArchivingOff)")
+        assertThat(dialog).contains("TextButton(onClick = viewModel::dismissArchivingOff)")
+        assertThat(dialog).contains("R.plurals.settings_archived_off_text")
+        // The swipe pickers hide Archive while archiving is off.
+        assertThat(settings).contains("SwipeAction.choices(state.archivedInboxRow)")
+    }
 }

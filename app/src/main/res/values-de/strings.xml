@@ -195,8 +195,14 @@
     <string name="archived_title">Archiviert</string>
     <string name="settings_section_messages">Nachrichten</string>
     <string name="settings_archived">Archivierte Nachrichten</string>
-    <string name="settings_archived_summary_on">Oben im Posteingang nach unten ziehen, um archivierte Unterhaltungen anzuzeigen. Zum Öffnen tippen.</string>
-    <string name="settings_archived_summary_off">Aus: Archivierte Unterhaltungen erscheinen nur hier. Zum Öffnen tippen.</string>
+    <string name="settings_archived_summary_on">Unterhaltungen im Posteingang per Wischen oder Auswahl archivieren, dann oben im Posteingang nach unten ziehen, um sie anzuzeigen. Zum Öffnen tippen.</string>
+    <string name="settings_archived_summary_off">Aus: Unterhaltungen können nicht archiviert werden. Zum Öffnen tippen.</string>
+    <string name="settings_archived_off_title">Archivieren ausschalten?</string>
+    <plurals name="settings_archived_off_text">
+        <item quantity="one">Ihre %d archivierte Unterhaltung kommt zurück in den Posteingang zu Ihren anderen Nachrichten.</item>
+        <item quantity="other">Alle %d archivierten Unterhaltungen kommen zurück in den Posteingang zu Ihren anderen Nachrichten.</item>
+    </plurals>
+    <string name="settings_archived_off_confirm">Ausschalten</string>
     <string name="action_show_archived">Archivierte anzeigen</string>
     <string name="inbox_archived_pull_hint">Weiter ziehen, um Archiviert anzuzeigen</string>
     <string name="inbox_archived_release_hint">Loslassen, um Archiviert anzuzeigen</string>

@@ -74,7 +74,7 @@ data class SettingsUiState(
     val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
     /** Recycle bin for deleted messages (30-day retention); default ON. */
     val recycleBinEnabled: Boolean = true,
-    /** The inbox's hidden Archived row and its pull gesture (issue #184); default ON. */
+    /** Archiving on: inbox Archive actions and the pull-down Archived row (issue #184); default ON. */
     val archivedInboxRow: Boolean = true,
     val showRichAvatars: Boolean = true,
     /** Privacy gate: false masks Finance balances behind the device lock. */
@@ -251,6 +251,14 @@ class SettingsViewModel
         /** Non-null while the OTP-cleanup confirmation dialog should be showing. */
         private val pendingOtpClearFlow = MutableStateFlow<PendingOtpClear?>(null)
         val pendingOtpClear: StateFlow<PendingOtpClear?> = pendingOtpClearFlow
+
+        /**
+         * Non-null while turning archiving off waits for the user's answer:
+         * how many conversations are archived (and would go back to the
+         * inbox).
+         */
+        private val pendingArchivingOffFlow = MutableStateFlow<Int?>(null)
+        val pendingArchivingOff: StateFlow<Int?> = pendingArchivingOffFlow
 
         private val events = MutableSharedFlow<SettingsEvent>()
         val eventFlow: SharedFlow<SettingsEvent> = events
@@ -535,7 +543,51 @@ class SettingsViewModel
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
 
-        fun setArchivedInboxRow(value: Boolean) = launchIo { settings.setArchivedInboxRow(value) }
+        /**
+         * Settings -> Messages -> Archived messages. ON turns archiving on at
+         * once. OFF puts every archived conversation back in the inbox, so
+         * with at least one archived it only ASKS first: the count backs the
+         * confirmation dialog via [pendingArchivingOff] and nothing changes
+         * until [confirmArchivingOff]. With nothing archived it turns off
+         * straight away (clearing any stray flag on older messages, which
+         * moves no conversation).
+         */
+        fun setArchivedInboxRow(value: Boolean) =
+            launchIo {
+                if (value) {
+                    pendingArchivingOffFlow.value = null
+                    settings.setArchivedInboxRow(true)
+                    return@launchIo
+                }
+                val archived = messageRepository.observeArchivedCount().first()
+                if (archived > 0) {
+                    pendingArchivingOffFlow.value = archived
+                } else {
+                    turnArchivingOff()
+                }
+            }
+
+        /** The user agreed: unarchive everything, then turn archiving off. */
+        fun confirmArchivingOff() {
+            if (pendingArchivingOffFlow.value == null) return
+            pendingArchivingOffFlow.value = null
+            launchIo { turnArchivingOff() }
+        }
+
+        /** The user cancelled: archiving stays on and nothing changes. */
+        fun dismissArchivingOff() {
+            pendingArchivingOffFlow.value = null
+        }
+
+        /**
+         * Unarchive first, switch off second: if the unarchive fails the
+         * switch stays on, so no conversation is left archived where
+         * nothing would show it.
+         */
+        private suspend fun turnArchivingOff() {
+            messageRepository.unarchiveAll()
+            settings.setArchivedInboxRow(false)
+        }
 
         fun setShowRichAvatars(value: Boolean) = launchIo { settings.setShowRichAvatars(value) }
 

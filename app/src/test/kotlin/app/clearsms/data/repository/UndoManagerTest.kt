@@ -348,6 +348,8 @@ class UndoManagerTest {
             messageArchives += messageId to archived
         }
 
+        override suspend fun unarchiveAll(): Int = 0
+
         override suspend fun purgeExpiredBin(cutoffMs: Long): Int {
             purgeCutoffs += cutoffMs
             return 0

@@ -323,14 +323,17 @@ class InboxBannersTest {
 
 class ArchivedRowSummaryTest {
     @Test
-    fun `nothing archived means no row at all`() {
-        assertThat(ArchivedRowSummary.from(0, emptyList()) { it }).isNull()
+    fun `nothing archived is an empty row, not no row`() {
+        val empty = ArchivedRowSummary.from(0, emptyList()) { it }
+        assertThat(empty).isEqualTo(ArchivedRowSummary.EMPTY)
+        assertThat(empty.isEmpty).isTrue()
+        assertThat(empty.moreCount).isEqualTo(0)
     }
 
     @Test
     fun `the count is every archived conversation and the newest three are named`() {
         val senders = listOf("Airtel", "MYNTRA", "ZOMATO", "Landlord", "Jio")
-        val summary = ArchivedRowSummary.from(12, senders) { it }!!
+        val summary = ArchivedRowSummary.from(12, senders) { it }
         assertThat(summary.count).isEqualTo(12)
         assertThat(summary.newestNames).containsExactly("Airtel", "MYNTRA", "ZOMATO").inOrder()
         assertThat(summary.moreCount).isEqualTo(9)
@@ -338,10 +341,10 @@ class ArchivedRowSummaryTest {
 
     @Test
     fun `a name is listed once, and a short archive needs no 'more'`() {
-        val summary = ArchivedRowSummary.from(2, listOf("+15550001", "+15550001")) { "Synthetic Sender" }!!
+        val summary = ArchivedRowSummary.from(2, listOf("+15550001", "+15550001")) { "Synthetic Sender" }
         assertThat(summary.count).isEqualTo(2)
         assertThat(summary.newestNames).containsExactly("Synthetic Sender")
         assertThat(summary.moreCount).isEqualTo(1)
-        assertThat(ArchivedRowSummary.from(1, listOf("A")) { it }!!.moreCount).isEqualTo(0)
+        assertThat(ArchivedRowSummary.from(1, listOf("A")) { it }.moreCount).isEqualTo(0)
     }
 }

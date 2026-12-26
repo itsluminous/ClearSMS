@@ -556,6 +556,8 @@ class MessageRepositoryImpl(
         archived: Boolean,
     ) = messageDao.setArchived(messageId, archived)
 
+    override suspend fun unarchiveAll(): Int = messageDao.unarchiveAll()
+
     override suspend fun insertIncoming(
         sender: String,
         body: String,

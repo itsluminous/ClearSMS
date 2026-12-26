@@ -65,6 +65,18 @@ class ArchivedInboxRowDataTest {
                 assertThat(dao.observeArchivedSenders(limit = 20).first()).containsExactly("SENDER2", "SENDER1").inOrder()
                 assertThat(dao.observeArchivedSenders(limit = 1).first()).containsExactly("SENDER2")
                 assertThat(dao.observeArchivedCount().first()).isEqualTo(2)
+
+                // Turning archiving off: every flag clears (stray ones on
+                // older and binned messages included), and nothing is
+                // deleted - every row is still there, binned or not.
+                assertThat(dao.unarchiveAll()).isEqualTo(5)
+                assertThat(dao.observeArchivedCount().first()).isEqualTo(0)
+                assertThat(dao.observeArchivedSenders(limit = 20).first()).isEmpty()
+                val ids = (1L..6L).map { dao.getById(it) }
+                assertThat(ids.map { it?.isArchived }).containsExactly(false, false, false, false, false, false)
+                assertThat(ids.single { it?.id == 6L }?.deletedAt).isEqualTo(10L)
+                // A second pass finds nothing to change.
+                assertThat(dao.unarchiveAll()).isEqualTo(0)
             } finally {
                 db.close()
             }

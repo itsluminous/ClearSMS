@@ -48,9 +48,17 @@ object SelectionBarLayout {
     /** The pin menu entry for the current selection: [SelectionAction.UNPIN] or [SelectionAction.PIN]. */
     fun pinAction(allSelectedPinned: Boolean): SelectionAction = if (allSelectedPinned) SelectionAction.UNPIN else SelectionAction.PIN
 
-    /** The fixed inline icon actions, most-used first. Never more than three. */
-    val inlineActions: List<SelectionAction> =
-        listOf(SelectionAction.TOGGLE_READ, SelectionAction.ARCHIVE, SelectionAction.DELETE)
+    /**
+     * The inline icon actions, most-used first. Never more than three.
+     * Archive is offered only while archiving is on (Settings -> Messages
+     * -> Archived messages); with it off the bar shows mark-read and delete.
+     */
+    fun inlineActions(archivingEnabled: Boolean): List<SelectionAction> =
+        buildList {
+            add(SelectionAction.TOGGLE_READ)
+            if (archivingEnabled) add(SelectionAction.ARCHIVE)
+            add(SelectionAction.DELETE)
+        }
 
     /** The mute menu entry for the selected thread: [SelectionAction.UNMUTE] when it is already muted. */
     fun muteAction(singleThreadMuted: Boolean): SelectionAction = if (singleThreadMuted) SelectionAction.UNMUTE else SelectionAction.MUTE
