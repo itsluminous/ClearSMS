@@ -597,12 +597,12 @@ fun ArchivedInboxRow(
 
 /**
  * The row's one spoken name: "Archived, 12 conversations", or, with nothing
- * archived, the two lines it shows ("Archived, Nothing archived").
+ * archived, the two lines it shows ("Archived, nothing archived").
  */
 @Composable
 fun archivedRowDescription(summary: ArchivedRowSummary): String =
     if (summary.isEmpty) {
-        stringResource(R.string.archived_title) + ", " + stringResource(R.string.archived_empty_title)
+        stringResource(R.string.inbox_archived_row_empty_description)
     } else {
         pluralStringResource(R.plurals.inbox_archived_row_description, summary.count, summary.count)
     }

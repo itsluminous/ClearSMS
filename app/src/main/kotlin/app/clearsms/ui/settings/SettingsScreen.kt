@@ -649,6 +649,10 @@ private fun SettingsRowsHost(
                         resources.getString(R.string.settings_sort_done_count, event.count)
                     }
 
+                    is SettingsEvent.ArchivingTurnedOff -> {
+                        resources.getQuantityString(R.plurals.settings_archived_off_done, event.count, event.count)
+                    }
+
                     is SettingsEvent.OtpCleared -> {
                         resources.getString(R.string.settings_clear_otp_done, event.count)
                     }
@@ -945,8 +949,8 @@ private fun SettingsRowsHost(
                 title = stringResource(R.string.settings_swipe_right),
                 // Archive is offered only while archiving is on; a stored
                 // Archive then reads as what it does: nothing.
-                options = SwipeAction.choices(state.archivedInboxRow).map { it to swipeActionLabel(it) },
-                selected = state.swipeActionStart.effective(state.archivedInboxRow),
+                options = SwipeAction.choices(state.archivingEnabled).map { it to swipeActionLabel(it) },
+                selected = state.swipeActionStart.effective(state.archivingEnabled),
                 onSelect = {
                     viewModel.setSwipeActionStart(it)
                     dialog = null
@@ -960,8 +964,8 @@ private fun SettingsRowsHost(
                 title = stringResource(R.string.settings_swipe_left),
                 // Archive is offered only while archiving is on; a stored
                 // Archive then reads as what it does: nothing.
-                options = SwipeAction.choices(state.archivedInboxRow).map { it to swipeActionLabel(it) },
-                selected = state.swipeActionEnd.effective(state.archivedInboxRow),
+                options = SwipeAction.choices(state.archivingEnabled).map { it to swipeActionLabel(it) },
+                selected = state.swipeActionEnd.effective(state.archivingEnabled),
                 onSelect = {
                     viewModel.setSwipeActionEnd(it)
                     dialog = null
@@ -1342,7 +1346,7 @@ private fun settingsRowEntries(
                 SettingsItem.ARCHIVED -> {
                     val archivedSummary =
                         stringResource(
-                            if (state.archivedInboxRow) {
+                            if (state.archivingEnabled) {
                                 R.string.settings_archived_summary_on
                             } else {
                                 R.string.settings_archived_summary_off
@@ -1353,9 +1357,9 @@ private fun settingsRowEntries(
                             icon = Icons.Outlined.Archive,
                             title = title,
                             subtitle = archivedSummary,
-                            checked = state.archivedInboxRow,
+                            checked = state.archivingEnabled,
                             onClick = onArchived,
-                            onToggle = viewModel::setArchivedInboxRow,
+                            onToggle = viewModel::setArchivingEnabled,
                         )
                     }
                 }
@@ -1750,13 +1754,13 @@ private fun settingsRowEntries(
                 }
 
                 SettingsItem.SWIPE_RIGHT -> {
-                    row(section, title, swipeActionLabel(state.swipeActionStart.effective(state.archivedInboxRow))) {
+                    row(section, title, swipeActionLabel(state.swipeActionStart.effective(state.archivingEnabled))) {
                         openDialog(SettingsDialog.SWIPE_START)
                     }
                 }
 
                 SettingsItem.SWIPE_LEFT -> {
-                    row(section, title, swipeActionLabel(state.swipeActionEnd.effective(state.archivedInboxRow))) {
+                    row(section, title, swipeActionLabel(state.swipeActionEnd.effective(state.archivingEnabled))) {
                         openDialog(SettingsDialog.SWIPE_END)
                     }
                 }
@@ -2215,7 +2219,7 @@ private fun ToggleRow(
  * Row that both navigates (tap anywhere) and carries a trailing switch -
  * the Recycle bin row opens the bin while its switch flips the delete
  * behaviour, and the Archived row opens the Archived screen while its
- * switch turns the inbox's pull-to-reveal row on or off.
+ * switch turns archiving on or off.
  */
 @Composable
 private fun NavigableToggleRow(

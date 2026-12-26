@@ -71,13 +71,14 @@ interface SettingsRepository {
      * (issue #184), empty or not. Off, the inbox offers no way to archive
      * and no row; the Settings switch unarchives everything before it
      * stores OFF. The Archived screen itself stays reachable from Settings
-     * either way. The stored key keeps its original name
-     * (`archived_inbox_row`) so existing preferences and settings backups
-     * carry over.
+     * either way. Stored as `archiving_enabled`, a NEW key: the old
+     * `archived_inbox_row` (v0.27.0) meant only "hide the pull-down row",
+     * so a stored `false` there must not turn archiving off and hide the
+     * archive; it is left unread and archiving starts on.
      */
-    val archivedInboxRow: Flow<Boolean>
+    val archivingEnabled: Flow<Boolean>
 
-    suspend fun setArchivedInboxRow(value: Boolean)
+    suspend fun setArchivingEnabled(value: Boolean)
 
     /**
      * Privacy gate for the Finance tab: when false, balances (account

@@ -243,6 +243,10 @@
         <item quantity="other">All %d archived conversations will go back to the inbox with your other messages.</item>
     </plurals>
     <string name="settings_archived_off_confirm">Turn off</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="one">%d archived conversation moved to the inbox</item>
+        <item quantity="other">%d archived conversations moved to the inbox</item>
+    </plurals>
     <string name="action_show_archived">Show archived</string>
     <string name="inbox_archived_pull_hint">Keep pulling to show Archived</string>
     <string name="inbox_archived_release_hint">Release to show Archived</string>
@@ -254,6 +258,7 @@
         <item quantity="one">Archived, %d conversation</item>
         <item quantity="other">Archived, %d conversations</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">Archived, nothing archived</string>
     <string name="archived_empty_title">Nothing archived</string>
     <string name="archived_empty_subtitle">Conversations you archive appear here.</string>
     <string name="action_unarchive">Unarchive</string>

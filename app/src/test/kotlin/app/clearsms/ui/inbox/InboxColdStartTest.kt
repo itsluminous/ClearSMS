@@ -301,7 +301,7 @@ class InboxColdStartTest {
         // the list stays so the Archived row and its pull still exist.
         assertThat(
             inbox.indexOf(
-                "} else if (emptyLoaded && state.filter == InboxFilterState() && state.archivedRow?.isEmpty != false) {",
+                "} else if (inboxAndArchiveEmpty) {",
                 gate,
             ),
         ).isGreaterThan(gate)

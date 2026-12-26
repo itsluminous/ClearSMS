@@ -143,7 +143,7 @@ class InboxArchiveOffTest {
     @Test
     fun `with archiving off neither swipe direction archives`() =
         runTest(dispatcher) {
-            settings.archivedInboxRow.value = false
+            settings.archivingEnabled.value = false
             settings.swipeActionStart.value = SwipeAction.ARCHIVE
             settings.swipeActionEnd.value = SwipeAction.ARCHIVE
             val vm = viewModel()
@@ -155,7 +155,7 @@ class InboxArchiveOffTest {
             assertThat(vm.uiState.value.swipeEnd).isEqualTo(SwipeAction.NONE)
 
             // Turning archiving back on restores the stored choice.
-            settings.archivedInboxRow.value = true
+            settings.archivingEnabled.value = true
             advanceUntilIdle()
             assertThat(vm.uiState.value.swipeStart).isEqualTo(SwipeAction.ARCHIVE)
             assertThat(vm.uiState.value.swipeEnd).isEqualTo(SwipeAction.ARCHIVE)
@@ -164,7 +164,7 @@ class InboxArchiveOffTest {
     @Test
     fun `with archiving off the other swipe actions are untouched`() =
         runTest(dispatcher) {
-            settings.archivedInboxRow.value = false
+            settings.archivingEnabled.value = false
             settings.swipeActionStart.value = SwipeAction.TOGGLE_READ
             settings.swipeActionEnd.value = SwipeAction.DELETE
             val vm = viewModel()
@@ -178,7 +178,7 @@ class InboxArchiveOffTest {
     @Test
     fun `with archiving off an archive request writes nothing`() =
         runTest(dispatcher) {
-            settings.archivedInboxRow.value = false
+            settings.archivingEnabled.value = false
             val vm = viewModel()
             backgroundScope.launch { vm.uiState.collect {} }
             advanceUntilIdle()
@@ -229,7 +229,7 @@ class InboxArchiveOffTest {
     @Test
     fun `with archiving off there is no row, archived or not`() =
         runTest(dispatcher) {
-            settings.archivedInboxRow.value = false
+            settings.archivingEnabled.value = false
             val vm = viewModel()
             backgroundScope.launch { vm.uiState.collect {} }
             advanceUntilIdle()
@@ -268,6 +268,21 @@ class ArchiveOffContractTest {
     }
 
     @Test
+    fun `the empty row is spoken as what it shows`() {
+        val row = source("ui/inbox/ArchivedReveal.kt")
+        assertThat(row).contains("stringResource(R.string.inbox_archived_row_empty_description)")
+        // The title's "Show archived" action and the row share one description.
+        assertThat(source("ui/inbox/InboxScreen.kt")).contains("archivedRow?.let { archivedRowDescription(it) }")
+    }
+
+    @Test
+    fun `an inbox with no conversation anywhere keeps its empty state and offers no row`() {
+        val screen = source("ui/inbox/InboxScreen.kt")
+        assertThat(screen).contains("val archivedRow = state.archivedRow.takeIf { state.loaded && !inboxAndArchiveEmpty }")
+        assertThat(screen).contains("} else if (inboxAndArchiveEmpty) {")
+    }
+
+    @Test
     fun `Settings confirms turning archiving off with the shared dialog shape`() {
         val settings = source("ui/settings/SettingsScreen.kt")
         val dialog = settings.substringAfter("pendingArchivingOff?.let { count ->").substringBefore("\n    }\n")
@@ -277,6 +292,6 @@ class ArchiveOffContractTest {
         assertThat(dialog).contains("TextButton(onClick = viewModel::dismissArchivingOff)")
         assertThat(dialog).contains("R.plurals.settings_archived_off_text")
         // The swipe pickers hide Archive while archiving is off.
-        assertThat(settings).contains("SwipeAction.choices(state.archivedInboxRow)")
+        assertThat(settings).contains("SwipeAction.choices(state.archivingEnabled)")
     }
 }

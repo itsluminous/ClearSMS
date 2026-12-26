@@ -203,6 +203,10 @@
         <item quantity="other">Alle %d archivierten Unterhaltungen kommen zurück in den Posteingang zu Ihren anderen Nachrichten.</item>
     </plurals>
     <string name="settings_archived_off_confirm">Ausschalten</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="one">%d archivierte Unterhaltung in den Posteingang verschoben</item>
+        <item quantity="other">%d archivierte Unterhaltungen in den Posteingang verschoben</item>
+    </plurals>
     <string name="action_show_archived">Archivierte anzeigen</string>
     <string name="inbox_archived_pull_hint">Weiter ziehen, um Archiviert anzuzeigen</string>
     <string name="inbox_archived_release_hint">Loslassen, um Archiviert anzuzeigen</string>
@@ -214,6 +218,7 @@
         <item quantity="one">Archiviert, %d Unterhaltung</item>
         <item quantity="other">Archiviert, %d Unterhaltungen</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">Archiviert, nichts archiviert</string>
     <string name="archived_empty_title">Nichts archiviert</string>
     <string name="archived_empty_subtitle">Unterhaltungen, die Sie archivieren, erscheinen hier.</string>
     <string name="action_unarchive">Aus Archiv holen</string>

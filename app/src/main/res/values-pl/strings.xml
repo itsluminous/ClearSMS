@@ -204,11 +204,17 @@
     <string name="settings_archived_off_title">Wyłączyć archiwizowanie?</string>
     <plurals name="settings_archived_off_text">
         <item quantity="one">Zarchiwizowana rozmowa (%d) wróci do skrzynki odbiorczej razem z innymi wiadomościami.</item>
-        <item quantity="few">Wszystkie zarchiwizowane rozmowy (%d) wrócą do skrzynki odbiorczej razem z innymi wiadomościami.</item>
-        <item quantity="many">Wszystkie zarchiwizowane rozmowy (%d) wrócą do skrzynki odbiorczej razem z innymi wiadomościami.</item>
+        <item quantity="few">Wszystkie %d zarchiwizowane rozmowy wrócą do skrzynki odbiorczej razem z innymi wiadomościami.</item>
+        <item quantity="many">Wszystkie %d zarchiwizowanych rozmów wróci do skrzynki odbiorczej razem z innymi wiadomościami.</item>
         <item quantity="other">Wszystkie zarchiwizowane rozmowy (%d) wrócą do skrzynki odbiorczej razem z innymi wiadomościami.</item>
     </plurals>
     <string name="settings_archived_off_confirm">Wyłącz</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="one">Przeniesiono %d zarchiwizowaną rozmowę do skrzynki odbiorczej</item>
+        <item quantity="few">Przeniesiono %d zarchiwizowane rozmowy do skrzynki odbiorczej</item>
+        <item quantity="many">Przeniesiono %d zarchiwizowanych rozmów do skrzynki odbiorczej</item>
+        <item quantity="other">Przeniesiono %d zarchiwizowanej rozmowy do skrzynki odbiorczej</item>
+    </plurals>
     <string name="action_show_archived">Pokaż zarchiwizowane</string>
     <string name="inbox_archived_pull_hint">Ciągnij dalej, aby pokazać Zarchiwizowane</string>
     <string name="inbox_archived_release_hint">Puść, aby pokazać Zarchiwizowane</string>
@@ -224,6 +230,7 @@
         <item quantity="many">Zarchiwizowane, %d rozmów</item>
         <item quantity="other">Zarchiwizowane, %d rozmowy</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">Zarchiwizowane, brak zarchiwizowanych</string>
     <string name="archived_empty_title">Brak zarchiwizowanych</string>
     <string name="archived_empty_subtitle">Tutaj pojawią się zarchiwizowane rozmowy.</string>
     <string name="action_unarchive">Przywróć z archiwum</string>

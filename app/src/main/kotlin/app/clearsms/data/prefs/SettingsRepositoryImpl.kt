@@ -93,11 +93,11 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_RECYCLE_BIN_ENABLED] = value }
     }
 
-    override val archivedInboxRow: Flow<Boolean> =
-        dataStore.data.map { it[KEY_ARCHIVED_INBOX_ROW] ?: true }
+    override val archivingEnabled: Flow<Boolean> =
+        dataStore.data.map { it[KEY_ARCHIVING_ENABLED] ?: true }
 
-    override suspend fun setArchivedInboxRow(value: Boolean) {
-        dataStore.edit { it[KEY_ARCHIVED_INBOX_ROW] = value }
+    override suspend fun setArchivingEnabled(value: Boolean) {
+        dataStore.edit { it[KEY_ARCHIVING_ENABLED] = value }
     }
 
     override val showBalance: Flow<Boolean> =
@@ -496,7 +496,7 @@ class SettingsRepositoryImpl(
         val KEY_SHOW_TRANSACTION_DETAILS = booleanPreferencesKey("show_transaction_details")
         val KEY_MESSAGE_SORT_ORDER = stringPreferencesKey("message_sort_order")
         val KEY_RECYCLE_BIN_ENABLED = booleanPreferencesKey("recycle_bin_enabled")
-        val KEY_ARCHIVED_INBOX_ROW = booleanPreferencesKey("archived_inbox_row")
+        val KEY_ARCHIVING_ENABLED = booleanPreferencesKey("archiving_enabled")
         val KEY_DELAYED_SEND_ENABLED = booleanPreferencesKey("delayed_send_enabled")
         val KEY_DELAYED_SEND_DELAY = stringPreferencesKey("delayed_send_delay")
         val KEY_MMS_SENDING_ENABLED = booleanPreferencesKey("mms_sending_enabled")

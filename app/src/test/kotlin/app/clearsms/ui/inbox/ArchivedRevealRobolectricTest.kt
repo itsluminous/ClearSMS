@@ -256,14 +256,14 @@ class InboxArchivedRowStateTest {
     fun `with the Settings switch off the inbox has no row even when things are archived`() =
         runTest(dispatcher) {
             repository.archived.value = listOf(archived(1, "ZOMATO"))
-            settings.archivedInboxRow.value = false
+            settings.archivingEnabled.value = false
             val vm = viewModel()
             backgroundScope.launch { vm.uiState.collect {} }
             advanceUntilIdle()
 
             assertThat(vm.uiState.value.archivedRow).isNull()
 
-            settings.archivedInboxRow.value = true
+            settings.archivingEnabled.value = true
             advanceUntilIdle()
             assertThat(
                 vm.uiState.value.archivedRow
@@ -309,7 +309,7 @@ class ArchivedRevealContractTest {
         val screen = source("ui/inbox/InboxScreen.kt")
         assertThat(screen).contains("stringResource(R.string.action_show_archived)")
         // An empty inbox with an archive keeps the list, so the row and the pull stay.
-        assertThat(screen).contains("emptyLoaded && state.filter == InboxFilterState() && state.archivedRow?.isEmpty != false")
+        assertThat(screen).contains("} else if (inboxAndArchiveEmpty) {")
         assertThat(screen).contains("accessibilityActions =")
         assertThat(source("ui/finance/FinanceScreen.kt")).doesNotContain("accessibilityActions")
         assertThat(source("ui/alerts/AlertsScreen.kt")).doesNotContain("accessibilityActions")
@@ -321,9 +321,9 @@ class ArchivedRevealContractTest {
         val settings = source("ui/settings/SettingsScreen.kt")
         val archived = settings.substringAfter("SettingsItem.ARCHIVED -> {").substringBefore("SettingsItem.RECYCLE_BIN ->")
         assertThat(archived).contains("NavigableToggleRow(")
-        assertThat(archived).contains("checked = state.archivedInboxRow")
+        assertThat(archived).contains("checked = state.archivingEnabled")
         assertThat(archived).contains("onClick = onArchived")
-        assertThat(archived).contains("onToggle = viewModel::setArchivedInboxRow")
+        assertThat(archived).contains("onToggle = viewModel::setArchivingEnabled")
     }
 
     @Test

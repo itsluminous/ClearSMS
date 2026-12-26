@@ -199,13 +199,18 @@
     <string name="settings_archived">Mensajes archivados</string>
     <string name="settings_archived_summary_on">Archive conversaciones desde la bandeja de entrada deslizándolas o seleccionándolas y luego deslice hacia abajo en la parte superior para verlas. Toque para abrir.</string>
     <string name="settings_archived_summary_off">Desactivado: las conversaciones no se pueden archivar. Toque para abrir.</string>
-    <string name="settings_archived_off_title">¿Desactivar el archivo?</string>
+    <string name="settings_archived_off_title">¿Desactivar el archivado?</string>
     <plurals name="settings_archived_off_text">
         <item quantity="one">Su %d conversación archivada volverá a la bandeja de entrada con sus demás mensajes.</item>
         <item quantity="many">Sus %d conversaciones archivadas volverán a la bandeja de entrada con sus demás mensajes.</item>
         <item quantity="other">Sus %d conversaciones archivadas volverán a la bandeja de entrada con sus demás mensajes.</item>
     </plurals>
     <string name="settings_archived_off_confirm">Desactivar</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="one">%d conversación archivada movida a la bandeja de entrada</item>
+        <item quantity="many">%d conversaciones archivadas movidas a la bandeja de entrada</item>
+        <item quantity="other">%d conversaciones archivadas movidas a la bandeja de entrada</item>
+    </plurals>
     <string name="action_show_archived">Mostrar archivados</string>
     <string name="inbox_archived_pull_hint">Siga deslizando para ver Archivados</string>
     <string name="inbox_archived_release_hint">Suelte para ver Archivados</string>
@@ -219,6 +224,7 @@
         <item quantity="many">Archivados, %d conversaciones</item>
         <item quantity="other">Archivados, %d conversaciones</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">Archivados, nada archivado</string>
     <string name="archived_empty_title">Nada archivado</string>
     <string name="archived_empty_subtitle">Las conversaciones que archive aparecerán aquí.</string>
     <string name="action_unarchive">Desarchivar</string>

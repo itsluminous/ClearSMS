@@ -203,6 +203,10 @@
         <item quantity="other">आपकी सभी %d संग्रहित बातचीत आपके बाकी संदेशों के साथ इनबॉक्स में वापस आ जाएंगी।</item>
     </plurals>
     <string name="settings_archived_off_confirm">बंद करें</string>
+    <plurals name="settings_archived_off_done">
+        <item quantity="one">%d संग्रहित बातचीत इनबॉक्स में भेजी गई</item>
+        <item quantity="other">%d संग्रहित बातचीत इनबॉक्स में भेजी गईं</item>
+    </plurals>
     <string name="action_show_archived">संग्रहित दिखाएं</string>
     <string name="inbox_archived_pull_hint">संग्रहित देखने के लिए खींचते रहें</string>
     <string name="inbox_archived_release_hint">संग्रहित देखने के लिए छोड़ें</string>
@@ -214,6 +218,7 @@
         <item quantity="one">संग्रहित, %d बातचीत</item>
         <item quantity="other">संग्रहित, %d बातचीत</item>
     </plurals>
+    <string name="inbox_archived_row_empty_description">संग्रहित, कुछ भी संग्रहित नहीं</string>
     <string name="archived_empty_title">कुछ भी संग्रहित नहीं</string>
     <string name="archived_empty_subtitle">आपकी संग्रहित की गई बातचीत यहां दिखती हैं।</string>
     <string name="action_unarchive">संग्रह से निकालें</string>

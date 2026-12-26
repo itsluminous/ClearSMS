@@ -1,10 +1,12 @@
 package app.clearsms.ui.settings
 
 import android.content.Context
+import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.cash.turbine.test
 import app.clearsms.data.backup.BackupManager
 import app.clearsms.data.backup.RoomUserRuleStore
 import app.clearsms.data.backup.SettingsBackupManager
@@ -40,6 +42,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 
 /**
  * Turning archiving off (Settings -> Messages -> Archived messages), on
@@ -63,7 +66,7 @@ class SettingsViewModelArchivingOffTest {
         val archivingAtUnarchive = mutableListOf<Boolean>()
 
         override suspend fun unarchiveAll(): Int {
-            archivingAtUnarchive += settings.archivedInboxRow.value
+            archivingAtUnarchive += settings.archivingEnabled.value
             return super.unarchiveAll()
         }
     }
@@ -94,8 +97,28 @@ class SettingsViewModelArchivingOffTest {
         Dispatchers.resetMain()
     }
 
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /** A real (empty) message backup and settings backup on disk, for the restore paths. */
+    private suspend fun backupFile(settingsFile: Boolean): Uri {
+        val file = File.createTempFile(if (settingsFile) "settings" else "messages", ".json", context.cacheDir)
+        file.outputStream().use { out ->
+            if (settingsFile) {
+                SettingsBackupManager(
+                    InMemoryPreferencesDataStore(),
+                    json,
+                    appVersion = "test",
+                    userRules = RoomUserRuleStore(db),
+                    ruleImporter = RuleImporter(json),
+                ).exportTo(out)
+            } else {
+                BackupManager(db, json).exportTo(out)
+            }
+        }
+        return Uri.fromFile(file)
+    }
+
     private fun viewModel(): SettingsViewModel {
-        val json = Json { ignoreUnknownKeys = true }
         val senderMuter = SenderMuter(settings)
         val vm =
             SettingsViewModel(
@@ -142,11 +165,11 @@ class SettingsViewModelArchivingOffTest {
             messages.archived.value = listOf(archived(1), archived(2))
             val vm = viewModel()
 
-            vm.setArchivedInboxRow(false)
+            vm.setArchivingEnabled(false)
             advanceUntilIdle()
 
             assertThat(vm.pendingArchivingOff.value).isEqualTo(2)
-            assertThat(settings.archivedInboxRow.value).isTrue()
+            assertThat(settings.archivingEnabled.value).isTrue()
             assertThat(messages.unarchiveAllCalls).isEqualTo(0)
             assertThat(messages.archived.value).hasSize(2)
         }
@@ -156,14 +179,14 @@ class SettingsViewModelArchivingOffTest {
         runTest(dispatcher) {
             messages.archived.value = listOf(archived(1))
             val vm = viewModel()
-            vm.setArchivedInboxRow(false)
+            vm.setArchivingEnabled(false)
             advanceUntilIdle()
 
             vm.dismissArchivingOff()
             advanceUntilIdle()
 
             assertThat(vm.pendingArchivingOff.value).isNull()
-            assertThat(settings.archivedInboxRow.value).isTrue()
+            assertThat(settings.archivingEnabled.value).isTrue()
             assertThat(messages.unarchiveAllCalls).isEqualTo(0)
             assertThat(messages.archived.value).hasSize(1)
         }
@@ -173,7 +196,7 @@ class SettingsViewModelArchivingOffTest {
         runTest(dispatcher) {
             messages.archived.value = listOf(archived(1), archived(2), archived(3))
             val vm = viewModel()
-            vm.setArchivedInboxRow(false)
+            vm.setArchivingEnabled(false)
             advanceUntilIdle()
 
             vm.confirmArchivingOff()
@@ -181,7 +204,7 @@ class SettingsViewModelArchivingOffTest {
 
             assertThat(vm.pendingArchivingOff.value).isNull()
             assertThat(messages.archived.value).isEmpty()
-            assertThat(settings.archivedInboxRow.value).isFalse()
+            assertThat(settings.archivingEnabled.value).isFalse()
             // Unarchived while the switch was still on: OFF is stored last.
             assertThat(messages.archivingAtUnarchive).containsExactly(true)
         }
@@ -191,7 +214,7 @@ class SettingsViewModelArchivingOffTest {
         runTest(dispatcher) {
             messages.archived.value = listOf(archived(1))
             val vm = viewModel()
-            vm.setArchivedInboxRow(false)
+            vm.setArchivingEnabled(false)
             advanceUntilIdle()
 
             vm.confirmArchivingOff()
@@ -206,25 +229,100 @@ class SettingsViewModelArchivingOffTest {
         runTest(dispatcher) {
             val vm = viewModel()
 
-            vm.setArchivedInboxRow(false)
+            vm.setArchivingEnabled(false)
             advanceUntilIdle()
 
             assertThat(vm.pendingArchivingOff.value).isNull()
-            assertThat(settings.archivedInboxRow.value).isFalse()
+            assertThat(settings.archivingEnabled.value).isFalse()
         }
 
     @Test
     fun `turning on is immediate and drops an unanswered question`() =
         runTest(dispatcher) {
-            settings.archivedInboxRow.value = false
+            settings.archivingEnabled.value = false
             val vm = viewModel()
 
-            vm.setArchivedInboxRow(true)
+            vm.setArchivingEnabled(true)
             advanceUntilIdle()
 
-            assertThat(settings.archivedInboxRow.value).isTrue()
+            assertThat(settings.archivingEnabled.value).isTrue()
             assertThat(vm.pendingArchivingOff.value).isNull()
             assertThat(messages.unarchiveAllCalls).isEqualTo(0)
+        }
+
+    @Test
+    fun `agreeing announces how many conversations went back to the inbox`() =
+        runTest(dispatcher) {
+            messages.archived.value = listOf(archived(1), archived(2))
+            val vm = viewModel()
+            vm.eventFlow.test {
+                vm.setArchivingEnabled(false)
+                advanceUntilIdle()
+                vm.confirmArchivingOff()
+                advanceUntilIdle()
+                assertThat(awaitItem()).isEqualTo(SettingsEvent.ArchivingTurnedOff(2))
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `a message restore while archiving is off brings archived conversations back to the inbox`() =
+        runTest(dispatcher) {
+            settings.archivingEnabled.value = false
+            val vm = viewModel()
+            val uri = backupFile(settingsFile = false)
+            // What the restore wrote back archived (the fake stands in for the table).
+            messages.archived.value = listOf(archived(1))
+
+            vm.eventFlow.test {
+                vm.restoreFrom(uri)
+                advanceUntilIdle()
+                // The restore runs on Room's own executor: wait for its result.
+                assertThat(awaitItem()).isInstanceOf(SettingsEvent.RestoreDone::class.java)
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            assertThat(messages.unarchiveAllCalls).isEqualTo(1)
+            assertThat(messages.archived.value).isEmpty()
+            assertThat(settings.archivingEnabled.value).isFalse()
+        }
+
+    @Test
+    fun `a restore while archiving is on leaves the archive alone`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            messages.archived.value = listOf(archived(1))
+
+            vm.eventFlow.test {
+                vm.restoreFrom(backupFile(settingsFile = false))
+                advanceUntilIdle()
+                assertThat(awaitItem()).isInstanceOf(SettingsEvent.RestoreDone::class.java)
+                vm.restoreSettingsFrom(backupFile(settingsFile = true))
+                advanceUntilIdle()
+                assertThat(awaitItem()).isInstanceOf(SettingsEvent.SettingsRestoreDone::class.java)
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            assertThat(messages.unarchiveAllCalls).isEqualTo(0)
+            assertThat(messages.archived.value).hasSize(1)
+        }
+
+    @Test
+    fun `a settings restore that leaves archiving off empties the archive`() =
+        runTest(dispatcher) {
+            settings.archivingEnabled.value = false
+            val vm = viewModel()
+            messages.archived.value = listOf(archived(1), archived(2))
+
+            vm.eventFlow.test {
+                vm.restoreSettingsFrom(backupFile(settingsFile = true))
+                advanceUntilIdle()
+                assertThat(awaitItem()).isInstanceOf(SettingsEvent.SettingsRestoreDone::class.java)
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            assertThat(messages.unarchiveAllCalls).isEqualTo(1)
+            assertThat(messages.archived.value).isEmpty()
         }
 
     @Test

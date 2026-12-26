@@ -20,9 +20,9 @@ class ArchivedInboxRowDataTest {
     fun `the Archived row switch is on by default`() =
         runBlocking {
             val repo = SettingsRepositoryImpl(InMemoryPreferencesDataStore())
-            assertThat(repo.archivedInboxRow.first()).isTrue()
-            repo.setArchivedInboxRow(false)
-            assertThat(repo.archivedInboxRow.first()).isFalse()
+            assertThat(repo.archivingEnabled.first()).isTrue()
+            repo.setArchivingEnabled(false)
+            assertThat(repo.archivingEnabled.first()).isFalse()
         }
 
     @Test

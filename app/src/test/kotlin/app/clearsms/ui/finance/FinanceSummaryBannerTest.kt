@@ -429,9 +429,9 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setRecycleBinEnabled(value: Boolean) = Unit
 
-    override val archivedInboxRow = MutableStateFlow(true)
+    override val archivingEnabled = MutableStateFlow(true)
 
-    override suspend fun setArchivedInboxRow(value: Boolean) = Unit
+    override suspend fun setArchivingEnabled(value: Boolean) = Unit
 
     override val showBalance = MutableStateFlow(true)
 

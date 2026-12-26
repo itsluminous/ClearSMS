@@ -286,8 +286,8 @@ fun InboxScreen(
             )
         }
     LaunchedEffect(gestureAllowed) { if (!gestureAllowed) reveal.cancelPull() }
-    // Nothing archived any more, or the Settings switch turned off: fold, so
-    // a later archive does not reappear already open.
+    // Archiving turned off (or the inbox emptied out entirely): fold, so the
+    // row does not reappear already open.
     LaunchedEffect(archivedRow == null, state.loaded) { if (state.loaded && archivedRow == null) reveal.fold() }
     // "Folds again once scrolled out of view": the open row leaves the
     // viewport (it can only leave upwards) and folds while nobody sees it -
@@ -553,12 +553,11 @@ fun InboxScreen(
             // already the moment the pills became the user's.
             if (!state.loaded) {
                 // Settings not read yet: the body stays quiet (see above).
-            } else if (emptyLoaded && state.filter == InboxFilterState() && state.archivedRow?.isEmpty != false) {
+            } else if (inboxAndArchiveEmpty) {
                 // Nothing in the inbox and nothing archived (or archiving
                 // off). With an archive the list below stays, so the Archived
                 // row and its pull still exist when every conversation is
-                // archived. With no conversation anywhere there is nothing to
-                // pull for (inboxAndArchiveEmpty above).
+                // archived.
                 EmptyState(
                     icon = Icons.Outlined.Inbox,
                     title = stringResource(R.string.inbox_empty_title),

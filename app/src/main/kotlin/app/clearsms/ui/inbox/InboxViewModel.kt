@@ -421,7 +421,7 @@ class InboxViewModel
          * nothing is archived.
          */
         private val archivedRow: Flow<ArchivedRowSummary?> =
-            settings.archivedInboxRow
+            settings.archivingEnabled
                 .distinctUntilChanged()
                 .flatMapLatest { enabled ->
                     if (!enabled) {
@@ -466,7 +466,7 @@ class InboxViewModel
                 .combine(settings.mutedSenders) { chrome, muted -> chrome.copy(mutedSenders = muted) }
                 .combine(settings.recycleBinEnabled) { chrome, bin -> chrome.copy(recycleBinEnabled = bin) }
                 .combine(archivedRow) { chrome, archived -> chrome.copy(archivedRow = archived) }
-                .combine(settings.archivedInboxRow) { chrome, archiving ->
+                .combine(settings.archivingEnabled) { chrome, archiving ->
                     // With archiving off an Archive swipe does nothing; the
                     // stored choice is kept for when it is turned back on.
                     chrome.copy(
@@ -557,7 +557,7 @@ class InboxViewModel
          */
         fun archive(messageId: Long) {
             viewModelScope.launch(ioDispatcher) {
-                if (!settings.archivedInboxRow.first()) return@launch
+                if (!settings.archivingEnabled.first()) return@launch
                 undoManager.stageArchiveMessage(messageId)
                 undoEvents.send(UndoUiEvent.Archived(1))
             }
@@ -655,7 +655,7 @@ class InboxViewModel
             val ids = selectionState.value.selected.toList()
             exitSelection()
             viewModelScope.launch(ioDispatcher) {
-                if (!settings.archivedInboxRow.first()) return@launch
+                if (!settings.archivingEnabled.first()) return@launch
                 val count = undoManager.stageArchiveThreads(ids)
                 if (count > 0) undoEvents.send(UndoUiEvent.Archived(count))
             }
