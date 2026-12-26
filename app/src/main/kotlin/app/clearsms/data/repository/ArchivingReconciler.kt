@@ -32,13 +32,23 @@ class ArchivingReconciler
 
         /**
          * With archiving off, unarchives everything; returns how many
-         * conversations went back to the inbox (0 when archiving is on or
-         * nothing was archived, and then nothing is written).
+         * conversations went back to the inbox (0 when archiving is on, and
+         * then nothing is written).
          */
-        suspend fun reconcile(): Int {
-            if (settings.archivingEnabled.first()) return 0
+        suspend fun reconcile(): Int = if (settings.archivingEnabled.first()) 0 else unarchiveEverything()
+
+        /**
+         * THE one way to unarchive everything (turning archiving off, and
+         * [reconcile]). Clears every archived flag unconditionally - also on
+         * older or binned messages of a thread whose newest message is not
+         * archived, which the conversation count does not see but which
+         * would hide the thread again once that newest message is deleted.
+         * Returns the conversations that went back to the inbox, for the
+         * notice. Deletes nothing.
+         */
+        suspend fun unarchiveEverything(): Int {
             val conversations = repository.observeArchivedCount().first()
-            if (conversations > 0) repository.unarchiveAll()
+            repository.unarchiveAll()
             return conversations
         }
     }

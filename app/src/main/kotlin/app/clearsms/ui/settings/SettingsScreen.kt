@@ -595,6 +595,12 @@ private fun SettingsRowsHost(
                                     ),
                                 )
                             }
+                            if (event.unarchived > 0) {
+                                append(' ')
+                                append(
+                                    resources.getQuantityString(R.plurals.settings_archived_off_done, event.unarchived, event.unarchived),
+                                )
+                            }
                         }
                     }
 
@@ -636,6 +642,12 @@ private fun SettingsRowsHost(
                                         R.string.settings_restore_settings_skipped,
                                         event.result.skipped,
                                     ),
+                                )
+                            }
+                            if (event.unarchived > 0) {
+                                append(' ')
+                                append(
+                                    resources.getQuantityString(R.plurals.settings_archived_off_done, event.unarchived, event.unarchived),
                                 )
                             }
                         }

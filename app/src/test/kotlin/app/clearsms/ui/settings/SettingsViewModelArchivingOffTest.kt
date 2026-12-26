@@ -295,7 +295,8 @@ class SettingsViewModelArchivingOffTest {
                 vm.restoreFrom(uri)
                 advanceUntilIdle()
                 // The restore runs on Room's own executor: wait for its result.
-                assertThat(awaitItem()).isInstanceOf(SettingsEvent.RestoreDone::class.java)
+                val done = awaitItem() as SettingsEvent.RestoreDone
+                assertThat(done.unarchived).isEqualTo(1)
                 cancelAndIgnoreRemainingEvents()
             }
 
@@ -358,8 +359,10 @@ class SettingsViewModelArchivingOffTest {
             vm.eventFlow.test {
                 vm.restoreSettingsFrom(uri)
                 advanceUntilIdle()
-                assertThat(awaitItem()).isInstanceOf(SettingsEvent.SettingsRestoreDone::class.java)
-                assertThat(awaitItem()).isEqualTo(SettingsEvent.ArchivingTurnedOff(2))
+                // One snackbar carries both: the restore and how many moved.
+                val done = awaitItem() as SettingsEvent.SettingsRestoreDone
+                assertThat(done.unarchived).isEqualTo(2)
+                expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
 

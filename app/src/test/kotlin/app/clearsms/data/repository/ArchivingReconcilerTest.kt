@@ -59,17 +59,54 @@ class ArchivingReconcilerTest {
         }
 
     @Test
-    fun `with archiving on, or nothing archived, nothing is written`() =
+    fun `with archiving on nothing is written`() =
         runBlocking {
             val on = FakeSettingsRepository()
             val withArchive = FakeMessageRepository().apply { archived.value = listOf(archived(1)) }
             assertThat(ArchivingReconciler(on, withArchive, scope).reconcile()).isEqualTo(0)
             assertThat(withArchive.unarchiveAllCalls).isEqualTo(0)
+            assertThat(withArchive.archived.value).hasSize(1)
+        }
 
-            val off = FakeSettingsRepository().apply { archivingEnabled.value = false }
-            val empty = FakeMessageRepository()
-            assertThat(ArchivingReconciler(off, empty, scope).reconcile()).isEqualTo(0)
-            assertThat(empty.unarchiveAllCalls).isEqualTo(0)
+    @Test
+    fun `at app start with archiving off the archive is emptied`() {
+        val settings = FakeSettingsRepository().apply { archivingEnabled.value = false }
+        val messages = FakeMessageRepository().apply { archived.value = listOf(archived(1)) }
+
+        // The scope is Unconfined: onAppStart's launch runs to completion here.
+        ArchivingReconciler(settings, messages, scope).onAppStart()
+
+        assertThat(messages.archived.value).isEmpty()
+    }
+
+    @Test
+    fun `stray flags under a thread's newest message are cleared too, so the thread cannot hide later`() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = Room.inMemoryDatabaseBuilder(context, ClearSmsDatabase::class.java).allowMainThreadQueries().build()
+            try {
+                val dao = db.messageDao()
+                // Thread 1: an older archived message, then a newer one that arrived unarchived.
+                dao.insert(archived(1).copy(threadId = 1, timestamp = 1_000))
+                dao.insert(archived(2).copy(threadId = 1, timestamp = 2_000, isArchived = false))
+                assertThat(dao.observeArchivedCount().first()).isEqualTo(0)
+                val settings = FakeSettingsRepository().apply { archivingEnabled.value = false }
+                val repo =
+                    object : FakeMessageRepository() {
+                        override fun observeArchivedCount() = dao.observeArchivedCount()
+
+                        override suspend fun unarchiveAll(): Int = dao.unarchiveAll()
+                    }
+
+                ArchivingReconciler(settings, repo, scope).reconcile()
+
+                // Deleting the newest message must not leave the thread archived.
+                dao.deleteById(2)
+                assertThat(dao.observeArchivedCount().first()).isEqualTo(0)
+                assertThat(dao.getById(1)?.isArchived).isFalse()
+            } finally {
+                db.close()
+            }
         }
 
     @Test

@@ -158,6 +158,8 @@ sealed interface SettingsEvent {
     /** Restore succeeded; carries per-table counts and any defaulted/skipped tallies. */
     data class RestoreDone(
         val result: RestoreResult,
+        /** Archived conversations the restore put back in the inbox because archiving is off. */
+        val unarchived: Int = 0,
     ) : SettingsEvent
 
     /** Restore failed; [reason] is a human-readable cause when known. */
@@ -172,6 +174,8 @@ sealed interface SettingsEvent {
     /** Settings restore succeeded; carries applied/skipped entry counts. */
     data class SettingsRestoreDone(
         val result: SettingsRestoreResult,
+        /** Archived conversations the restore put back in the inbox because archiving is off. */
+        val unarchived: Int = 0,
     ) : SettingsEvent
 
     /** Settings restore failed: not a settings backup, or unreadable. */
@@ -599,7 +603,7 @@ class SettingsViewModel
          * nothing would show it.
          */
         private suspend fun turnArchivingOff() {
-            messageRepository.unarchiveAll()
+            archivingReconciler.unarchiveEverything()
             settings.setArchivingEnabled(false)
         }
 
@@ -961,8 +965,8 @@ class SettingsViewModel
                             restored to (if (restored != null) archivingReconciler.reconcile() else 0)
                         }
                     if (result != null) {
-                        events.emit(SettingsEvent.RestoreDone(result))
-                        if (moved > 0) events.emit(SettingsEvent.ArchivingTurnedOff(moved))
+                        // One snackbar: a second event would wait behind the first.
+                        events.emit(SettingsEvent.RestoreDone(result, unarchived = moved))
                     } else {
                         events.emit(SettingsEvent.RestoreFailed())
                     }
@@ -1010,8 +1014,7 @@ class SettingsViewModel
                             restored to (if (restored != null) archivingReconciler.reconcile() else 0)
                         }
                     if (result != null) {
-                        events.emit(SettingsEvent.SettingsRestoreDone(result))
-                        if (moved > 0) events.emit(SettingsEvent.ArchivingTurnedOff(moved))
+                        events.emit(SettingsEvent.SettingsRestoreDone(result, unarchived = moved))
                     } else {
                         events.emit(SettingsEvent.SettingsRestoreFailed)
                     }
