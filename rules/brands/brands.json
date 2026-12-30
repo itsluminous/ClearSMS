@@ -1758,6 +1758,154 @@
         "GOOGLE"
       ],
       "is_issuer": false
+    },
+    {
+      "key": "prime_bank",
+      "name": "Prime Bank",
+      "category": "BANK",
+      "color": "#006838",
+      "monogram": "PB",
+      "senders": [
+        "PRIMEBANK",
+        "PRIME BANK"
+      ],
+      "aliases": [
+        "PRIME BANK",
+        "PRIMEBANK"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "eastern_bank",
+      "name": "Eastern Bank",
+      "category": "BANK",
+      "color": "#003366",
+      "monogram": "EBL",
+      "senders": [
+        "EBL",
+        "EBL."
+      ],
+      "aliases": [
+        "EASTERN BANK",
+        "EBL"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "bkash",
+      "name": "bKash",
+      "category": "WALLET",
+      "color": "#E2136E",
+      "monogram": "bK",
+      "senders": [
+        "bKash",
+        "BKASH"
+      ],
+      "aliases": [
+        "BKASH"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "tallypay",
+      "name": "TallyPay",
+      "category": "WALLET",
+      "color": "#D81B60",
+      "monogram": "TP",
+      "senders": [
+        "TallyPay",
+        "TALLYPAY"
+      ],
+      "aliases": [
+        "TALLYPAY"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "islami_bank",
+      "name": "Islami Bank",
+      "category": "BANK",
+      "color": "#006A4E",
+      "monogram": "IBB",
+      "senders": [
+        "Islami Bank",
+        "IBBL",
+        "IBBPLC",
+        "16259"
+      ],
+      "aliases": [
+        "ISLAMI BANK",
+        "IBBL",
+        "IBBPLC"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "nagad",
+      "name": "Nagad",
+      "category": "WALLET",
+      "color": "#ED1C24",
+      "monogram": "NG",
+      "senders": [
+        "NAGAD",
+        "Nagad",
+        "16167"
+      ],
+      "aliases": [
+        "NAGAD"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "trust_bank",
+      "name": "Trust Bank",
+      "category": "BANK",
+      "color": "#006837",
+      "monogram": "TBL",
+      "senders": [
+        "TrustBank",
+        "TRUSTBANK",
+        "TRUST BANK"
+      ],
+      "aliases": [
+        "TRUST BANK",
+        "TRUSTBANK"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "ucb",
+      "name": "UCB",
+      "category": "BANK",
+      "color": "#C8102E",
+      "monogram": "UCB",
+      "senders": [
+        "UCB",
+        "UCB.",
+        "UCBL"
+      ],
+      "aliases": [
+        "UCB",
+        "UCBL",
+        "UNITED COMMERCIAL BANK"
+      ],
+      "is_issuer": true
+    },
+    {
+      "key": "brac_bank",
+      "name": "BRAC Bank",
+      "category": "BANK",
+      "color": "#0054A6",
+      "monogram": "BBL",
+      "senders": [
+        "BRAC BANK",
+        "BRACBANK"
+      ],
+      "aliases": [
+        "BRAC BANK",
+        "BRACBANK"
+      ],
+      "is_issuer": true
     }
   ]
 }
