@@ -796,7 +796,8 @@ class TransactionParser(
             run {
                 val codes = CurrencyCatalog.codes.sorted().joinToString("|")
                 val symbols =
-                    "(?:US|CLP|CL|NZ|HK|MX|AR|COL|[ARCS])?\\$|\\u20ac|\\u00a3|\\u00a5|\\u20a9|\\u20ba|\\u20bd|\\u20a6|\\u20b1|\\u0e3f|\\u09f3|Tk\\.?"
+                    "(?:US|CLP|CL|NZ|HK|MX|AR|COL|[ARCS])?\\$|" +
+                        "\\u20ac|\\u00a3|\\u00a5|\\u20a9|\\u20ba|\\u20bd|\\u20a6|\\u20b1|\\u0e3f|\\u09f3|Tk\\.?"
                 val figure = "\\d(?:[\\d.,]*\\d)?"
                 // A symbol-prefixed figure keeps a trailing ISO code inside its
                 // marked span ("$1.000.500 CLP"), so the unambiguous code -

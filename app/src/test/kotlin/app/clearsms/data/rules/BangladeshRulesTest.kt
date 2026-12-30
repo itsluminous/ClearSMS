@@ -81,7 +81,8 @@ class BangladeshRulesTest {
         val atm =
             categorize(
                 "PRIMEBANK",
-                "BDT500.00 has been debited from your A/c 100200****123 on 03-Nov-26 through ATM/POS. Your current balance is BDT67,000.00.",
+                "BDT500.00 has been debited from your A/c 100200****123 on 03-Nov-26 through ATM/POS. Your current balance is " +
+                    "BDT67,000.00.",
             )
         assertThat(atm.category).isEqualTo(Category.IMPORTANT)
         assertThat(atm.subCategory).isEqualTo(SubCategory.TRANSACTION)
@@ -97,7 +98,8 @@ class BangladeshRulesTest {
         val debit =
             categorize(
                 "EBL",
-                " AC 100***456 is debited with BDT 805 as EBL Skybanking MFS Transfer-bKash on 20-DEC-26 10:55:45 AM Balance is BDT 50000.00 Thanks. EBL Helpline 16230",
+                " AC 100***456 is debited with BDT 805 as EBL Skybanking MFS Transfer-bKash on 20-DEC-26 10:55:45 AM Balance is BDT " +
+                    "50000.00 Thanks. EBL Helpline 16230",
             )
         assertThat(debit.category).isEqualTo(Category.IMPORTANT)
         assertThat(debit.subCategory).isEqualTo(SubCategory.TRANSACTION)
@@ -111,7 +113,8 @@ class BangladeshRulesTest {
         val credit =
             categorize(
                 "EBL.",
-                " AC 100***456 is credited with BDT 2500 as BEFTN CREDIT on 27-DEC-26 05:59:48 PM Balance is BDT 52500.00 Thanks. EBL Helpline 16230",
+                " AC 100***456 is credited with BDT 2500 as BEFTN CREDIT on 27-DEC-26 05:59:48 PM Balance is BDT 52500.00 Thanks. EBL " +
+                    "Helpline 16230",
             )
         assertThat(credit.matchedRuleId).isEqualTo("ebl-account-credit-01")
         assertThat(credit.extracted["amount"]).isEqualTo("2500")
@@ -123,7 +126,8 @@ class BangladeshRulesTest {
         val pos =
             categorize(
                 "EBL",
-                "Purchase txn BDT 399 from DEMO STORE CITY-.Card 400000**1234 on 25-Dec-26 11:51:11 AM BST.Your A/C 100**1234 Balance BDT 49000.00. EBL Helpline 16230",
+                "Purchase txn BDT 399 from DEMO STORE CITY-.Card 400000**1234 on 25-Dec-26 11:51:11 AM BST.Your A/C 100**1234 Balance " +
+                    "BDT 49000.00. EBL Helpline 16230",
             )
         assertThat(pos.matchedRuleId).isEqualTo("ebl-card-purchase-01")
         assertThat(pos.extracted["amount"]).isEqualTo("399")
@@ -133,7 +137,8 @@ class BangladeshRulesTest {
         val cardsPurchase =
             categorize(
                 "EBL",
-                "EBL CARDS: Purchase txn BDT 947 from DEMO_ 16492 BD. Card 400000**5678 on 07-Aug-26 11:01:17 PM BST. Balance: BDT 100.75. EBL Helpline 16230",
+                "EBL CARDS: Purchase txn BDT 947 from DEMO_ 16492 BD. Card 400000**5678 on 07-Aug-26 11:01:17 PM BST. Balance: BDT " +
+                    "100.75. EBL Helpline 16230",
             )
         assertThat(cardsPurchase.matchedRuleId).isEqualTo("ebl-card-purchase-01")
         assertThat(cardsPurchase.extracted["amount"]).isEqualTo("947")
@@ -143,7 +148,8 @@ class BangladeshRulesTest {
         val atm =
             categorize(
                 "EBL",
-                "Cash WD BDT20000 from EBL DEMO ATM BD. Card 400000**1234 on 28-Dec-26 02:07:03 PM BST.Your A/C 100**1234 Balance BDT 29000.00. EBL Helpline 16230",
+                "Cash WD BDT20000 from EBL DEMO ATM BD. Card 400000**1234 on 28-Dec-26 02:07:03 PM BST.Your A/C 100**1234 Balance BDT " +
+                    "29000.00. EBL Helpline 16230",
             )
         assertThat(atm.matchedRuleId).isEqualTo("ebl-atm-withdrawal-01")
         assertThat(atm.extracted["amount"]).isEqualTo("20000")
@@ -165,7 +171,8 @@ class BangladeshRulesTest {
         val cancelled =
             categorize(
                 "EBL",
-                "QR txn BDT 400 through EBL Skybanking at BANGLA QR PAYMENT  from Card 400000**1234 on 22-Dec-26 10:03:26 AM BST has been cancelled. EBL Helpline 16230",
+                "QR txn BDT 400 through EBL Skybanking at BANGLA QR PAYMENT  from Card 400000**1234 on 22-Dec-26 10:03:26 AM BST has " +
+                    "been cancelled. EBL Helpline 16230",
             )
         assertThat(cancelled.category).isEqualTo(Category.IMPORTANT)
         assertThat(cancelled.subCategory).isEqualTo(SubCategory.BANK_ALERT)
@@ -177,7 +184,8 @@ class BangladeshRulesTest {
         val cardOtp =
             categorize(
                 "EBL",
-                "The OTP request is for a transaction at demoshop. To complete your transaction BDT 1200.00 at demoshop with Card#400***123, use OTP: 482913 . Helpline: 16230",
+                "The OTP request is for a transaction at demoshop. To complete your transaction BDT 1200.00 at demoshop with " +
+                    "Card#400***123, use OTP: 482913 . Helpline: 16230",
             )
         assertThat(cardOtp.category).isEqualTo(Category.OTP)
         assertThat(cardOtp.extracted["otp_code"]).isEqualTo("482913")
@@ -186,7 +194,8 @@ class BangladeshRulesTest {
         val skyOtp =
             categorize(
                 "EBL",
-                "NEVER share your OTP/Card PIN with anyone. EBL never ask for these. Your OTP for Skybanking Other Bank Transfer- BEFTN is 654321. Validity 2 min. Helpline 16230",
+                "NEVER share your OTP/Card PIN with anyone. EBL never ask for these. Your OTP for Skybanking Other Bank Transfer- BEFTN " +
+                    "is 654321. Validity 2 min. Helpline 16230",
             )
         assertThat(skyOtp.category).isEqualTo(Category.OTP)
         assertThat(skyOtp.extracted["otp_code"]).isEqualTo("654321")
@@ -231,7 +240,8 @@ class BangladeshRulesTest {
         val deposit =
             categorize(
                 "bKash",
-                "You have received deposit from iBanking of Tk 805.00 from Eastern Bank PLC. Internet Banking. Fee Tk 0.00. Balance Tk 805.00. TrxID ABC1234569 at 20/12/2026 10:54",
+                "You have received deposit from iBanking of Tk 805.00 from Eastern Bank PLC. Internet Banking. Fee Tk 0.00. Balance Tk " +
+                    "805.00. TrxID ABC1234569 at 20/12/2026 10:54",
             )
         assertThat(deposit.matchedRuleId).isEqualTo("bkash-deposit-01")
         assertThat(deposit.extracted["amount"]).isEqualTo("805.00")
@@ -259,7 +269,8 @@ class BangladeshRulesTest {
         val received =
             categorize(
                 "bKash",
-                "You have received Tk 2,011.00 from 01500000000. Ref . Fee Tk 0.00. Balance Tk 2,121.00. TrxID ABC1234572 at 17/12/2026 21:55",
+                "You have received Tk 2,011.00 from 01500000000. Ref . Fee Tk 0.00. Balance Tk 2,121.00. TrxID ABC1234572 at 17/12/2026 " +
+                    "21:55",
             )
         assertThat(received.matchedRuleId).isEqualTo("bkash-received-01")
         assertThat(received.extracted["amount"]).isEqualTo("2,011.00")
@@ -272,7 +283,8 @@ class BangladeshRulesTest {
         val paymentOtp =
             categorize(
                 "bKash",
-                "Do NOT share your OTP or PIN with anyone. Your bKash OTP for PAYMENT of Tk.3,000.00 to Demo Shop-AG RM1234 is 112233. Expires in 2 min.",
+                "Do NOT share your OTP or PIN with anyone. Your bKash OTP for PAYMENT of Tk.3,000.00 to Demo Shop-AG RM1234 is 112233. " +
+                    "Expires in 2 min.",
             )
         assertThat(paymentOtp.category).isEqualTo(Category.OTP)
         assertThat(paymentOtp.extracted["otp_code"]).isEqualTo("112233")
@@ -280,7 +292,8 @@ class BangladeshRulesTest {
         val verifyCode =
             categorize(
                 "bKash",
-                "<#> NEVER share your Verification Code and PIN with anyone. bKash never asks for these. Verification Code: 445566. Expiry: 30 seconds. ABCD1234",
+                "<#> NEVER share your Verification Code and PIN with anyone. bKash never asks for these. Verification Code: 445566. " +
+                    "Expiry: 30 seconds. ABCD1234",
             )
         assertThat(verifyCode.category).isEqualTo(Category.OTP)
         assertThat(verifyCode.extracted["otp_code"]).isEqualTo("445566")
@@ -306,7 +319,8 @@ class BangladeshRulesTest {
         val qr =
             categorize(
                 "TallyPay",
-                "Tk 1,859.00 received from 018***1234 via TallyPay QR payment.\n\nA/c balance: Tk 13,401.00\n\nTxn ID: DEMO12345\n\n17 Dec 2026 04:26 PM\n\n\nHelpline 16726",
+                "Tk 1,859.00 received from 018***1234 via TallyPay QR payment.\n\nA/c balance: Tk 13,401.00\n\nTxn ID: DEMO12345\n\n17 " +
+                    "Dec 2026 04:26 PM\n\n\nHelpline 16726",
             )
         assertThat(qr.category).isEqualTo(Category.IMPORTANT)
         assertThat(qr.subCategory).isEqualTo(SubCategory.TRANSACTION)
@@ -324,7 +338,8 @@ class BangladeshRulesTest {
         val transfer =
             categorize(
                 "Islami Bank",
-                "Dear Customer\n\nBDT 639.00 has been transferred to Demo Br,Dhaka A/C 100**00051234** Balance BDT 1100.76\n\nIslami Bank\n\nHelp:8331090,16259",
+                "Dear Customer\n\nBDT 639.00 has been transferred to Demo Br,Dhaka A/C 100**00051234** Balance BDT 1100.76\n\nIslami " +
+                    "Bank\n\nHelp:8331090,16259",
             )
         assertThat(transfer.matchedRuleId).isEqualTo("islami-bank-transfer-in-01")
         assertThat(transfer.extracted["amount"]).isEqualTo("639.00")
@@ -335,7 +350,8 @@ class BangladeshRulesTest {
         val deposit =
             categorize(
                 "Islami Bank",
-                "TK 7,500.00 has been deposited into your A/C **00051234 at 09/03/26 10:57 PM, Balance:7,600.76.\n\nKeep your banking password unique.",
+                "TK 7,500.00 has been deposited into your A/C **00051234 at 09/03/26 10:57 PM, Balance:7,600.76.\n\nKeep your banking " +
+                    "password unique.",
             )
         assertThat(deposit.matchedRuleId).isEqualTo("islami-bank-deposit-01")
         assertThat(deposit.extracted["amount"]).isEqualTo("7,500.00")
@@ -358,7 +374,8 @@ class BangladeshRulesTest {
         val atmWithdrawal =
             categorize(
                 "Islami Bank",
-                "Dear IBB PLC CH\n\nWithdrawn 1500.00 BDT\n\nATM/CRM: IBCR1234\n\nat 29.06.26 19:54\n\nCard ***5678\n\nAvl Bal: 500.76 BDT\n\nHelp:16259\n\n\nNever Share Card no/OTP/PIN to anyone",
+                "Dear IBB PLC CH\n\nWithdrawn 1500.00 BDT\n\nATM/CRM: IBCR1234\n\nat 29.06.26 19:54\n\nCard ***5678\n\nAvl Bal: 500.76 " +
+                    "BDT\n\nHelp:16259\n\n\nNever Share Card no/OTP/PIN to anyone",
             )
         assertThat(atmWithdrawal.matchedRuleId).isEqualTo("islami-bank-atm-withdrawal-01")
         assertThat(atmWithdrawal.extracted["amount"]).isEqualTo("1500.00")
@@ -384,7 +401,8 @@ class BangladeshRulesTest {
         val notice =
             categorize(
                 "Islami Bank",
-                "Dear IBBPLC customer, Your A/C *SMSA-123* at Demo Br,Dhaka, as on 30/06/2026 at 11:59 PM Balance is 100.76, Helpline-16259",
+                "Dear IBBPLC customer, Your A/C *SMSA-123* at Demo Br,Dhaka, as on 30/06/2026 at 11:59 PM Balance is 100.76, " +
+                    "Helpline-16259",
             )
         assertThat(notice.category).isEqualTo(Category.IMPORTANT)
         assertThat(notice.subCategory).isEqualTo(SubCategory.BANK_ALERT)
@@ -410,7 +428,8 @@ class BangladeshRulesTest {
         val received =
             categorize(
                 "NAGAD",
-                "Money Received.\n\nAmount: Tk 2845.00\n\nSender: 01800000000\n\nRef: N/A\n\nTxnID: DEMO1235\n\nBalance: Tk 2845.31\n\n08/09/2025 18:32",
+                "Money Received.\n\nAmount: Tk 2845.00\n\nSender: 01800000000\n\nRef: N/A\n\nTxnID: DEMO1235\n\nBalance: Tk " +
+                    "2845.31\n\n08/09/2025 18:32",
             )
         assertThat(received.matchedRuleId).isEqualTo("nagad-money-received-01")
         assertThat(received.extracted["amount"]).isEqualTo("2845.00")
@@ -420,7 +439,8 @@ class BangladeshRulesTest {
         val addMoney =
             categorize(
                 "NAGAD",
-                "Add Money Successful.\n\nFrom: MASTER-DEMO BANK/MASTERCARD\n\nAmount: Tk 50.3\n\nSender: 01800000000\n\nTxnID: DEMO1236\n\nBalance: Tk 50.52\n\n21/11/2026 17:25",
+                "Add Money Successful.\n\nFrom: MASTER-DEMO BANK/MASTERCARD\n\nAmount: Tk 50.3\n\nSender: 01800000000\n\nTxnID: " +
+                    "DEMO1236\n\nBalance: Tk 50.52\n\n21/11/2026 17:25",
             )
         assertThat(addMoney.matchedRuleId).isEqualTo("nagad-add-money-01")
         assertThat(addMoney.extracted["merchant"]).isEqualTo("MASTER-DEMO BANK/MASTERCARD")
@@ -473,7 +493,8 @@ class BangladeshRulesTest {
         val ecom2 =
             categorize(
                 "NAGAD",
-                "NEVER share your OTP or PIN with anyone. Nagad will never ask for these.\n\nYour OTP for Nagad ECOM payment is 345678.\n\nValidity: 2 minutes.\n\nHelpline: 16167",
+                "NEVER share your OTP or PIN with anyone. Nagad will never ask for these.\n\nYour OTP for Nagad ECOM payment is " +
+                    "345678.\n\nValidity: 2 minutes.\n\nHelpline: 16167",
             )
         assertThat(ecom2.category).isEqualTo(Category.OTP)
         assertThat(ecom2.matchedRuleId).isEqualTo("nagad-otp-01")
@@ -509,7 +530,8 @@ class BangladeshRulesTest {
         val otp =
             categorize(
                 "TrustBank",
-                "Your OTP is 456789. It will be valid for 3 minutes. Never share OTP, PIN, CVV, Expiry Date and Password with anyone. TBL-Digital Banking.",
+                "Your OTP is 456789. It will be valid for 3 minutes. Never share OTP, PIN, CVV, Expiry Date and Password with anyone. " +
+                    "TBL-Digital Banking.",
             )
         assertThat(otp.category).isEqualTo(Category.OTP)
         assertThat(otp.matchedRuleId).isEqualTo("trust-bank-otp-01")
@@ -523,7 +545,8 @@ class BangladeshRulesTest {
         val credit =
             categorize(
                 "UCB.",
-                "Your A/C (***1234) has been credited BDT 2,000.00 for Beftn Inward Credit. Avl Bal: BDT 2,000.18 @ 10:43 AM. For query: 16419",
+                "Your A/C (***1234) has been credited BDT 2,000.00 for Beftn Inward Credit. Avl Bal: BDT 2,000.18 @ 10:43 AM. For query: " +
+                    "16419",
             )
         assertThat(credit.matchedRuleId).isEqualTo("ucb-account-credit-01")
         assertThat(credit.extracted["amount"]).isEqualTo("2,000.00")
@@ -543,7 +566,8 @@ class BangladeshRulesTest {
         val deducted =
             categorize(
                 "UCB.",
-                "BDT 125.00 has been deducted from your UCB A/C ***1234 for SMS Banking Charge. Avl Bal BDT 5,856.43 at 11:33 PM. For query 16419",
+                "BDT 125.00 has been deducted from your UCB A/C ***1234 for SMS Banking Charge. Avl Bal BDT 5,856.43 at 11:33 PM. For " +
+                    "query 16419",
             )
         assertThat(deducted.matchedRuleId).isEqualTo("ucb-deducted-01")
         assertThat(deducted.extracted["merchant"]).isEqualTo("SMS Banking Charge")
@@ -552,7 +576,8 @@ class BangladeshRulesTest {
         val added =
             categorize(
                 "UCB.",
-                "BDT 2,000.00 has been added to your UCB A/C ***1234 for Beftn Inward Credit. Avl Bal BDT 6,000.18 at 11:03 AM. For query 16419",
+                "BDT 2,000.00 has been added to your UCB A/C ***1234 for Beftn Inward Credit. Avl Bal BDT 6,000.18 at 11:03 AM. For " +
+                    "query 16419",
             )
         assertThat(added.matchedRuleId).isEqualTo("ucb-added-01")
         assertThat(added.extracted["type"]).isEqualTo("credit")
@@ -560,7 +585,8 @@ class BangladeshRulesTest {
         val atm =
             categorize(
                 "UCB.",
-                "BDT500.00 withdrawn fm Card#5678 (CL ID:1000001) on 06/05/26 17:09 at UCBL ATM. Avl Bal:.18. Use UCB Cash Recycler to deposit 24/7. For query: 16419",
+                "BDT500.00 withdrawn fm Card#5678 (CL ID:1000001) on 06/05/26 17:09 at UCBL ATM. Avl Bal:.18. Use UCB Cash Recycler to " +
+                    "deposit 24/7. For query: 16419",
             )
         assertThat(atm.matchedRuleId).isEqualTo("ucb-atm-withdrawal-01")
         assertThat(atm.extracted["amount"]).isEqualTo("500.00")
@@ -592,7 +618,8 @@ class BangladeshRulesTest {
         val transfer =
             categorize(
                 "BRAC BANK",
-                "Tk 1,600.00 has been transferred from your BBL A/C: 1**0001 to BKASH wallet: 01800000000. Available balance is Tk 420.28. Queries: call 16221.",
+                "Tk 1,600.00 has been transferred from your BBL A/C: 1**0001 to BKASH wallet: 01800000000. Available balance is Tk " +
+                    "420.28. Queries: call 16221.",
             )
         assertThat(transfer.matchedRuleId).isEqualTo("brac-bank-transfer-out-01")
         assertThat(transfer.extracted["amount"]).isEqualTo("1,600.00")
@@ -603,7 +630,8 @@ class BangladeshRulesTest {
         val eft =
             categorize(
                 "BRAC BANK",
-                "Your BRAC Bank A/C#10000**0001 has been credited by TK 15,400.00 by EFT from other bank. A/C balance is TK 15,400.79. Query:16221.",
+                "Your BRAC Bank A/C#10000**0001 has been credited by TK 15,400.00 by EFT from other bank. A/C balance is TK 15,400.79. " +
+                    "Query:16221.",
             )
         assertThat(eft.matchedRuleId).isEqualTo("brac-bank-eft-credit-01")
         assertThat(eft.extracted["amount"]).isEqualTo("15,400.00")
@@ -612,7 +640,8 @@ class BangladeshRulesTest {
         val credit =
             categorize(
                 "BRAC BANK",
-                "TK 610.00 has been credited to your A/C# 10000**0001 on 23-08-26. Your A/C balance is TK 1,392.13. For Enquiry call: 16221",
+                "TK 610.00 has been credited to your A/C# 10000**0001 on 23-08-26. Your A/C balance is TK 1,392.13. For Enquiry call: " +
+                    "16221",
             )
         assertThat(credit.matchedRuleId).isEqualTo("brac-bank-credit-01")
         assertThat(credit.extracted["amount"]).isEqualTo("610.00")
@@ -640,7 +669,8 @@ class BangladeshRulesTest {
         val debitCard =
             categorize(
                 "BRAC BANK",
-                "BDT 500.00 transacted at DEMO PRINT on 14-Nov-2026 10:18:40 PM using Debit Card: 4000-00XX-XXXX-4321. Available balance: BDT 0.00 .Queries: 16221.",
+                "BDT 500.00 transacted at DEMO PRINT on 14-Nov-2026 10:18:40 PM using Debit Card: 4000-00XX-XXXX-4321. Available " +
+                    "balance: BDT 0.00 .Queries: 16221.",
             )
         assertThat(debitCard.matchedRuleId).isEqualTo("brac-bank-card-txn-01")
         assertThat(debitCard.extracted["amount"]).isEqualTo("500.00")
@@ -649,7 +679,8 @@ class BangladeshRulesTest {
         val reversal =
             categorize(
                 "BRAC BANK",
-                "Trxn failed at DEMO CLOUD SINGAPORE SG. $ 1.10 returned to A/C#10000**0001 on 14-11-26 @09:19 PM. Balance TK 500.00. BRAC Bank.",
+                "Trxn failed at DEMO CLOUD SINGAPORE SG. $ 1.10 returned to A/C#10000**0001 on 14-11-26 @09:19 PM. Balance TK 500.00. " +
+                    "BRAC Bank.",
             )
         assertThat(reversal.matchedRuleId).isEqualTo("brac-bank-reversal-01")
         assertThat(reversal.extracted["amount"]).isEqualTo("1.10")
@@ -658,7 +689,8 @@ class BangladeshRulesTest {
         val otp =
             categorize(
                 "BRAC BANK",
-                "Use OTP: 567890 to proceed with bKash-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with anyone.",
+                "Use OTP: 567890 to proceed with bKash-Beneficiary. This OTP will be valid for 3 minutes. Please do not share it with " +
+                    "anyone.",
             )
         assertThat(otp.category).isEqualTo(Category.OTP)
         assertThat(otp.matchedRuleId).isEqualTo("brac-bank-otp-01")
