@@ -1,0 +1,225 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "ucb-otp-01",
+      "name": "UCB One-Time Password",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_pattern": "(?i)One[-\\s]Time\\s+Password\\s*(?:\\(OTP\\)\\s*)?(?:is\\s+)?(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "UCB"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-account-credit-01",
+      "name": "UCB account credited",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been credited"
+        ],
+        "body_pattern": "(?i)Your\\s+A/C\\s*\\(?[Xx*]*(\\d{3,4})\\)?\\s+has\\s+been\\s+credited\\s+(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,49}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-account-debit-01",
+      "name": "UCB account debited",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been debited"
+        ],
+        "body_pattern": "(?i)Your\\s+A/C\\s*\\(?[Xx*]*(\\d{3,4})\\)?\\s+has\\s+been\\s+debited\\s+(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,49}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-deducted-01",
+      "name": "UCB account deducted (transfer / charge)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been deducted from your UCB"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+deducted\\s+from\\s+your\\s+UCB\\s+A/C\\s*[Xx*]*(\\d{3,4})\\b(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,59}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-added-01",
+      "name": "UCB account added (BEFTN / inward credit)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been added to your UCB"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+added\\s+to\\s+your\\s+UCB\\s+A/C\\s*[Xx*]*(\\d{3,4})\\b(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,59}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-atm-withdrawal-01",
+      "name": "UCB ATM card withdrawal",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "withdrawn fm Card"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+withdrawn\\s+fm\\s+Card#?[Xx*]*(\\d{4})\\b[^\\n]{0,50}?\\bat\\s+([^\\s\\n][^\\n.]{0,39}?)\\.(?:[^\\n]{0,20}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]*\\.\\d{1,2}|[\\d,]+))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-card-deposit-01",
+      "name": "UCB cash recycler deposit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "Deposit",
+          "by Card"
+        ],
+        "body_pattern": "(?i)Deposit\\s+(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+by\\s+Card#?[Xx*]*(\\d{4})\\b[^\\n]{0,50}?\\bat\\s+([^\\s\\n][^\\n.]{0,39}?)\\.",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "credit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    }
+  ]
+}

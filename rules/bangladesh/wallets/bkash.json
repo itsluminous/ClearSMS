@@ -1,0 +1,221 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "bkash-otp-01",
+      "name": "bKash OTP and verification code",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_pattern": "(?i)(?:Your\\s+bKash\\s+OTP\\s+for\\s+[^\\n]{1,80}?\\bis|Verification\\s+Code\\s*:)\\s*(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "bKash"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-deposit-01",
+      "name": "bKash deposit received from internet banking",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "received deposit from"
+        ],
+        "body_pattern": "(?i)You\\s+have\\s+received\\s+deposit\\s+from\\s+[^\\s\\n][^\\n]{0,29}?\\s+of\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,59}?)\\.\\s*Fee\\b(?:[^\\n]{0,30}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "balance": "$3",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-cashback-01",
+      "name": "bKash cashback received",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "received Cashback Tk"
+        ],
+        "body_pattern": "(?i)received\\s+Cashback\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\.(?:[^\\n]{0,30}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "balance": "$2",
+          "merchant": "bKash Cashback",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-received-payment-01",
+      "name": "bKash payment received",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "received payment of Tk"
+        ],
+        "body_pattern": "(?i)You\\s+have\\s+received\\s+payment\\s+of\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\.(?:[^\\n]{0,30}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "balance": "$2",
+          "merchant": "bKash Payment Received",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-payment-01",
+      "name": "bKash merchant payment",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "Payment of Tk",
+          "is successful"
+        ],
+        "body_pattern": "(?i)Payment\\s+of\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+to\\s+([^\\s\\n][^\\n]{0,59}?)\\s+is\\s+successful\\.(?:[^\\n]{0,20}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "balance": "$3",
+          "type": "debit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-cash-in-01",
+      "name": "bKash cash in",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "Cash In Tk",
+          "successful"
+        ],
+        "body_pattern": "(?i)Cash\\s+In\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,39}?)\\s+successful\\.(?:[^\\n]{0,40}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "balance": "$3",
+          "merchant": "Cash In",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-received-01",
+      "name": "bKash money received",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "You have received Tk"
+        ],
+        "body_pattern": "(?i)You\\s+have\\s+received\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n.]{0,49}?)\\.(?:[^\\n]{0,45}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "balance": "$3",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    }
+  ]
+}

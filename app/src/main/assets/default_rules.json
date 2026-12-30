@@ -12678,6 +12678,1495 @@
       },
       "contributed_by": "girdharsourabh",
       "created_at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "id": "ebl-otp-01",
+      "name": "Eastern Bank OTP (card and Skybanking)",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_pattern": "(?i)(?:use\\s+OTP\\s*:|Your\\s+OTP\\s+for\\s+[^\\n]{1,60}?\\bis)\\s*(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "Eastern Bank"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-account-debit-01",
+      "name": "Eastern Bank account debit (BEFTN / MFS / transfer)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "is debited with"
+        ],
+        "body_pattern": "(?i)\\bA/?C\\s+\\d{0,12}[Xx*]*(\\d{3,4})\\b\\s+is\\s+debited\\s+with\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+as\\s+([^\\s\\n][^\\n]{0,49}?)\\s+on\\s+\\d{1,2}-[A-Za-z]{3}-\\d{2,4}(?:[^\\n]{0,40}?Balance\\s+is\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-account-credit-01",
+      "name": "Eastern Bank account credit (BEFTN / transfer)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "is credited with"
+        ],
+        "body_pattern": "(?i)\\bA/?C\\s+\\d{0,12}[Xx*]*(\\d{3,4})\\b\\s+is\\s+credited\\s+with\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+as\\s+([^\\s\\n][^\\n]{0,49}?)\\s+on\\s+\\d{1,2}-[A-Za-z]{3}-\\d{2,4}(?:[^\\n]{0,40}?Balance\\s+is\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-card-purchase-01",
+      "name": "Eastern Bank card purchase",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "Purchase txn"
+        ],
+        "body_must_not_contain": [
+          "cancelled",
+          "declined",
+          "failed"
+        ],
+        "body_pattern": "(?i)Purchase\\s+txn\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,49}?)\\.\\s*Card\\s+\\d{0,12}[Xx*]*(\\d{4})\\b(?:[^\\n]{0,70}?Balance:?\\s*BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-atm-withdrawal-01",
+      "name": "Eastern Bank ATM cash withdrawal",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "Cash WD"
+        ],
+        "body_pattern": "(?i)Cash\\s+WD\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,49}?)\\.\\s*Card\\s+\\d{0,12}[Xx*]*(\\d{4})\\b(?:[^\\n]{0,70}?Balance:?\\s*BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-npsb-transfer-01",
+      "name": "Eastern Bank NPSB card fund transfer",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "NPSB Fund Transfer"
+        ],
+        "body_pattern": "(?i)NPSB\\s+Fund\\s+Transfer\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+using\\s+Card\\s+\\d{0,12}[Xx*]*(\\d{4})\\b",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "NPSB Fund Transfer",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-cancelled-txn-01",
+      "name": "Eastern Bank cancelled QR / card transaction notice",
+      "priority": 250,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "has been cancelled"
+        ],
+        "body_pattern": "(?i)(?:QR|Purchase|Card)\\s+txn\\s+BDT\\s*[\\d,]+(?:\\.\\d{1,2})?[^\\n]{0,120}?has\\s+been\\s+cancelled",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert",
+        "extract": {
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "prime-bank-atm-pos-debit-01",
+      "name": "Prime Bank ATM / POS debit",
+      "priority": 310,
+      "match": {
+        "sender_pattern": "(?i)^PRIME\\s*BANK$",
+        "body_must_contain": [
+          "debited",
+          "ATM/POS"
+        ],
+        "body_pattern": "(?i)BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+debited\\s+from\\s+(?:your\\s+)?A/c\\s+\\d{0,12}[Xx*]*(\\d{3,4})\\b[^\\n]{0,40}?through\\s+ATM/POS(?:[^\\n]{0,50}?balance\\s+is\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "balance": "$3",
+          "merchant": "ATM/POS",
+          "type": "debit",
+          "bank": "Prime Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "prime-bank-debit-01",
+      "name": "Prime Bank account debit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^PRIME\\s*BANK$",
+        "body_must_contain": [
+          "has been debited"
+        ],
+        "body_pattern": "(?i)BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+debited\\s+from\\s+(?:your\\s+)?A/c\\s+\\d{0,12}[Xx*]*(\\d{3,4})\\b(?:[^\\n]{0,50}?balance\\s+is\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "balance": "$3",
+          "type": "debit",
+          "bank": "Prime Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "prime-bank-credit-01",
+      "name": "Prime Bank account credit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^PRIME\\s*BANK$",
+        "body_must_contain": [
+          "has been credited"
+        ],
+        "body_pattern": "(?i)BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+credited\\s+(?:in|to)\\s+(?:your\\s+)?A/c\\s+\\d{0,12}[Xx*]*(\\d{3,4})\\b(?:[^\\n]{0,50}?balance\\s+is\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "balance": "$3",
+          "type": "credit",
+          "bank": "Prime Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-otp-01",
+      "name": "bKash OTP and verification code",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_pattern": "(?i)(?:Your\\s+bKash\\s+OTP\\s+for\\s+[^\\n]{1,80}?\\bis|Verification\\s+Code\\s*:)\\s*(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "bKash"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-deposit-01",
+      "name": "bKash deposit received from internet banking",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "received deposit from"
+        ],
+        "body_pattern": "(?i)You\\s+have\\s+received\\s+deposit\\s+from\\s+[^\\s\\n][^\\n]{0,29}?\\s+of\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,59}?)\\.\\s*Fee\\b(?:[^\\n]{0,30}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "balance": "$3",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-cashback-01",
+      "name": "bKash cashback received",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "received Cashback Tk"
+        ],
+        "body_pattern": "(?i)received\\s+Cashback\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\.(?:[^\\n]{0,30}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "balance": "$2",
+          "merchant": "bKash Cashback",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-received-payment-01",
+      "name": "bKash payment received",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "received payment of Tk"
+        ],
+        "body_pattern": "(?i)You\\s+have\\s+received\\s+payment\\s+of\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\.(?:[^\\n]{0,30}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "balance": "$2",
+          "merchant": "bKash Payment Received",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-payment-01",
+      "name": "bKash merchant payment",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "Payment of Tk",
+          "is successful"
+        ],
+        "body_pattern": "(?i)Payment\\s+of\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+to\\s+([^\\s\\n][^\\n]{0,59}?)\\s+is\\s+successful\\.(?:[^\\n]{0,20}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "balance": "$3",
+          "type": "debit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-cash-in-01",
+      "name": "bKash cash in",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "Cash In Tk",
+          "successful"
+        ],
+        "body_pattern": "(?i)Cash\\s+In\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,39}?)\\s+successful\\.(?:[^\\n]{0,40}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "balance": "$3",
+          "merchant": "Cash In",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "bkash-received-01",
+      "name": "bKash money received",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^bKash$",
+        "body_must_contain": [
+          "You have received Tk"
+        ],
+        "body_pattern": "(?i)You\\s+have\\s+received\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n.]{0,49}?)\\.(?:[^\\n]{0,45}?Balance\\s+Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "balance": "$3",
+          "type": "credit",
+          "bank": "bKash"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "tallypay-otp-01",
+      "name": "TallyPay mobile verification code",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^TallyPay$",
+        "body_pattern": "(?i)(?<!\\d)(\\d{4,8})\\s+is\\s+your\\s+TallyPay\\s+(?:mobile\\s+)?(?:verification\\s+code|OTP)\\b",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "TallyPay"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "tallypay-qr-received-01",
+      "name": "TallyPay QR payment received",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^TallyPay$",
+        "body_must_contain": [
+          "received from",
+          "TallyPay QR"
+        ],
+        "body_pattern": "(?i)Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+received\\s+from\\s+([^\\s\\n][^\\n]{0,39}?)\\s+via\\s+TallyPay\\s+QR\\s+payment\\.(?:[\\s\\S]{0,40}?A/c\\s+balance:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "balance": "$3",
+          "merchant": "TallyPay QR payment",
+          "type": "credit",
+          "bank": "TallyPay"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "islami-bank-atm-withdrawal-01",
+      "name": "Islami Bank ATM / CRM card cash withdrawal",
+      "priority": 310,
+      "match": {
+        "sender_pattern": "(?i)^(?:Islami\\s*Bank|IBBL|IBB\\s*PLC|16259)$",
+        "body_must_contain": [
+          "Withdrawn",
+          "ATM/CRM"
+        ],
+        "body_pattern": "(?i)Withdrawn\\s+([\\d,]+(?:\\.\\d{1,2})?)\\s*BDT[\\s\\S]{0,40}?ATM/CRM:\\s*([^\\s\\n][^\\n]{0,29})\\r?\\n[\\s\\S]{0,50}?Card\\s+[Xx*]*(\\d{4})\\b(?:[\\s\\S]{0,40}?Avl\\s+Bal:\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*BDT)?",
+        "guards_none": [
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Islami Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "islami-bank-card-deposit-01",
+      "name": "Islami Bank card deposit",
+      "priority": 305,
+      "match": {
+        "sender_pattern": "(?i)^(?:Islami\\s*Bank|IBBL|IBB\\s*PLC|16259)$",
+        "body_must_contain": [
+          "Deposited",
+          "for Card"
+        ],
+        "body_pattern": "(?i)Deposited\\s+([\\d,]+(?:\\.\\d{1,2})?)\\s*BDT[\\s\\S]{0,30}?for\\s+Card\\s+[Xx*]*(\\d{4})\\b(?:[\\s\\S]{0,50}?from\\s+([^\\s\\n][^\\n]{0,39}))?",
+        "guards_none": [
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "credit",
+          "bank": "Islami Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "islami-bank-transfer-in-01",
+      "name": "Islami Bank account transfer credited",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:Islami\\s*Bank|IBBL|IBB\\s*PLC|16259)$",
+        "body_must_contain": [
+          "has been transferred to"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+transferred\\s+to\\s+[^\\n]{1,50}?A/C\\s*\\d{0,6}[Xx*]*\\d{0,8}(\\d{4})(?!\\d)[Xx*]*(?:[^\\n]{0,30}?Balance\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "balance": "$3",
+          "merchant": "Account Transfer",
+          "type": "credit",
+          "bank": "Islami Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "islami-bank-deposit-01",
+      "name": "Islami Bank account deposit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:Islami\\s*Bank|IBBL|IBB\\s*PLC|16259)$",
+        "body_must_contain": [
+          "has been deposited into your A/C"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+deposited\\s+into\\s+your\\s+A/C\\s*\\d{0,6}[Xx*]*\\d{0,8}(\\d{4})(?!\\d)[Xx*]*(?:[^\\n]{0,45}?Balance\\s*:\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "balance": "$3",
+          "merchant": "Cash Deposit",
+          "type": "credit",
+          "bank": "Islami Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "islami-bank-atm-credit-01",
+      "name": "Islami Bank ATM credit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:Islami\\s*Bank|IBBL|IBB\\s*PLC|16259)$",
+        "body_must_contain": [
+          "has been credited to A/C"
+        ],
+        "body_pattern": "(?i)(?:ATM\\s+)?(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+credited\\s+to\\s+A/C\\s*\\d{0,6}[Xx*]*\\d{0,8}?(\\d{4})\\b(?:[^\\n]{0,30}?Balance\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "balance": "$3",
+          "merchant": "ATM Credit",
+          "type": "credit",
+          "bank": "Islami Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "islami-bank-balance-alert-01",
+      "name": "Islami Bank periodic balance notice",
+      "priority": 250,
+      "match": {
+        "sender_pattern": "(?i)^(?:Islami\\s*Bank|IBBL|IBB\\s*PLC|16259)$",
+        "body_must_contain": [
+          "Balance is"
+        ],
+        "body_pattern": "(?i)Your\\s+A/C\\s+[^\\n]{1,60}?as\\s+on\\s+\\d{1,2}/\\d{1,2}/\\d{2,4}[^\\n]{0,30}?Balance\\s+is\\s+(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "guards_none": [
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert",
+        "extract": {
+          "balance": "$1",
+          "bank": "Islami Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "nagad-otp-01",
+      "name": "Nagad OTP and device registration code",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^(?:NAGAD|16167)$",
+        "body_pattern": "(?i)(?:(?:One\\s+Time\\s+Password\\s*\\(OTP\\)|Your\\s+OTP)\\s+for\\s+[^\\n]{1,50}?\\bis|OTP/Code\\s*:)\\s*(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "Nagad"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "nagad-payment-01",
+      "name": "Nagad merchant payment",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:NAGAD|16167)$",
+        "body_must_contain": [
+          "Payment to",
+          "is Successful"
+        ],
+        "body_pattern": "(?i)Payment\\s+to\\s+'([^\\n']{1,60})'\\s+is\\s+Successful\\.[\\s\\S]{0,20}?Amount:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:[\\s\\S]{0,40}?Balance:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "balance": "$3",
+          "type": "debit",
+          "bank": "Nagad"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "nagad-money-received-01",
+      "name": "Nagad money received",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:NAGAD|16167)$",
+        "body_must_contain": [
+          "Money Received"
+        ],
+        "body_pattern": "(?i)Money\\s+Received\\.[\\s\\S]{0,20}?Amount:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:[\\s\\S]{0,40}?Sender:\\s*([^\\s\\n][^\\n]{0,39})\\r?\\n)?(?:[\\s\\S]{0,50}?Balance:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "balance": "$3",
+          "type": "credit",
+          "bank": "Nagad"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "nagad-add-money-01",
+      "name": "Nagad add money from card or bank",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:NAGAD|16167)$",
+        "body_must_contain": [
+          "Add Money Successful"
+        ],
+        "body_pattern": "(?i)Add\\s+Money\\s+Successful\\.[\\s\\S]{0,20}?From:\\s*([^\\s\\n][^\\n]{0,60})\\r?\\n[\\s\\S]{0,20}?Amount:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:[\\s\\S]{0,70}?Balance:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "balance": "$3",
+          "type": "credit",
+          "bank": "Nagad"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "nagad-reversal-01",
+      "name": "Nagad payment reversed",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:NAGAD|16167)$",
+        "body_must_contain": [
+          "Payment Reversed"
+        ],
+        "body_pattern": "(?i)Payment\\s+Reversed[^\\n]{0,40}\\r?\\n[\\s\\S]{0,20}?Merchant:\\s*([^\\s\\n][^\\n]{0,50})\\r?\\n[\\s\\S]{0,20}?Amount:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "type": "credit",
+          "bank": "Nagad"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "nagad-zakat-sent-01",
+      "name": "Nagad Zakat sent",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^(?:NAGAD|16167)$",
+        "body_must_contain": [
+          "Zakat sent"
+        ],
+        "body_pattern": "(?i)Zakat\\s+sent\\.[\\s\\S]{0,20}?To:\\s*([^\\s\\n][^\\n]{0,60})\\r?\\n[\\s\\S]{0,20}?Amount:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:[\\s\\S]{0,40}?Balance:\\s*Tk\\.?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "balance": "$3",
+          "type": "debit",
+          "bank": "Nagad"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "brac-bank-otp-01",
+      "name": "BRAC Bank OTP",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^BRAC\\s*BANK$",
+        "body_pattern": "(?i)Use\\s+OTP:\\s*(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "BRAC Bank"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "brac-bank-reversal-01",
+      "name": "BRAC Bank failed transaction returned to account",
+      "priority": 310,
+      "match": {
+        "sender_pattern": "(?i)^BRAC\\s*BANK$",
+        "body_must_contain": [
+          "returned to A/C"
+        ],
+        "body_pattern": "(?i)Trxn\\s+failed\\s+at\\s+([^\\s\\n][^\\n.]{0,59}?)\\.\\s*(?:BDT|TK\\.?|\\$|USD|EUR|GBP)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+returned\\s+to\\s+A/C#?\\s*\\d{0,8}[Xx*]*(\\d{4})\\b(?:[^\\n]{0,45}?Balance\\s+(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "BRAC Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "brac-bank-card-txn-01",
+      "name": "BRAC Bank card transaction",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^BRAC\\s*BANK$",
+        "body_must_contain": [
+          "transacted at"
+        ],
+        "body_pattern": "(?i)(?:BDT|TK\\.?|\\$|USD|EUR|GBP)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+transacted\\s+at\\s+([^\\s\\n][^\\n]{0,59}?)\\s+on\\s+\\d{2}-[A-Za-z0-9]{2,3}-\\d{2,4}[^\\n]{0,35}?using\\s+(?:(?:Debit|Credit)\\s+)?Card[:#]?\\s*[\\dXx*-]{0,16}(\\d{4})\\b(?:[^\\n]{0,35}?(?:Available\\s+)?balance:?\\s*(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "BRAC Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "brac-bank-transfer-out-01",
+      "name": "BRAC Bank account or wallet transfer out",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^BRAC\\s*BANK$",
+        "body_must_contain": [
+          "has been transferred from your BBL"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+transferred\\s+from\\s+your\\s+BBL\\s+A/C:?\\s*\\d{0,8}[Xx*]*(\\d{4})\\b\\s+to\\s+([^\\s\\n][^\\n.]{0,49}?)\\.(?:[^\\n]{0,35}?balance\\s+is\\s+(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "BRAC Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "brac-bank-atm-withdrawal-01",
+      "name": "BRAC Bank ATM / CRM cash withdrawal",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^BRAC\\s*BANK$",
+        "body_must_contain": [
+          "withdrawn from A/C"
+        ],
+        "body_pattern": "(?i)(?:BDT|TK\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+withdrawn\\s+from\\s+A/C#?\\s*\\d{0,8}[Xx*]*(\\d{4})\\b[^\\n]{0,35}?from\\s+([^\\s\\n][^\\n.]{0,59}?)\\.(?:[^\\n]{0,20}?Balance\\s+(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "BRAC Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "brac-bank-eft-credit-01",
+      "name": "BRAC Bank EFT credit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^BRAC\\s*BANK$",
+        "body_must_contain": [
+          "has been credited by"
+        ],
+        "body_pattern": "(?i)A/C#?\\s*\\d{0,8}[Xx*]*(\\d{4})\\b\\s+has\\s+been\\s+credited\\s+by\\s+(?:BDT|TK\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+by\\s+([^\\s\\n][^\\n.]{0,49}?)\\.(?:[^\\n]{0,30}?balance\\s+is\\s+(?:BDT|TK\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "BRAC Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "brac-bank-credit-01",
+      "name": "BRAC Bank account credit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^BRAC\\s*BANK$",
+        "body_must_contain": [
+          "credited to"
+        ],
+        "body_pattern": "(?i)(?:BDT|TK\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+(?:has\\s+been\\s+)?credited\\s+to\\s+(?:your\\s+)?A/C#?\\s*\\d{0,8}[Xx*]*(\\d{4})\\b(?:[^\\n.]{0,35}?from\\s+([^\\s\\n][^\\n.]{0,39}?)|[^\\n.]{0,25})\\.(?:[^\\n]{0,35}?balance(?:\\s+is)?\\s+(?:BDT|TK\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "BRAC Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "trust-bank-otp-01",
+      "name": "Trust Bank OTP",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^Trust\\s*Bank$",
+        "body_pattern": "(?i)Your\\s+OTP\\s+is\\s+(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "Trust Bank"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "trust-bank-debit-01",
+      "name": "Trust Bank debit transaction",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^Trust\\s*Bank$",
+        "body_must_contain": [
+          "Txn",
+          "DEBIT"
+        ],
+        "body_pattern": "(?i)([^\\s\\n][^\\n]{0,39})\\s+Txn\\r?\\n[\\s\\S]{0,10}?(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+DEBIT[\\s\\S]{0,20}?AC\\s+No\\s+\\d{0,8}[Xx*]*(\\d{3,4})\\b(?:[\\s\\S]{0,50}?Balance\\s+(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Trust Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "trust-bank-credit-01",
+      "name": "Trust Bank credit transaction",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^Trust\\s*Bank$",
+        "body_must_contain": [
+          "Txn",
+          "CREDIT"
+        ],
+        "body_pattern": "(?i)([^\\s\\n][^\\n]{0,39})\\s+Txn\\r?\\n[\\s\\S]{0,10}?(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+CREDIT[\\s\\S]{0,20}?AC\\s+No\\s+\\d{0,8}[Xx*]*(\\d{3,4})\\b(?:[\\s\\S]{0,50}?Balance\\s+(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "Trust Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-otp-01",
+      "name": "UCB One-Time Password",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_pattern": "(?i)One[-\\s]Time\\s+Password\\s*(?:\\(OTP\\)\\s*)?(?:is\\s+)?(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "UCB"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-account-credit-01",
+      "name": "UCB account credited",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been credited"
+        ],
+        "body_pattern": "(?i)Your\\s+A/C\\s*\\(?[Xx*]*(\\d{3,4})\\)?\\s+has\\s+been\\s+credited\\s+(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,49}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-account-debit-01",
+      "name": "UCB account debited",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been debited"
+        ],
+        "body_pattern": "(?i)Your\\s+A/C\\s*\\(?[Xx*]*(\\d{3,4})\\)?\\s+has\\s+been\\s+debited\\s+(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,49}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-deducted-01",
+      "name": "UCB account deducted (transfer / charge)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been deducted from your UCB"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+deducted\\s+from\\s+your\\s+UCB\\s+A/C\\s*[Xx*]*(\\d{3,4})\\b(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,59}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-added-01",
+      "name": "UCB account added (BEFTN / inward credit)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "has been added to your UCB"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+has\\s+been\\s+added\\s+to\\s+your\\s+UCB\\s+A/C\\s*[Xx*]*(\\d{3,4})\\b(?:\\s+for\\s+([^\\s\\n][^\\n.]{0,59}?))?\\.(?:[^\\n]{0,30}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-atm-withdrawal-01",
+      "name": "UCB ATM card withdrawal",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "withdrawn fm Card"
+        ],
+        "body_pattern": "(?i)(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+withdrawn\\s+fm\\s+Card#?[Xx*]*(\\d{4})\\b[^\\n]{0,50}?\\bat\\s+([^\\s\\n][^\\n.]{0,39}?)\\.(?:[^\\n]{0,20}?Avl\\s+Bal:?\\s*(?:BDT|Tk\\.?)?\\s*([\\d,]*\\.\\d{1,2}|[\\d,]+))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ucb-card-deposit-01",
+      "name": "UCB cash recycler deposit",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^UCBL?\\.?$",
+        "body_must_contain": [
+          "Deposit",
+          "by Card"
+        ],
+        "body_pattern": "(?i)Deposit\\s+(?:BDT|Tk\\.?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+by\\s+Card#?[Xx*]*(\\d{4})\\b[^\\n]{0,50}?\\bat\\s+([^\\s\\n][^\\n.]{0,39}?)\\.",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "$3",
+          "type": "credit",
+          "bank": "UCB"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
     }
   ]
 }
