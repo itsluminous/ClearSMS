@@ -1,0 +1,224 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "ebl-otp-01",
+      "name": "Eastern Bank OTP (card and Skybanking)",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_pattern": "(?i)(?:use\\s+OTP\\s*:|Your\\s+OTP\\s+for\\s+[^\\n]{1,60}?\\bis)\\s*(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "Eastern Bank"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-account-debit-01",
+      "name": "Eastern Bank account debit (BEFTN / MFS / transfer)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "is debited with"
+        ],
+        "body_pattern": "(?i)\\bA/?C\\s+\\d{0,12}[Xx*]*(\\d{3,4})\\b\\s+is\\s+debited\\s+with\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+as\\s+([^\\s\\n][^\\n]{0,49}?)\\s+on\\s+\\d{1,2}-[A-Za-z]{3}-\\d{2,4}(?:[^\\n]{0,40}?Balance\\s+is\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-account-credit-01",
+      "name": "Eastern Bank account credit (BEFTN / transfer)",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "is credited with"
+        ],
+        "body_pattern": "(?i)\\bA/?C\\s+\\d{0,12}[Xx*]*(\\d{3,4})\\b\\s+is\\s+credited\\s+with\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+as\\s+([^\\s\\n][^\\n]{0,49}?)\\s+on\\s+\\d{1,2}-[A-Za-z]{3}-\\d{2,4}(?:[^\\n]{0,40}?Balance\\s+is\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "account_last4": "$1",
+          "amount": "$2",
+          "merchant": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-card-purchase-01",
+      "name": "Eastern Bank card purchase",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "Purchase txn"
+        ],
+        "body_must_not_contain": [
+          "cancelled",
+          "declined",
+          "failed"
+        ],
+        "body_pattern": "(?i)Purchase\\s+txn\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,49}?)\\.\\s*Card\\s+\\d{0,12}[Xx*]*(\\d{4})\\b(?:[^\\n]{0,70}?Balance:?\\s*BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-atm-withdrawal-01",
+      "name": "Eastern Bank ATM cash withdrawal",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "Cash WD"
+        ],
+        "body_pattern": "(?i)Cash\\s+WD\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+from\\s+([^\\s\\n][^\\n]{0,49}?)\\.\\s*Card\\s+\\d{0,12}[Xx*]*(\\d{4})\\b(?:[^\\n]{0,70}?Balance:?\\s*BDT\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "merchant": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-npsb-transfer-01",
+      "name": "Eastern Bank NPSB card fund transfer",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "NPSB Fund Transfer"
+        ],
+        "body_pattern": "(?i)NPSB\\s+Fund\\s+Transfer\\s+BDT\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+using\\s+Card\\s+\\d{0,12}[Xx*]*(\\d{4})\\b",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "amount": "$1",
+          "account_last4": "$2",
+          "merchant": "NPSB Fund Transfer",
+          "type": "debit",
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "ebl-cancelled-txn-01",
+      "name": "Eastern Bank cancelled QR / card transaction notice",
+      "priority": 250,
+      "match": {
+        "sender_pattern": "(?i)^EBL(?:\\.|\\s*CARDS?)?$",
+        "body_must_contain": [
+          "has been cancelled"
+        ],
+        "body_pattern": "(?i)(?:QR|Purchase|Card)\\s+txn\\s+BDT\\s*[\\d,]+(?:\\.\\d{1,2})?[^\\n]{0,120}?has\\s+been\\s+cancelled",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "bank_alert",
+        "extract": {
+          "bank": "Eastern Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    }
+  ]
+}

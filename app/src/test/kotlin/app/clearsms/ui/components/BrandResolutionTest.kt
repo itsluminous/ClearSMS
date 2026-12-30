@@ -96,6 +96,19 @@ class BrandResolutionTest {
     }
 
     @Test
+    fun `bangladesh banks and wallets resolve by their senders`() {
+        assertThat(index.resolve("PRIMEBANK")?.key).isEqualTo("prime_bank")
+        assertThat(index.resolve("EBL")?.key).isEqualTo("eastern_bank")
+        assertThat(index.resolve("Islami Bank")?.key).isEqualTo("islami_bank")
+        assertThat(index.resolve("TrustBank")?.key).isEqualTo("trust_bank")
+        assertThat(index.resolve("UCB.")?.key).isEqualTo("ucb")
+        assertThat(index.resolve("BRAC BANK")?.key).isEqualTo("brac_bank")
+        assertThat(index.resolve("bKash")?.key).isEqualTo("bkash")
+        assertThat(index.resolve("NAGAD")?.key).isEqualTo("nagad")
+        assertThat(index.resolve("TallyPay")?.key).isEqualTo("tallypay")
+    }
+
+    @Test
     fun `community master copy and bundled asset are identical`() {
         val master = repoFile("rules/brands/brands.json")
         val asset = repoFile("app/src/main/assets/brands.json")

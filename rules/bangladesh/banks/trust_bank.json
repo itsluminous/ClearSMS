@@ -1,0 +1,95 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "trust-bank-otp-01",
+      "name": "Trust Bank OTP",
+      "priority": 350,
+      "match": {
+        "sender_pattern": "(?i)^Trust\\s*Bank$",
+        "body_pattern": "(?i)Your\\s+OTP\\s+is\\s+(\\d{4,8})(?!\\d)",
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "otp",
+        "extract": {
+          "otp_code": "$1",
+          "bank": "Trust Bank"
+        },
+        "notification": "otp_popup"
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "trust-bank-debit-01",
+      "name": "Trust Bank debit transaction",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^Trust\\s*Bank$",
+        "body_must_contain": [
+          "Txn",
+          "DEBIT"
+        ],
+        "body_pattern": "(?i)([^\\s\\n][^\\n]{0,39})\\s+Txn\\r?\\n[\\s\\S]{0,10}?(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+DEBIT[\\s\\S]{0,20}?AC\\s+No\\s+\\d{0,8}[Xx*]*(\\d{3,4})\\b(?:[\\s\\S]{0,50}?Balance\\s+(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "debit",
+          "bank": "Trust Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    },
+    {
+      "id": "trust-bank-credit-01",
+      "name": "Trust Bank credit transaction",
+      "priority": 300,
+      "match": {
+        "sender_pattern": "(?i)^Trust\\s*Bank$",
+        "body_must_contain": [
+          "Txn",
+          "CREDIT"
+        ],
+        "body_pattern": "(?i)([^\\s\\n][^\\n]{0,39})\\s+Txn\\r?\\n[\\s\\S]{0,10}?(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s+CREDIT[\\s\\S]{0,20}?AC\\s+No\\s+\\d{0,8}[Xx*]*(\\d{3,4})\\b(?:[\\s\\S]{0,50}?Balance\\s+(?:TK\\.?|BDT)\\s*([\\d,]+(?:\\.\\d{1,2})?))?",
+        "guards_none": [
+          "otp_mention",
+          "otp_code_present"
+        ],
+        "regions": [
+          "BD"
+        ]
+      },
+      "action": {
+        "category": "important",
+        "sub_category": "transaction",
+        "extract": {
+          "merchant": "$1",
+          "amount": "$2",
+          "account_last4": "$3",
+          "balance": "$4",
+          "type": "credit",
+          "bank": "Trust Bank"
+        }
+      },
+      "contributed_by": "zaifears",
+      "created_at": "2026-12-30T00:00:00Z"
+    }
+  ]
+}

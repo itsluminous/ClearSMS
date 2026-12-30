@@ -316,7 +316,8 @@ class RegionalRulesContractTest {
 
     private companion object {
         /** `rules/<folder>/` -> ISO 3166-1 alpha-2 code its rules are for. */
-        val FOLDER_COUNTRIES = mapOf("pakistan" to "PK", "vietnam" to "VN", "china" to "CN")
+        val FOLDER_COUNTRIES =
+            mapOf("pakistan" to "PK", "vietnam" to "VN", "china" to "CN", "bangladesh" to "BD")
 
         const val INDIA_FOLDER = "india"
 
@@ -407,6 +408,17 @@ class RegionalRulesContractTest {
                 Sample("PK", "MCB", "Rs.618 debited from your MCB A/c *1234 via IBFT on 03-Dec-26."),
                 Sample("PK", "UBL", "Your OTP for UBL Digital is 482913. Do not share it with anyone."),
                 Sample("PK", "3001234567", "Kal 6:18 par milte hain"),
+                Sample(
+                    "BD",
+                    "PRIMEBANK",
+                    "BDT618.00 has been debited from A/c 100200****123 on 03-Dec-26. Your current balance is BDT 10,000.00",
+                ),
+                Sample(
+                    "BD",
+                    "bKash",
+                    "Payment of Tk 618.00 to DEMO SHOP is successful. Balance Tk 1,234.00. TrxID ABC1234567 at 03/12/2026 10:15",
+                ),
+                Sample("BD", "TallyPay", "<#> 482913 is your TallyPay mobile verification code."),
                 Sample("VN", "Vietcombank", "SD TK 0123456789 -618,000VND luc 03-12-2026 10:11:12. SD 1,000,000VND. Ref MBVCB.123456"),
                 Sample("VN", "MBBank", "TK 0123456789 +12,306,000VND luc 03/12/26. SD: 20,000,000VND"),
                 Sample("CN", "95588", "您尾号1234卡12月03日支出(消费)128.00元，余额1,000.00元。"),

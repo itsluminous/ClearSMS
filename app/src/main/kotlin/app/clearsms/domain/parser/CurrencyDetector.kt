@@ -66,6 +66,14 @@ object CurrencyDetector {
             Regex("\\u20a6") to "NGN",
             Regex("\\u20b1") to "PHP",
             Regex("\\u0e3f") to "THB",
+            Regex("\\u09f3") to "BDT",
+            // Case-sensitive for bare integers ("Tk 100" / "Tk.100"); uppercase "TK"
+            // requires a comma or decimal ("TK 7,500.00") so Vietnamese "TK 0123456789"
+            // account numbers are never mistaken for Taka.
+            Regex(
+                "(?<![A-Za-z])(?:Tk\\.?(?=\\s*\\d)|" +
+                    "TK\\.?(?=\\s*\\d+(?:,\\d{3})*(?:\\.\\d{1,2})\\b|\\s*\\d{1,3}(?:,\\d{3})+\\b))",
+            ) to "BDT",
             Regex("(?<![A-Za-z])US\\$") to "USD",
             Regex("(?<![A-Za-z])R\\$") to "BRL",
             Regex("(?<![A-Za-z])CLP\\$") to "CLP",

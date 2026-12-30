@@ -24,6 +24,13 @@ class CurrencyDetectionTest {
         assertThat(CurrencyDetector.detect("Pago de \u20ac1.000,50 aprobado", chile)).isEqualTo("EUR")
         assertThat(CurrencyDetector.detect("Compra por CLP 1.000 en TIENDA", india)).isEqualTo("CLP")
         assertThat(CurrencyDetector.detect("Compra por 1.000 CLP en TIENDA", india)).isEqualTo("CLP")
+        assertThat(CurrencyDetector.detect("Payment of Tk 103.00 to FOUNDATION is successful", india)).isEqualTo("BDT")
+        assertThat(CurrencyDetector.detect("Payment of Tk.3,000.00 to MERCHANT", india)).isEqualTo("BDT")
+        assertThat(CurrencyDetector.detect("TK 7,500.00 has been deposited into your A/C **00054200", india)).isEqualTo("BDT")
+        assertThat(CurrencyDetector.detect("Paid \u09f3500.00 at SHOP", india)).isEqualTo("BDT")
+        assertThat(CurrencyDetector.detect("BDT1420.00 has been debited from A/c XX1234", india)).isEqualTo("BDT")
+        // Vietnamese "TK <account>" is uppercase and must not be mistaken for Taka.
+        assertThat(CurrencyDetector.detect("SD TK 0123456789 -618,000VND luc 03-12-2026", india)).isEqualTo("VND")
     }
 
     @Test
